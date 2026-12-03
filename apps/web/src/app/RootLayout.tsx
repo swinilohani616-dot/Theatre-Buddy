@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration } from 'react-router';
 import { ApiStatusIndicator } from '../features/status/ApiStatusIndicator';
+import { DataAttribution } from './DataAttribution';
 import { SiteHeader } from './SiteHeader';
 
 export function RootLayout() {
@@ -19,7 +20,10 @@ export function RootLayout() {
 
       <footer className="border-t border-house-800">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-sm text-projector-muted">
-          <p>Find your seat. Feel your view. Enjoy the show.</p>
+          <div className="flex flex-col gap-2">
+            <p>Find your seat. Feel your view. Enjoy the show.</p>
+            <DataAttribution />
+          </div>
           <ApiStatusIndicator />
         </div>
       </footer>

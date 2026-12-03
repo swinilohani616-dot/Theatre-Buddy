@@ -1,0 +1,3224 @@
+{
+  "generatedAt": "2026-12-04T00:00:00+05:30",
+  "city": {
+    "name": "Bengaluru",
+    "altName": "Bangalore",
+    "state": "Karnataka",
+    "country": "India",
+    "timezone": "Asia/Kolkata",
+    "currency": "INR",
+    "lat": 12.9716,
+    "lng": 77.5946,
+    "postalPrefix": "560",
+    "notes": "PVR INOX had 215 screens in Karnataka (12.3% of its 1,743 screens) as of July 2025.",
+    "provenance": {
+      "screensKarnataka": {
+        "kind": "sourced",
+        "source": "https://www.freepressjournal.in/amp/business/ticket-cap-sparks-industry-tensions-pvr-inox-faces-hit-in-karnataka"
+      },
+      "lat": {
+        "kind": "assumed",
+        "note": "City-centre coordinates."
+      },
+      "lng": {
+        "kind": "assumed",
+        "note": "City-centre coordinates."
+      }
+    }
+  },
+  "cinemas": [
+    {
+      "id": "pvr-nexus-koramangala",
+      "name": "PVR Nexus (Formerly Forum), Koramangala",
+      "operator": "PVR INOX Ltd (PVR brand)",
+      "type": "premium multiplex",
+      "address": "Nexus Mall, 21-22, Adugodi Main Road, Chikku Lakshmaiah Layout, Koramangala, Bengaluru, Karnataka 560095",
+      "area": "Koramangala",
+      "postalCode": "560095",
+      "lat": 12.9346,
+      "lng": 77.6113,
+      "amenities": [
+        "RECLINERS",
+        "IMAX",
+        "4DX",
+        "WHEELCHAIR_ACCESS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "GOLD (luxury recliner audis)",
+        "PLAYHOUSE (kids' auditorium)",
+        "Allows cancellation",
+        "Mobile ticket",
+        "Digital payments"
+      ],
+      "totalScreens": 11,
+      "totalSeats": 1937,
+      "screens": [
+        {
+          "name": "IMAX",
+          "formats": [
+            "IMAX 2D",
+            "IMAX 3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 450,
+                "weekend": 650
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 750,
+                "weekend": 950
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-N (est.)",
+            "seatsPerRowTypical": 24,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "IMAX halls in Indian malls are typically 250-350 seats with a steep stadium rake; seat count unknown."
+          },
+          "provenance": {
+            "name": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+              "note": "IMAX 2D/3D showtimes listed (Ramayana, Dune: Part One, Godzilla Minus Zero)"
+            },
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Not found publicly."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Class names and prices are typical PVR IMAX bands, not read from a seat map."
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Typical PVR IMAX stadium layout."
+            },
+            "imaxListing": {
+              "kind": "sourced",
+              "source": "https://www.imax.com/md/theatre/pvr-imax",
+              "note": "IMAX site lists PVR at The Forum, 21-22 Adugodi Main Rd, Koramangala"
+            }
+          }
+        },
+        {
+          "name": "Audi 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 347,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 250,
+                "weekend": 330
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 300,
+                "weekend": 400
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 550,
+                "weekend": 700
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-P (est.)",
+            "seatsPerRowTypical": 22,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Large mainstream audi; 347 seats ~ 16 rows x ~22."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "sourced",
+              "source": "https://www.themediaant.com/cinema/pvr-inox-forum-mall-screen-1-koramangala-2786-onscreen-advertising",
+              "note": "Ad-sales listing (screen code KN01_Audi 1); not an operator source, undated"
+            },
+            "name": {
+              "kind": "sourced",
+              "source": "https://www.themediaant.com/cinema/pvr-inox-forum-mall-screen-1-koramangala-2786-onscreen-advertising"
+            },
+            "formats": {
+              "kind": "assumed",
+              "note": "Standard audi assumed 2D/3D."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Typical PVR Classic/Prime/Recliner bands."
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Derived from seat count."
+            }
+          }
+        },
+        {
+          "name": "4DX",
+          "formats": [
+            "4DX-2D",
+            "4DX-3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "4DX",
+              "priceINR": {
+                "weekday": 650,
+                "weekend": 850
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-H (est.)",
+            "seatsPerRowTypical": 16,
+            "blocks": [
+              "motion seats in blocks of 4"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": false,
+            "note": "4DX motion seats are installed in 4-seat 'benches'; halls usually 100-150 seats."
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+              "note": "4DX-2D/4DX-3D showtimes listed (Ramayana, Violent Night 2, Wildwood)"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "4DX halls typically 100-150 seats."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Single 4DX class typical."
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Standard 4DX bench layout."
+            }
+          }
+        },
+        {
+          "name": "GOLD",
+          "formats": [
+            "2D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Gold Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1100
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D (est.)",
+            "seatsPerRowTypical": 10,
+            "blocks": [
+              "pairs/couples with side tables"
+            ],
+            "reclinerRowsAtBack": 4,
+            "balcony": false,
+            "note": "PVR Gold/Gold Class: all-recliner with butler service, typically 30-50 seats."
+          },
+          "provenance": {
+            "name": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+              "note": "GOLD-labelled showtimes listed (Eetha, Maatrubhumi, ENE Repeat)"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical PVR Gold audi 30-50 seats."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Typical Gold pricing."
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Typical all-recliner layout."
+            }
+          }
+        },
+        {
+          "name": "PLAYHOUSE",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Playhouse",
+              "priceINR": {
+                "weekday": 400,
+                "weekend": 550
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "centre"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": false,
+            "note": "PVR Playhouse is a kids' format with bean bags/beds at the front and a play area."
+          },
+          "provenance": {
+            "name": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+              "note": "PLAYHOUSE and PLAYHOUSE 3D showtimes listed"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Unknown; small."
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Typical Playhouse layout."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+          "note": "District lists Recliners, Wheelchair Friendly, Parking, F&B; IMAX/4DX from showtime formats"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "totalScreens": {
+          "kind": "sourced",
+          "source": "https://www.themediaant.com/cinema/pvr-inox-forum-mall-screen-1-koramangala-2786-onscreen-advertising",
+          "note": "'11 screens with a total seating capacity of 1937 seats' - ad-sales listing, treat as approximate"
+        },
+        "totalSeats": {
+          "kind": "sourced",
+          "source": "https://www.themediaant.com/cinema/pvr-inox-forum-mall-screen-1-koramangala-2786-onscreen-advertising",
+          "note": "same caveat"
+        }
+      }
+    },
+    {
+      "id": "pvr-superplex-forum-kanakapura",
+      "name": "PVR Superplex Forum Mall, Kanakapura Road",
+      "operator": "PVR INOX Ltd (PVR brand)",
+      "type": "premium multiplex (superplex)",
+      "address": "Forum Mall (Forum South Bengaluru), 3rd Floor, Konanakunte Cross, Kanakapura Road, Bengaluru, Karnataka 560062",
+      "area": "Konanakunte / Kanakapura Road (South Bengaluru)",
+      "postalCode": "560062",
+      "lat": 12.8885,
+      "lng": 77.562,
+      "amenities": [
+        "RECLINERS",
+        "4DX",
+        "DOLBY_ATMOS",
+        "WHEELCHAIR_ACCESS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "ICE (immersive side-wall LED panels)",
+        "P[XL] premium large format with laser",
+        "LUXE (3 auditoria)",
+        "Allows cancellation"
+      ],
+      "totalScreens": 12,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "ICE",
+          "formats": [
+            "ICE 2D",
+            "ICE 3D"
+          ],
+          "seatCount": 237,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 350,
+                "weekend": 450
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 400,
+                "weekend": 520
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 650,
+                "weekend": 850
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-L (est.)",
+            "seatsPerRowTypical": 20,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 2,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "237 seats in Classic/Prime/Recliner bands; recliners at the back. ICE adds LED panels on the side walls."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "sourced",
+              "source": "https://businessworld.in/article/pvr-inox-expands-%E2%80%98ice-theaters%E2%80%99-to-south-india--489754",
+              "note": "237 seats; classic, prime and recliner seats; 4K, RealD 3D, Dolby Atmos. Read via search-result summary; the page body did not load"
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://businessworld.in/article/pvr-inox-expands-%E2%80%98ice-theaters%E2%80%99-to-south-india--489754",
+              "note": "class names sourced; prices assumed"
+            },
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+            },
+            "layout": {
+              "kind": "assumed",
+              "note": "Derived from seat count and class bands."
+            }
+          }
+        },
+        {
+          "name": "4DX",
+          "formats": [
+            "4DX-2D",
+            "4DX-3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "4DX",
+              "priceINR": {
+                "weekday": 650,
+                "weekend": 850
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-H (est.)",
+            "seatsPerRowTypical": 16,
+            "blocks": [
+              "motion seats in blocks of 4"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": false
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+            },
+            "existence": {
+              "kind": "sourced",
+              "source": "https://filminformation.com/featured/pvr-inox-opens-biggest-multiplex-in-bangalore-21-july-2023/",
+              "note": "July 2023 opening: 12 screens incl. 4DX, P[XL], ICE, 3 LUXE, 6 audis with last-row recliners"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical 4DX 100-150."
+            }
+          }
+        },
+        {
+          "name": "P[XL]",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 400,
+                "weekend": 550
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 650,
+                "weekend": 850
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-N (est.)",
+            "seatsPerRowTypical": 24,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 2,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Premium large format; wall-to-wall screen, laser projection."
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+              "note": "PXL (3D) showtimes for Ramayana (Kannada)"
+            },
+            "existence": {
+              "kind": "sourced",
+              "source": "https://filminformation.com/featured/pvr-inox-opens-biggest-multiplex-in-bangalore-21-july-2023/"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Unknown; PLF halls 250-350."
+            }
+          }
+        },
+        {
+          "name": "LUXE",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Luxe Recliner",
+              "priceINR": {
+                "weekday": 700,
+                "weekend": 950
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": 5,
+            "balcony": false,
+            "note": "LUXE is an all-recliner luxury format; 3 LUXE audis at this site."
+          },
+          "provenance": {
+            "name": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+            },
+            "count": {
+              "kind": "sourced",
+              "source": "https://filminformation.com/featured/pvr-inox-opens-biggest-multiplex-in-bangalore-21-july-2023/",
+              "note": "three LUXE auditoria"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical luxury audi 40-70 seats."
+            }
+          }
+        },
+        {
+          "name": "Audi (standard, x6 with last-row recliners)",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 220,
+                "weekend": 300
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 280,
+                "weekend": 380
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 500,
+                "weekend": 650
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-K (est.)",
+            "seatsPerRowTypical": 18,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Six standard audis with last-row recliners; individual audi numbers/names not published."
+          },
+          "provenance": {
+            "existence": {
+              "kind": "sourced",
+              "source": "https://filminformation.com/featured/pvr-inox-opens-biggest-multiplex-in-bangalore-21-july-2023/",
+              "note": "six auditoria with last-row recliners"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical 150-220."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+          "note": "District amenities + formats ICE/4DX/LUXE/PXL in showtimes; Dolby Atmos from ICE audi source"
+        },
+        "totalScreens": {
+          "kind": "sourced",
+          "source": "https://filminformation.com/featured/pvr-inox-opens-biggest-multiplex-in-bangalore-21-july-2023/"
+        },
+        "totalSeats": {
+          "kind": "assumed",
+          "note": "Not found."
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "inox-mantri-square",
+      "name": "INOX Mantri Square, Malleshwaram",
+      "operator": "PVR INOX Ltd (INOX brand)",
+      "type": "premium multiplex with IMAX",
+      "address": "3rd Floor, Mantri Square, Sampige Road, Malleshwaram, Bengaluru, Karnataka 560003",
+      "area": "Malleshwaram",
+      "postalCode": "560003",
+      "lat": 12.9917,
+      "lng": 77.5707,
+      "amenities": [
+        "RECLINERS",
+        "IMAX",
+        "WHEELCHAIR_ACCESS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "LASER (laser-projection audis)",
+        "Allows cancellation"
+      ],
+      "totalScreens": null,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "IMAX",
+          "formats": [
+            "IMAX 2D",
+            "IMAX 3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Silver",
+              "priceINR": {
+                "weekday": 400,
+                "weekend": 550
+              }
+            },
+            {
+              "name": "Gold",
+              "priceINR": {
+                "weekday": 500,
+                "weekend": 700
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-N (est.)",
+            "seatsPerRowTypical": 24,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "INOX seat maps often label classes Silver/Gold/Platinum or Royale/Recliner; actual names vary."
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725",
+              "note": "IMAX 2D and IMAX 3D showtimes (Ramayana Kannada IMAX 3D, Dune: Part One, Godzilla Minus Zero)"
+            },
+            "imaxListing": {
+              "kind": "sourced",
+              "source": "https://www.imax.com/md/theatre/inox-mantri-mall-imax"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Not found."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Typical INOX class names; verify on seat map."
+            }
+          }
+        },
+        {
+          "name": "LASER audi",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Silver",
+              "priceINR": {
+                "weekday": 230,
+                "weekend": 300
+              }
+            },
+            {
+              "name": "Gold",
+              "priceINR": {
+                "weekday": 280,
+                "weekend": 380
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 500,
+                "weekend": 650
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-K (est.)",
+            "seatsPerRowTypical": 18,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Standard INOX audi."
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725",
+              "note": "LASER-tagged showtimes"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical 150-250."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "totalScreens": {
+          "kind": "assumed",
+          "note": "Not found in sources read."
+        }
+      }
+    },
+    {
+      "id": "pvr-orion-mall",
+      "name": "PVR Orion Mall, Dr Rajkumar Road",
+      "operator": "PVR INOX Ltd (PVR brand)",
+      "type": "multiplex",
+      "address": "3rd Floor, Orion Mall, Brigade Gateway, Dr. Rajkumar Road, Malleshwaram West, Bengaluru, Karnataka 560055",
+      "area": "Rajajinagar / Malleshwaram West",
+      "postalCode": "560055",
+      "lat": 13.0111,
+      "lng": 77.555,
+      "amenities": [
+        "RECLINERS",
+        "WHEELCHAIR_ACCESS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "No cancellation"
+      ],
+      "totalScreens": 11,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "Audi 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 300,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 220,
+                "weekend": 300
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 280,
+                "weekend": 380
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 500,
+                "weekend": 650
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-N (est.)",
+            "seatsPerRowTypical": 22,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Largest audi, described as premium large format."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Mall blog says screens range 100-300 seats; largest assumed 300."
+            },
+            "name": {
+              "kind": "assumed",
+              "note": "Audi numbering assumed."
+            }
+          }
+        },
+        {
+          "name": "Audi 2-11",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 200,
+                "weekend": 280
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 260,
+                "weekend": 350
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 480,
+                "weekend": 620
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-J (est.)",
+            "seatsPerRowTypical": 16,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Range 100-300 seats per screen."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "sourced",
+              "source": "https://www.brigadegroup.com/blog/retail/the-ultimate-entertainment-guide-at-orion-mall-bengaluru",
+              "note": "100-300 per screen range only (promotional mall-owner blog, Oct 2024)"
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-orion-mall-dr-rajkumar-road-bengaluru-CD1022299"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-orion-mall-dr-rajkumar-road-bengaluru-CD1022299"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-orion-mall-dr-rajkumar-road-bengaluru-CD1022299"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-orion-mall-dr-rajkumar-road-bengaluru-CD1022299"
+        },
+        "totalScreens": {
+          "kind": "sourced",
+          "source": "https://www.brigadegroup.com/blog/retail/the-ultimate-entertainment-guide-at-orion-mall-bengaluru",
+          "note": "11 screens; says no stand-alone IMAX - promotional source"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-orion-mall-dr-rajkumar-road-bengaluru-CD1022299",
+          "note": "FAQ lists Eetha, Ramayana, Maatrubhumi, Vrushakarma for 4-6 Dec 2026"
+        }
+      }
+    },
+    {
+      "id": "inox-megaplex-mall-of-asia",
+      "name": "INOX Megaplex Mall of Asia, Byatarayanapura",
+      "operator": "PVR INOX Ltd (INOX brand)",
+      "type": "premium megaplex",
+      "address": "PMC MOA, 3rd Floor, Phoenix Mall of Asia, Byatarayanapura, Bellary Road, Bengaluru, Karnataka 560092",
+      "area": "Byatarayanapura / Hebbal (North Bengaluru)",
+      "postalCode": "560092",
+      "lat": 13.0715,
+      "lng": 77.5925,
+      "amenities": [
+        "RECLINERS",
+        "DOLBY_ATMOS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "INSIGNIA (3 luxury audis)",
+        "ScreenX (270-degree)",
+        "MX4D (motion seats; not 4DX)",
+        "4K laser projection",
+        "No cancellation"
+      ],
+      "totalScreens": 14,
+      "totalSeats": 1997,
+      "screens": [
+        {
+          "name": "INSIGNIA 1-3",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Insignia Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1100
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-E (est.)",
+            "seatsPerRowTypical": 10,
+            "blocks": [
+              "pairs with side tables"
+            ],
+            "reclinerRowsAtBack": 5,
+            "balcony": false
+          },
+          "provenance": {
+            "count": {
+              "kind": "sourced",
+              "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11",
+              "note": "three Insignia auditoriums"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Typical Insignia 40-70 seats."
+            }
+          }
+        },
+        {
+          "name": "SCREENX",
+          "formats": [
+            "ScreenX 2D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Gold",
+              "priceINR": {
+                "weekday": 450,
+                "weekend": 600
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 700,
+                "weekend": 900
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-L (est.)",
+            "seatsPerRowTypical": 20,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Side-wall projection; best seats in the middle rows."
+          },
+          "provenance": {
+            "existence": {
+              "kind": "sourced",
+              "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Unknown."
+            }
+          }
+        },
+        {
+          "name": "MX4D",
+          "formats": [
+            "MX4D 2D",
+            "MX4D 3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "MX4D",
+              "priceINR": {
+                "weekday": 600,
+                "weekend": 800
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-H (est.)",
+            "seatsPerRowTypical": 15,
+            "blocks": [
+              "motion seats in blocks of 3"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": false
+          },
+          "provenance": {
+            "existence": {
+              "kind": "sourced",
+              "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Unknown."
+            }
+          }
+        },
+        {
+          "name": "Audi (premiere, x9 with last-row recliners)",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Silver",
+              "priceINR": {
+                "weekday": 230,
+                "weekend": 300
+              }
+            },
+            {
+              "name": "Gold",
+              "priceINR": {
+                "weekday": 280,
+                "weekend": 380
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 500,
+                "weekend": 650
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-K (est.)",
+            "seatsPerRowTypical": 18,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "'Celebrity plush recliners' in the last row of nine premiere audis."
+          },
+          "provenance": {
+            "existence": {
+              "kind": "sourced",
+              "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11",
+              "note": "nine premiere auditoriums with last-row recliners"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "1,997 total over 14 screens ~ 143 avg; mainstream audis probably 150-250."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-megaplex-mall-of-asia-byatarayanapura-bengaluru-CD1025975"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-megaplex-mall-of-asia-byatarayanapura-bengaluru-CD1025975"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-megaplex-mall-of-asia-byatarayanapura-bengaluru-CD1025975"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-megaplex-mall-of-asia-byatarayanapura-bengaluru-CD1025975"
+        },
+        "totalScreens": {
+          "kind": "sourced",
+          "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11"
+        },
+        "totalSeats": {
+          "kind": "sourced",
+          "source": "https://businesstoday.in/india/story/pvr-inox-unveils-south-indias-largest-cinema-in-bengaluru-check-details-here-425167-2024-04-11",
+          "note": "1,997 seats (April 2024 launch report)"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "pvr-directors-cut-rex-walk",
+      "name": "PVR Directors Cut, Forum Rex Walk, Brigade Road",
+      "operator": "PVR INOX Ltd (PVR Director's Cut luxury brand)",
+      "type": "luxury boutique multiplex (all-recliner)",
+      "address": "3rd Floor, Forum Rex Walk, Brigade Road, Shanthala Nagar, Ashok Nagar, Bengaluru, Karnataka 560001",
+      "area": "Brigade Road / CBD",
+      "postalCode": "560001",
+      "lat": 12.9718,
+      "lng": 77.6074,
+      "amenities": [
+        "RECLINERS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "In-seat dining / call button",
+        "4K laser projection",
+        "Dolby 7.1 (not Atmos per 2022 report)",
+        "RealD 3D",
+        "No cancellation"
+      ],
+      "totalScreens": 5,
+      "totalSeats": 243,
+      "screens": [
+        {
+          "name": "Audi 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 51,
+          "seatClasses": [
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D/E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false,
+            "note": "All seats are leather recliners (1.2 m legroom, 750 mm wide) with swivel tray and call button."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Total 243 over 5 audis is sourced; per-audi split assumed."
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+              "note": "recliners sourced; avg price ~INR 900 in Dec 2022; weekday/weekend split assumed"
+            }
+          }
+        },
+        {
+          "name": "Audi 2",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 48,
+          "seatClasses": [
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D/E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false,
+            "note": "All seats are leather recliners (1.2 m legroom, 750 mm wide) with swivel tray and call button."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Total 243 over 5 audis is sourced; per-audi split assumed."
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+              "note": "recliners sourced; avg price ~INR 900 in Dec 2022; weekday/weekend split assumed"
+            }
+          }
+        },
+        {
+          "name": "Audi 3",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 48,
+          "seatClasses": [
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D/E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false,
+            "note": "All seats are leather recliners (1.2 m legroom, 750 mm wide) with swivel tray and call button."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Total 243 over 5 audis is sourced; per-audi split assumed."
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+              "note": "recliners sourced; avg price ~INR 900 in Dec 2022; weekday/weekend split assumed"
+            }
+          }
+        },
+        {
+          "name": "Audi 4",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 48,
+          "seatClasses": [
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D/E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false,
+            "note": "All seats are leather recliners (1.2 m legroom, 750 mm wide) with swivel tray and call button."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Total 243 over 5 audis is sourced; per-audi split assumed."
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+              "note": "recliners sourced; avg price ~INR 900 in Dec 2022; weekday/weekend split assumed"
+            }
+          }
+        },
+        {
+          "name": "Audi 5",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 48,
+          "seatClasses": [
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 800,
+                "weekend": 1000
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-D/E (est.)",
+            "seatsPerRowTypical": 12,
+            "blocks": [
+              "left",
+              "right"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false,
+            "note": "All seats are leather recliners (1.2 m legroom, 750 mm wide) with swivel tray and call button."
+          },
+          "provenance": {
+            "seatCount": {
+              "kind": "assumed",
+              "note": "Total 243 over 5 audis is sourced; per-audi split assumed."
+            },
+            "seatClasses": {
+              "kind": "sourced",
+              "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+              "note": "recliners sourced; avg price ~INR 900 in Dec 2022; weekday/weekend split assumed"
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-directors-cut-forum-rex-walk-brigade-road-bengaluru-CD1024350"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-directors-cut-forum-rex-walk-brigade-road-bengaluru-CD1024350"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-directors-cut-forum-rex-walk-brigade-road-bengaluru-CD1024350"
+        },
+        "totalScreens": {
+          "kind": "sourced",
+          "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru"
+        },
+        "totalSeats": {
+          "kind": "sourced",
+          "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+          "note": "243 seats, 5 thematic auditoriums, opened Dec 2022"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+          "note": "recliners, F&B; District lists Parking/F&B but not recliners"
+        },
+        "price": {
+          "kind": "sourced",
+          "source": "https://www.hollywoodreporterindia.com/amp/story/features/insight/karnataka-movie-ticket-prices-capped-at-200-including-multiplexes-kantara-chapter-1-ekka",
+          "note": "'upwards of INR 700' for recliner (July 2025)"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "cinepolis-vip-lulu-global-mall",
+      "name": "Cinepolis VIP Lulu Global Mall, Rajajinagar",
+      "operator": "Cinépolis India",
+      "type": "luxury (VIP) multiplex wing",
+      "address": "3rd Floor, Lulu Global Mall, Rajajinagar, Bengaluru, Karnataka 560023",
+      "area": "Rajajinagar / Binnypet",
+      "postalCode": "560023",
+      "lat": 12.9785,
+      "lng": 77.5555,
+      "amenities": [
+        "RECLINERS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "VIP lounge / in-seat service (typical of Cinépolis VIP)",
+        "No cancellation"
+      ],
+      "totalScreens": null,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "VIP 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "VIP Recliner",
+              "priceINR": {
+                "weekday": 700,
+                "weekend": 950
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-E (est.)",
+            "seatsPerRowTypical": 10,
+            "blocks": [
+              "pairs"
+            ],
+            "reclinerRowsAtBack": "all",
+            "balcony": false
+          },
+          "provenance": {
+            "all": {
+              "kind": "assumed",
+              "note": "No screen data found; VIP audis are typically 30-60 all-recliner seats."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/cinepolis-vip-lulu-global-mall-rajajinagar-bengaluru-CD56451"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/cinepolis-vip-lulu-global-mall-rajajinagar-bengaluru-CD56451"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/cinepolis-vip-lulu-global-mall-rajajinagar-bengaluru-CD56451"
+        },
+        "amenities": {
+          "kind": "assumed",
+          "note": "District lists F&B, Parking; RECLINERS assumed from VIP format"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/cinepolis-vip-lulu-global-mall-rajajinagar-bengaluru-CD56451",
+          "note": "FAQ lists Ramayana, Eetha, Maatrubhumi, Train for 4-6 Dec 2026"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "pvr-vr-whitefield",
+      "name": "PVR VR, Whitefield Road",
+      "operator": "PVR INOX Ltd (PVR brand)",
+      "type": "multiplex",
+      "address": "3rd Floor, VR Mall (VR Bengaluru), Singayana Palya, Main Whitefield Road, Mahadevpura, Bengaluru, Karnataka 560048",
+      "area": "Mahadevapura / Whitefield",
+      "postalCode": "560048",
+      "lat": 12.9961,
+      "lng": 77.6955,
+      "amenities": [
+        "RECLINERS",
+        "WHEELCHAIR_ACCESS",
+        "PARKING",
+        "FOOD_COURT"
+      ],
+      "otherAmenities": [
+        "No cancellation"
+      ],
+      "totalScreens": null,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "Audi 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": null,
+          "seatClasses": [
+            {
+              "name": "Classic",
+              "priceINR": {
+                "weekday": 230,
+                "weekend": 300
+              }
+            },
+            {
+              "name": "Prime",
+              "priceINR": {
+                "weekday": 290,
+                "weekend": 380
+              }
+            },
+            {
+              "name": "Recliner",
+              "priceINR": {
+                "weekday": 520,
+                "weekend": 680
+              }
+            }
+          ],
+          "layout": {
+            "rows": "A-K (est.)",
+            "seatsPerRowTypical": 18,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 1,
+            "balcony": false,
+            "rowOrder": "Row A nearest the screen on most PVR INOX maps; letters increase backwards. (Some INOX maps letter from the back; check per cinema.)",
+            "note": "Generic PVR audi."
+          },
+          "provenance": {
+            "all": {
+              "kind": "assumed",
+              "note": "No per-screen data found. An older 2025 list names 'VR Mall' among Bengaluru IMAX sites but District showed no IMAX formats; treat IMAX as unconfirmed."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-vr-whitefield-road-bengaluru-CD1022272"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-vr-whitefield-road-bengaluru-CD1022272"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-vr-whitefield-road-bengaluru-CD1022272"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-vr-whitefield-road-bengaluru-CD1022272"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-vr-whitefield-road-bengaluru-CD1022272",
+          "note": "FAQ: Ramayana, Eetha, Vrushakarma for 4-6 Dec 2026"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "santosh-gandhinagar",
+      "name": "Santosh Theatre, Gandhinagar",
+      "operator": "Independent (proprietor named as Arun Kumar in The Quint)",
+      "type": "classic single screen",
+      "address": "K.G. Road, Majestic Circle, next to Alankar Plaza, Bengaluru, Karnataka 560009",
+      "area": "Gandhinagar / Majestic",
+      "postalCode": "560009",
+      "lat": 12.977,
+      "lng": 77.5765,
+      "amenities": [
+        "PARKING"
+      ],
+      "otherAmenities": [
+        "Kannada-first programming",
+        "No cancellation"
+      ],
+      "totalScreens": 1,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "Screen 1",
+          "formats": [
+            "2D"
+          ],
+          "seatCount": 1000,
+          "seatClasses": [
+            {
+              "name": "Stall / Front",
+              "priceINR": {
+                "weekday": 100,
+                "weekend": 120
+              }
+            },
+            {
+              "name": "Rear Stall",
+              "priceINR": {
+                "weekday": 150,
+                "weekend": 170
+              }
+            },
+            {
+              "name": "Balcony",
+              "priceINR": {
+                "weekday": 180,
+                "weekend": 200
+              }
+            }
+          ],
+          "layout": {
+            "rows": "Stalls A-T + Balcony A-H (est.)",
+            "seatsPerRowTypical": 36,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": true,
+            "note": "1970s K.G. Road single screens were typically 900-1,200 seats with a balcony; ticket prices usually stay at or below INR 200."
+          },
+          "provenance": {
+            "all": {
+              "kind": "assumed",
+              "note": "No published seat count. Building (shared with Nartaki) is from the 1970s per Deccan Herald; balcony and 1,000 seats are typical for that era and street, not confirmed."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/santosh-theatre-gandhinagar-bengaluru-CD4481"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/santosh-theatre-gandhinagar-bengaluru-CD4481"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/santosh-theatre-gandhinagar-bengaluru-CD4481"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/santosh-theatre-gandhinagar-bengaluru-CD4481"
+        },
+        "operator": {
+          "kind": "sourced",
+          "source": "https://www.thequint.com/entertainment/indian-cinema/the-multiplex-killed-the-single-screen-theatres-star"
+        },
+        "history": {
+          "kind": "sourced",
+          "source": "https://www.deccanherald.com/india/karnataka/bengaluru/once-cinema-hub-gandhinagar-no-2000345"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/santosh-theatre-gandhinagar-bengaluru-CD4481",
+          "note": "FAQ lists Premada Oorali (Kannada) for 4-6 Dec 2026"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    },
+    {
+      "id": "kamakhya-banashankari",
+      "name": "Kamakhya 4K Dolby Atmos 3D A/C Cinema, Banashankari",
+      "operator": "Independent",
+      "type": "classic single screen (upgraded)",
+      "address": "No.43/2, 1st Cross, 5th Block, 100 Feet Road, Katriguppe, Banashankari 3rd Stage, Bengaluru, Karnataka 560085",
+      "area": "Banashankari 3rd Stage / Katriguppe",
+      "postalCode": "560085",
+      "lat": 12.9265,
+      "lng": 77.547,
+      "amenities": [
+        "DOLBY_ATMOS"
+      ],
+      "otherAmenities": [
+        "4K projection",
+        "3D",
+        "Air-conditioned (all per the listing name)",
+        "No cancellation"
+      ],
+      "totalScreens": 1,
+      "totalSeats": null,
+      "screens": [
+        {
+          "name": "Screen 1",
+          "formats": [
+            "2D",
+            "3D"
+          ],
+          "seatCount": 800,
+          "seatClasses": [
+            {
+              "name": "Gold",
+              "priceINR": {
+                "weekday": 120,
+                "weekend": 150
+              }
+            },
+            {
+              "name": "Balcony",
+              "priceINR": {
+                "weekday": 180,
+                "weekend": 200
+              }
+            }
+          ],
+          "layout": {
+            "rows": "Stalls A-R + Balcony A-G (est.)",
+            "seatsPerRowTypical": 32,
+            "blocks": [
+              "left",
+              "centre",
+              "right"
+            ],
+            "reclinerRowsAtBack": 0,
+            "balcony": true
+          },
+          "provenance": {
+            "formats": {
+              "kind": "sourced",
+              "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879",
+              "note": "4K / Dolby Atmos / 3D taken from the listing name"
+            },
+            "seatCount": {
+              "kind": "assumed",
+              "note": "No source; typical upgraded Bengaluru single screen."
+            },
+            "seatClasses": {
+              "kind": "assumed",
+              "note": "Typical single-screen classes."
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "name": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879"
+        },
+        "address": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879"
+        },
+        "postalCode": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879"
+        },
+        "amenities": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879",
+          "note": "from listing name only"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/kamakhya-4k-dolby-atmos-3d-a-c-cinema-banashankari-bengaluru-CD1039879",
+          "note": "FAQ lists Vrushakarma and Marriage Party for 4-6 Dec 2026"
+        },
+        "lat": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        },
+        "lng": {
+          "kind": "assumed",
+          "note": "Approximate coordinates of the mall/building from general map knowledge, not read from a map service in this session; verify before use (accuracy ~100-300 m)."
+        }
+      }
+    }
+  ],
+  "movies": [
+    {
+      "id": "ramayana-2026",
+      "title": "Ramayana",
+      "languages": [
+        "Hindi",
+        "Kannada",
+        "Tamil",
+        "Telugu",
+        "Malayalam",
+        "English"
+      ],
+      "runtimeMin": 195,
+      "certificate": "U",
+      "genres": [
+        "Epic",
+        "Mythological"
+      ],
+      "releaseDate": "2026-11-05",
+      "director": "Nitesh Tiwari",
+      "cast": [
+        "Ranbir Kapoor",
+        "Yash",
+        "Sai Pallavi",
+        "Ravie Dubey"
+      ],
+      "formats": [
+        "2D",
+        "3D",
+        "IMAX 3D",
+        "4DX-3D",
+        "ICE 3D",
+        "P[XL] 3D"
+      ],
+      "synopsis": "A big-budget retelling of the Ramayana: a demon king who can only be beaten by a mortal conquers the worlds, and the exiled prince Rama must wage war to rescue his abducted wife Sita.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/ramayana-movie-tickets-MV176276"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+          "note": "IMAX 3D at Nexus/Mantri, 4DX-3D at Nexus/Superplex, ICE 3D, LUXE 3D and PXL 3D at Superplex"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        },
+        "note": {
+          "kind": "assumed",
+          "note": "Kannada and Hindi versions seen in Bengaluru listings; other dubs exist per the movie page."
+        }
+      }
+    },
+    {
+      "id": "eetha-2026",
+      "title": "Eetha",
+      "languages": [
+        "Hindi"
+      ],
+      "runtimeMin": 172,
+      "certificate": "UA 16+",
+      "genres": [
+        "Drama",
+        "Musical"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Laxman Utekar",
+      "cast": [
+        "Shraddha Kapoor",
+        "Randeep Hooda",
+        "Mohammed Zeeshan Ayyub",
+        "Siddharth Jadhav"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "Based on real events, it traces a woman's life over four decades as she rises to become a celebrated Lavani dancer through heartbreak and betrayal.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/eetha-movie-tickets-MV224797"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "maatrubhumi-2026",
+      "title": "Maatrubhumi: May War Rest in Peace",
+      "languages": [
+        "Hindi"
+      ],
+      "runtimeMin": 154,
+      "certificate": "UA 16+",
+      "genres": [
+        "War",
+        "Drama",
+        "Action"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Apoorva Lakhia",
+      "cast": [
+        "Salman Khan",
+        "Chitrangada Singh",
+        "Zeyn Shaw",
+        "Abhilash Chaudhary"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A war drama built around the 2020 Galwan Valley clash, following an Army commander and soldiers of the 16 Bihar Regiment sent to enforce a border disengagement.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/maatrubhumi-may-war-rest-in-peace-movie-tickets-MV201390"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "vrushakarma-2026",
+      "title": "Vrushakarma",
+      "languages": [
+        "Telugu",
+        "Tamil",
+        "Hindi",
+        "Kannada",
+        "Malayalam"
+      ],
+      "runtimeMin": 188,
+      "certificate": "UA 16+",
+      "genres": [
+        "Fantasy",
+        "Thriller"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Karthik Varma Dandu",
+      "cast": [
+        "Naga Chaitanya Akkineni",
+        "Meenakshi Chaudhary",
+        "Sparsh Shrivastava",
+        "Jayaram"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "Three explorers decipher ancient cave carvings that hint at a royal prophecy and a coming catastrophe, and one of them is pulled into a supernatural struggle.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428",
+          "note": "Page header says 3h 8m; description says 2h 50m. Header value used."
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/vrushakarma-movie-tickets-MV210428"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "alias-rukmini-2026",
+      "title": "Alias Rukmini",
+      "languages": [
+        "Telugu"
+      ],
+      "runtimeMin": 140,
+      "certificate": "UA 16+",
+      "genres": [
+        "Drama",
+        "Romance",
+        "Comedy"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Murali Kanth Devasoth",
+      "cast": [
+        "Nithiin",
+        "Aafiya Sayed",
+        "Sai Kumar",
+        "Harsha Vardhan"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "An ordinary man's quiet routine is upended when he falls in love, and a hidden secret starts to shake what he believes.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/alias-rukmini-movie-tickets-MV229981"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "train-2026",
+      "title": "Train",
+      "languages": [
+        "Tamil"
+      ],
+      "runtimeMin": 147,
+      "certificate": "UA 16+",
+      "genres": [
+        "Action",
+        "Thriller"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Mysskin",
+      "cast": [
+        "Vijay Sethupathi",
+        "Shruti Haasan",
+        "Nassar",
+        "Yugi Sethu"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A routine overnight train journey turns into a tense psychological trap as violence and hidden motives surface among the passengers.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832",
+          "note": "Header says UA16+ but body text said certificate not yet released; treat as provisional"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/train-movie-tickets-MV168832"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "makkal-kaavalan-2026",
+      "title": "Makkal Kaavalan",
+      "languages": [
+        "Tamil"
+      ],
+      "runtimeMin": 147,
+      "certificate": "UA 16+",
+      "genres": [
+        "Action",
+        "Drama",
+        "Thriller"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Santhosh Kumar",
+      "cast": [
+        "K. Manikandan",
+        "Divya Sripada",
+        "Sabumon Abdusamad",
+        "Vagai Chandrasekhar"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A decent man boxed in by a corrupt system decides to fight back and ends up as an unlikely protector of ordinary people.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/makkal-kaavalan-movie-tickets-MV235146"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "mayan-2026",
+      "title": "Mayan: Beyond the Shadows",
+      "languages": [
+        "Malayalam"
+      ],
+      "runtimeMin": 138,
+      "certificate": "UA 16+",
+      "genres": [
+        "Mystery",
+        "Thriller",
+        "Fantasy"
+      ],
+      "releaseDate": "2026-12-03",
+      "director": "Jithin K. Jose",
+      "cast": [
+        "Jayasurya",
+        "Gibin Gopinath",
+        "Nyla Usha",
+        "Aarsha Chandini Baiju"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A police officer investigating a strange case is drawn into a world of old rituals and unseen forces.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/mayan-beyond-the-shadows-movie-tickets-MV237240"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "hail-mary-2026",
+      "title": "Hail Mary",
+      "languages": [
+        "Malayalam"
+      ],
+      "runtimeMin": 152,
+      "certificate": "UA 16+",
+      "genres": [
+        "Action",
+        "Drama"
+      ],
+      "releaseDate": "2026-11-26",
+      "director": "Vishnu Revikumar",
+      "cast": [
+        "Kunchacko Boban",
+        "Suraj Venjaramoodu",
+        "Vinay Forrt",
+        "Suhasini Maniratnam"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A Kochi school-bus driver about to settle into a new family life is confronted by an incident from his past that he thought was buried.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/hail-mary-movie-tickets-MV238848"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "lakshmiputhra-2026",
+      "title": "Lakshmiputhra",
+      "languages": [
+        "Kannada"
+      ],
+      "runtimeMin": 148,
+      "certificate": "UA 16+",
+      "genres": [
+        "Romance",
+        "Comedy",
+        "Drama"
+      ],
+      "releaseDate": "2026-11-27",
+      "director": "Vijay Swamy",
+      "cast": [
+        "Chikkanna",
+        "Vanditha Gowda",
+        "Tara",
+        "Kuri Prathap"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "A down-to-earth young man from Mandya juggles romance, friendships and family trouble, leaning on his mother's steady support.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/lakshmiputhra-movie-tickets-MV240156"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "devi-mahathme-2026",
+      "title": "Devi Mahathme",
+      "languages": [
+        "Kannada"
+      ],
+      "runtimeMin": 106,
+      "certificate": "UA 13+",
+      "genres": [
+        "Social",
+        "Drama"
+      ],
+      "releaseDate": "2026-12-04",
+      "director": "Nagaraja Somayaji",
+      "cast": [
+        "P.D. Satish Chandra",
+        "Prashanth Hiremath",
+        "Basuma Kodagu",
+        "Aravind Kuplikar"
+      ],
+      "formats": [
+        "2D"
+      ],
+      "synopsis": "In Kundapura, a respected man withdraws from his community after an unexpected incident, and his absence reshapes the lives around him and his own.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/devi-mahathme-movie-tickets-MV237619"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "assumed",
+          "note": "2D assumed; no premium formats seen in the listings read."
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+            "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "hunger-games-sotr-2026",
+      "title": "The Hunger Games: Sunrise on the Reaping",
+      "languages": [
+        "English"
+      ],
+      "runtimeMin": 160,
+      "certificate": "UA 16+",
+      "genres": [
+        "Action",
+        "Thriller",
+        "Survival"
+      ],
+      "releaseDate": "2026-11-20",
+      "director": "Francis Lawrence",
+      "cast": [
+        "Joseph Zada",
+        "Mckenna Grace",
+        "Ben Wang",
+        "Ralph Fiennes"
+      ],
+      "formats": [
+        "2D",
+        "4DX-2D"
+      ],
+      "synopsis": "A prequel set decades before Katniss's story, following a young Haymitch Abernathy through the brutal 50th Games, held with twice the usual number of tributes.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/the-hunger-games-sunrise-on-the-reaping-movie-tickets-MV174475"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+          "note": "4DX-2D show at Superplex"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    },
+    {
+      "id": "wildwood-2026",
+      "title": "Wildwood",
+      "languages": [
+        "English"
+      ],
+      "runtimeMin": 130,
+      "certificate": "UA 13+",
+      "genres": [
+        "Animation",
+        "Fantasy",
+        "Adventure"
+      ],
+      "releaseDate": "2026-11-13",
+      "director": "Travis Knight",
+      "cast": [
+        "Jacob Tremblay",
+        "Carey Mulligan",
+        "Peyton Elizabeth Lee",
+        "Mahershala Ali"
+      ],
+      "formats": [
+        "2D",
+        "4DX-2D"
+      ],
+      "synopsis": "A stop-motion fantasy in which a teenager follows the crows that took her baby brother into a forbidden forest and gets caught in a war over a hidden magical land.",
+      "status": "confirmed",
+      "provenance": {
+        "title": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "languages": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "runtimeMin": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "certificate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "genres": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "releaseDate": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188",
+          "note": "India date per District; page also shows a trailer caption 'In Theaters October 23' (US date)"
+        },
+        "director": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "cast": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/wildwood-movie-tickets-MV225188"
+        },
+        "synopsis": {
+          "kind": "assumed",
+          "note": "Written in our own words from the listing's plot outline."
+        },
+        "formats": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+          "note": "4DX-2D show at PVR Nexus"
+        },
+        "nowShowing": {
+          "kind": "sourced",
+          "source": [
+            "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+          ],
+          "note": "Showtimes for 4-6 Dec 2026 seen on these District cinema pages"
+        }
+      }
+    }
+  ],
+  "pricing": {
+    "currency": "INR",
+    "note": "Prices are per seat, before convenience fee; GST on tickets is included in displayed prices on Indian booking sites. Prices vary dynamically by show time, film and demand.",
+    "typicalBySeatClass": [
+      {
+        "segment": "Multiplex standard audi",
+        "classes": {
+          "Classic": {
+            "weekday": "200-260",
+            "weekend": "280-350"
+          },
+          "Prime": {
+            "weekday": "250-320",
+            "weekend": "340-420"
+          },
+          "Recliner": {
+            "weekday": "480-600",
+            "weekend": "620-800"
+          }
+        },
+        "provenance": {
+          "kind": "assumed",
+          "note": "Typical 2025-26 Bengaluru PVR INOX bands from general knowledge; no official tariff found. Morning shows are often cheaper."
+        }
+      },
+      {
+        "segment": "Premium formats (IMAX / 4DX / ICE / P[XL] / ScreenX / MX4D)",
+        "range": {
+          "weekday": "450-750",
+          "weekend": "600-1000"
+        },
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.freepressjournal.in/amp/business/ticket-cap-sparks-industry-tensions-pvr-inox-faces-hit-in-karnataka",
+          "note": "Premium formats priced 'between Rs 600 and Rs 1,000 per ticket' (July 2025); weekday low end assumed"
+        }
+      },
+      {
+        "segment": "Luxury (Director's Cut / Gold / LUXE / Insignia / Cinépolis VIP)",
+        "range": {
+          "weekday": "700-950",
+          "weekend": "900-1300"
+        },
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://thesouthfirst.com/pti/pvr-launches-south-indias-first-directors-cut-in-bengaluru",
+          "note": "Director's Cut average ~INR 900 with dynamic pricing (Dec 2022); 'upwards of INR 700' (THR India, July 2025)"
+        }
+      },
+      {
+        "segment": "Single screens",
+        "range": {
+          "weekday": "80-170",
+          "weekend": "120-200"
+        },
+        "provenance": {
+          "kind": "assumed",
+          "note": "Typical Bengaluru single-screen pricing; balcony highest."
+        }
+      },
+      {
+        "segment": "Special paid previews / dine-in",
+        "range": {
+          "peak": "2000-2900"
+        },
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.exchange4media.com/trends-watch-news/rs-3100-for-dhurandhar-2-fans-voice-concerns-over-high-ticket-prices-152740.html",
+          "note": "Bengaluru PVR recliner preview seat at Rs 2,400 (March 2026); INOX M5 E-City dine-in Rs 2,000-2,900 per Bollywood Hungama"
+        }
+      }
+    ],
+    "weekendDefinition": {
+      "kind": "assumed",
+      "note": "Fri evening-Sun plus public holidays are typically priced higher."
+    },
+    "priceCap": {
+      "summary": "Karnataka notified a INR 200 cap (excluding GST) on all cinema tickets, including multiplexes, on 12 Sep 2025, exempting multi-screen premium cinemas with 75 seats or fewer per audi. The Karnataka High Court stayed it on 23 Sep 2025; a division bench in Oct 2025 refused to lift the stay but ordered a refund mechanism (multiplexes must keep accounts so excess can be refunded if the state wins). As of the latest report found (LiveLaw, 8 Jul 2026), the challenge was still being heard before Justice M.G.S. Kamal. No final judgment found as of 4 Dec 2026, so the cap is treated as NOT in force (stayed). Live listings still show premium formats far above INR 200, which fits a cap that is not being enforced.",
+      "status": "stayed / sub judice",
+      "capINR": 200,
+      "exemption": "Multi-screen cinemas with premium facilities and <=75 seats",
+      "provenance": {
+        "notification": {
+          "kind": "sourced",
+          "source": "https://www.thenewsminute.com/karnataka/karnataka-govt-issues-notification-fixing-cinema-ticket-price-at-rs-200"
+        },
+        "stay": {
+          "kind": "sourced",
+          "source": "https://www.barandbench.com/news/karnataka-high-court-stays-rule-capping-film-ticket-prices-at-200"
+        },
+        "divisionBench": {
+          "kind": "sourced",
+          "source": "https://www.deccanherald.com/india/karnataka/movie-ticket-price-hc-division-bench-directs-for-refund-mechanism-3748863"
+        },
+        "stayNotLifted": {
+          "kind": "sourced",
+          "source": "https://www.thehansindia.com/karnataka/hc-refuses-to-lift-stay-on-rs-200-movie-ticket-cap-in-multiplexes-1011094"
+        },
+        "latestHearing": {
+          "kind": "sourced",
+          "source": "https://www.livelaw.in/high-court/karnataka-high-court/karnataka-high-court-hears-plea-challenging-cap-movie-tickets-540336",
+          "note": "8 Jul 2026: hearing on 7 Jul, next listed 13 Jul 2026"
+        },
+        "noFinalVerdict": {
+          "kind": "assumed",
+          "note": "No final-judgment report found in searches on 4 Dec 2026; may have been missed."
+        }
+      }
+    },
+    "convenienceFee": {
+      "typicalPerTicketINR": "25-45 + 18% GST (often shown as an 'Internet handling fee' or 'convenience fee')",
+      "notes": "BookMyShow and District add a per-ticket booking fee; buying at the box office avoids it. The Bombay HC (July 2025) upheld that such fees may be charged.",
+      "provenance": {
+        "amount": {
+          "kind": "assumed",
+          "note": "No published 2026 per-ticket rate found; older reports show ~INR 30-38 per ticket. Approximate."
+        },
+        "legal": {
+          "kind": "sourced",
+          "source": "https://www.storyboard18.com/amp/brand-marketing/relief-for-pvr-bookmyshow-as-bombay-hc-allows-convenience-fees-on-online-movie-tickets-74057.htm"
+        },
+        "bmsHelp": {
+          "kind": "sourced",
+          "source": "https://bookmyshow.freshdesk.com/support/solutions/articles/4000188319-internet-handling-fee"
+        }
+      }
+    }
+  },
+  "schedules": {
+    "observedRange": {
+      "firstShow": "08:10-10:30",
+      "lastShow": "22:00-22:30"
+    },
+    "examples": [
+      {
+        "cinema": "PVR Superplex Forum Mall",
+        "screen": "P[XL]",
+        "film": "Ramayana (Kannada, 3D, 195 min)",
+        "times": [
+          "10:15",
+          "14:10",
+          "18:05",
+          "22:00"
+        ],
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+          "note": "4 shows/day for a 3h15m film"
+        }
+      },
+      {
+        "cinema": "PVR Superplex Forum Mall",
+        "screen": "LUXE (one or more)",
+        "film": "Eetha (172 min)",
+        "times": [
+          "08:10",
+          "14:50",
+          "18:25",
+          "22:00"
+        ],
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305"
+        }
+      },
+      {
+        "cinema": "PVR Nexus Koramangala",
+        "screen": "IMAX",
+        "film": "Ramayana 3D + catalogue titles",
+        "times": [
+          "08:40 Ramayana",
+          "12:30 Godzilla Minus Zero",
+          "15:25 Dune: Part One",
+          "18:40 Ramayana",
+          "22:30 Ramayana"
+        ],
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+          "note": "5 shows in the IMAX formats; assumed all in one IMAX hall"
+        }
+      },
+      {
+        "cinema": "PVR Nexus Koramangala",
+        "screen": "GOLD",
+        "film": "Eetha",
+        "times": [
+          "08:30",
+          "12:05",
+          "15:15",
+          "18:50",
+          "22:15"
+        ],
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297"
+        }
+      },
+      {
+        "cinema": "INOX Mantri Square",
+        "screen": "IMAX",
+        "film": "mixed",
+        "times": [
+          "08:50 Ramayana",
+          "12:35 Godzilla Minus Zero",
+          "15:25 Ramayana",
+          "19:10 Dune: Part One",
+          "22:30 Ramayana"
+        ],
+        "provenance": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/inox-mantri-square-malleshwaram-bengaluru-in-bengaluru-CD1020725"
+        }
+      }
+    ],
+    "showsPerScreenPerDay": {
+      "multiplex": "4-5 (4 for 3h+ films, 5 for ~2h-2.5h films)",
+      "singleScreen": "4 (typically ~10:30/11:00, 14:00, 18:00, 21:00)",
+      "provenance": {
+        "multiplex": {
+          "kind": "sourced",
+          "source": "https://www.district.in/movies/pvr-superplex-forum-mall-kanakapura-road-bengaluru-in-bengaluru-CD1022305",
+          "note": "Derived from listings"
+        },
+        "singleScreen": {
+          "kind": "assumed",
+          "note": "Traditional Bengaluru single-screen pattern; no single-screen showtimes were visible in this session."
+        }
+      }
+    },
+    "gapBetweenShows": {
+      "kind": "assumed",
+      "note": "Turnaround of ~20-30 min after the film plus ~10-15 min of ads/trailers before the film; scheduled start = ad start."
+    },
+    "dateVisibility": {
+      "kind": "sourced",
+      "source": "https://www.district.in/movies/pvr-nexus-formerly-forum-koramangala-bengaluru-CD1022297",
+      "note": "Booking opens about 3 days ahead for most films (4-6 Dec), with advance dates (16-20 Dec) open for big upcoming releases"
+    }
+  },
+  "caveats": [
+    "Today is 2026-12-04. Movie and showtime data come from District (district.in) pages fetched today; several cinema pages said 'No shows playing at the moment' while their FAQ listed films for 4-6 Dec 2026, so data for those cinemas is less certain. BookMyShow was not used.",
+    "District cinema pages contain boilerplate 'Movies in Udgir' sections; those were ignored.",
+    "Some District movie pages were apparently cached before release (they called films 'upcoming' even though cinema pages listed showtimes); 'confirmed' status rests on the cinema-page showtimes.",
+    "Upcoming, not included as now showing: Avengers: Doomsday and Dune: Part Three (advance listings; 18 Dec 2026 dates seen on cinema pages). Re-runs Dune: Part One/Two and Jaga Mecchida Maga (1972) are playing but left out.",
+    "Seat counts: only 2 per-screen counts were sourced (PVR Nexus Audi 1 = 347 from an ad-sales listing; PVR Superplex ICE = 237 from a BusinessWorld summary). Complex totals sourced for 3 cinemas (Nexus 1,937/11 screens; Mall of Asia 1,997/14; Director's Cut 243/5). All other seat counts, row letters, block layouts and per-class prices are assumptions.",
+    "No seat maps were read (booking-site seat layouts need an interactive session); the layout descriptions are the typical PVR INOX pattern: a front Classic band, a larger middle Prime band and 1-2 recliner rows at the back, in three blocks with two aisles.",
+    "Latitude/longitude are approximate from general knowledge, not geocoded; verify before using them on a map.",
+    "Single screens excluded: Urvashi (Lalbagh Road) is closed and being demolished (The Federal, demolition reports in 2025-26); Navrang (Rajajinagar) has older reports of closure, renovation and multiplex plans, and no District listing was found, so its status is unclear; Veeresh Cinemas (Magadi Road, 560079) is listed on District with no shows, so its status is uncertain.",
+    "Class names differ by chain: PVR uses Classic/Prime/Recliner (plus Gold/LUXE/Director's Cut); INOX often uses Silver/Gold/Platinum or Royale/Recliner; single screens use Stall/Balcony or Gold/Silver.",
+    "Karnataka's INR 200 price cap is stayed by the High Court; if a final ruling restores it, standard-audi prices would be capped at INR 200 plus GST, except premium audis of 75 seats or fewer."
+  ],
+  "excludedCinemas": [
+    {
+      "name": "Urvashi Cinema, Lalbagh Road",
+      "reason": "Closed; demolition reported",
+      "source": "https://thefederal.com/category/entertainment/iconic-bengaluru-theatre-urvashi-bids-adieu-after-56-years-254588"
+    },
+    {
+      "name": "Navrang, Rajajinagar",
+      "reason": "Status unclear (older reports of closure and multiplex conversion plans); no District listing found",
+      "source": "https://www.deccanherald.com/india/karnataka/bengaluru/navrang-to-morph-into-multiplex-soon-758089.html"
+    },
+    {
+      "name": "Veeresh Cinemas, Magadi Road",
+      "reason": "District listing exists, but no shows are listed",
+      "source": "https://www.district.in/movies/veeresh-cinemas-magadi-road-bengaluru-CD1102379"
+    }
+  ]
+}

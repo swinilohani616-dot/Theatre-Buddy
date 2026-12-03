@@ -2,3 +2,6 @@ pnpm-lock.yaml
 dist/
 coverage/
 apps/api/database/migrations/meta/
+# Machine-written catalog data (pnpm catalog:import)
+apps/api/database/seeds/bengaluru-catalog.json
+apps/api/database/catalog/bengaluru-research.json

@@ -20,6 +20,8 @@
     "db:generate": "pnpm --filter @theatre-buddy/api db:generate",
     "db:migrate": "pnpm --filter @theatre-buddy/api db:migrate",
     "db:seed": "pnpm --filter @theatre-buddy/api db:seed",
+    "db:reset": "pnpm --filter @theatre-buddy/api db:reset",
+    "catalog:import": "pnpm --filter @theatre-buddy/api catalog:import",
     "auth:keygen": "node apps/api/scripts/generate-jwt-key.mjs"
   },
   "devDependencies": {

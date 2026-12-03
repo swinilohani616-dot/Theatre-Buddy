@@ -10,18 +10,18 @@ import {
   publishLayout,
 } from '../src/modules/layouts/layout-store.js';
 import { loadConfig } from '../src/platform/config/load-config.js';
+import { loadSnapshot } from './catalog/snapshot.js';
 import * as schema from './schema/index.js';
 import {
   DAYS_AHEAD,
   DEFAULT_DEMO_PASSWORD,
-  DEMO_CITIES,
-  DEMO_MOVIES,
   DEMO_PASSWORD_ENV,
   DEMO_USERS,
-  DEMO_VENUES,
-  SHOW_TIMES,
-} from './seeds/demo-data.js';
-import { DEMO_LAYOUTS, demoLayoutKey } from './seeds/demo-layouts.js';
+} from './seeds/accounts.js';
+import { BENGALURU_LAYOUTS, hallLayoutKey } from './seeds/bengaluru-layouts.js';
+import { seatPriceMinor } from './seeds/bengaluru-pricing.js';
+import { hallDaySchedule, type ScheduleFilm } from './seeds/bengaluru-schedule.js';
+import { BENGALURU_VENUES } from './seeds/bengaluru-venues.js';
 
 const {
   cities,
@@ -54,15 +54,12 @@ function localDate(timeZone: string, daysAhead: number, now: Date): string {
   }).format(new Date(now.getTime() + daysAhead * 86_400_000));
 }
 
-/** Evening shows cost 20% more; prices are rounded to whole rupees. */
-function priceFor(basePrice: number, time: string): number {
-  const evening = time >= '17:00';
-  return Math.round((evening ? basePrice * 1.2 : basePrice) / 100) * 100;
-}
-
 /**
- * Loads the demo catalog. Idempotent: existing rows are matched by slug / email / name and
- * left in place, so running it daily simply adds show times for the newest day.
+ * Loads the catalog: real Bengaluru cinemas and films from the committed snapshot
+ * (seeds/bengaluru-catalog.json, refreshed by `pnpm catalog:import`), with seat layouts built
+ * from researched facts and GENERATED show times (no public showtime API exists).
+ * Idempotent and additive: existing rows are matched by slug / email / name and left in place,
+ * so running it daily simply adds show times for the newest day. `pnpm db:reset` starts over.
  */
 export async function runSeed(
   databaseUrl: string,
@@ -93,65 +90,91 @@ export async function runSeed(
         userIds.set(user.email, row!.id);
       }
 
-      const cityIds = new Map<string, { id: string; timezone: string }>();
-      for (const city of DEMO_CITIES) {
-        const [row] = await tx
-          .insert(cities)
-          .values(city)
-          .onConflictDoUpdate({ target: cities.slug, set: { name: city.name } })
-          .returning({ id: cities.id });
-        cityIds.set(city.slug, { id: row!.id, timezone: city.timezone });
-      }
+      const snapshot = loadSnapshot();
+      const { city } = snapshot;
+      const [cityRow] = await tx
+        .insert(cities)
+        .values(city)
+        .onConflictDoUpdate({ target: cities.slug, set: { name: city.name } })
+        .returning({ id: cities.id });
+      const cityId = cityRow!.id;
 
-      const movieRows: { id: string; durationMinutes: number }[] = [];
-      for (const movie of DEMO_MOVIES) {
-        const { releasedDaysAgo, ...fields } = movie;
-        const releaseDate = localDate('Asia/Kolkata', -releasedDaysAgo, now);
+      const filmRows = new Map<string, { id: string } & ScheduleFilm>();
+      for (const film of snapshot.films) {
+        const fields = {
+          title: film.title,
+          synopsis: film.synopsis,
+          durationMinutes: film.durationMinutes,
+          language: film.language,
+          certification: film.certification,
+          genres: film.genres,
+          // Hotlinked from image.tmdb.org when TMDB supplied one; never copied into the repo.
+          posterUrl: film.posterUrl,
+          releaseDate: film.releaseDate,
+        };
         const [row] = await tx
           .insert(events)
-          .values({
-            ...fields,
-            posterUrl: `/posters/${movie.slug}.svg`,
-            releaseDate,
-            status: 'PUBLISHED',
-          })
-          .onConflictDoUpdate({ target: events.slug, set: { status: 'PUBLISHED' } })
-          .returning({ id: events.id, durationMinutes: events.durationMinutes });
-        movieRows.push(row!);
+          .values({ ...fields, slug: film.slug, status: 'PUBLISHED' })
+          .onConflictDoUpdate({ target: events.slug, set: { ...fields, status: 'PUBLISHED' } })
+          .returning({ id: events.id });
+        filmRows.set(film.slug, {
+          id: row!.id,
+          slug: film.slug,
+          durationMinutes: film.durationMinutes,
+          showFormats: film.showFormats,
+        });
       }
 
       let hallCount = 0;
       let layoutsCreated = 0;
       const hallLayouts: { layoutId: string; houseSeats: string[] }[] = [];
       let showsCreated = 0;
-      for (const [venueIndex, venue] of DEMO_VENUES.entries()) {
-        const city = cityIds.get(venue.citySlug)!;
-        const { halls: hallDefs, categories, citySlug: _city, managed, ...fields } = venue;
+      let hallIndex = 0;
+      for (const venue of BENGALURU_VENUES) {
+        const cinema = snapshot.cinemas.find((c) => c.id === venue.cinemaId);
+        if (!cinema) throw new Error(`Cinema ${venue.cinemaId} is missing from the snapshot`);
+        const fields = {
+          name: cinema.name,
+          slug: cinema.slug,
+          venueType: venue.venueType,
+          addressLine1: cinema.addressLine1,
+          postalCode: cinema.postalCode,
+          latitude: cinema.latitude,
+          longitude: cinema.longitude,
+          amenities: cinema.amenities,
+          description: venue.description,
+        };
         const [venueRow] = await tx
           .insert(venues)
           .values({
             ...fields,
-            cityId: city.id,
+            cityId,
             timezone: city.timezone,
             currency: 'INR',
-            taxRateBps: 1800,
-            convenienceFeeMinor: 3000,
+            // Indian ticket prices are shown GST-inclusive, so no tax is added on top; the
+            // booking fee is ₹30 + 18 % GST (typical ₹25–45 per ticket, assumed).
+            taxRateBps: 0,
+            convenienceFeeMinor: 3540,
             status: 'ACTIVE',
           })
           .onConflictDoUpdate({
             target: venues.slug,
-            // Keep demo copy in sync with demo-data.ts on every run.
+            // Keep catalog copy in sync with the snapshot on every run.
             set: {
               status: 'ACTIVE',
               name: fields.name,
               description: fields.description,
               amenities: fields.amenities,
+              addressLine1: fields.addressLine1,
+              postalCode: fields.postalCode,
+              latitude: fields.latitude,
+              longitude: fields.longitude,
             },
           })
           .returning({ id: venues.id });
         const venueId = venueRow!.id;
 
-        if (managed) {
+        if (venue.managed) {
           await tx
             .insert(venueStaffRoles)
             .values({
@@ -162,62 +185,64 @@ export async function runSeed(
             .onConflictDoNothing();
         }
 
-        const categoryRows: { id: string; basePrice: number }[] = [];
-        for (const [sortOrder, category] of categories.entries()) {
-          const { basePrice, ...categoryFields } = category;
+        const categoryIds = new Map<string, string>();
+        for (const [sortOrder, category] of venue.classes.entries()) {
           const [row] = await tx
             .insert(seatCategories)
-            .values({ ...categoryFields, venueId, sortOrder })
+            .values({ ...category, venueId, sortOrder })
             .onConflictDoUpdate({
               target: [seatCategories.venueId, seatCategories.code],
               set: { name: category.name },
             })
             .returning({ id: seatCategories.id });
-          categoryRows.push({ id: row!.id, basePrice });
+          categoryIds.set(category.code, row!.id);
         }
 
-        for (const [hallIndex, hallDef] of hallDefs.entries()) {
+        for (const hallDef of venue.halls) {
           const [hallRow] = await tx
             .insert(halls)
-            .values({ ...hallDef, venueId })
+            .values({ name: hallDef.name, formats: hallDef.formats, venueId })
             .onConflictDoUpdate({ target: [halls.venueId, halls.name], set: { status: 'ACTIVE' } })
             .returning({ id: halls.id, activeLayoutId: halls.activeLayoutId });
           hallCount += 1;
 
-          // Each demo hall gets its published seat layout once.
-          const demoLayout = DEMO_LAYOUTS[demoLayoutKey(venue.slug, hallDef.name)]!;
+          // Each hall gets its published seat layout once.
+          const hallLayout = BENGALURU_LAYOUTS[hallLayoutKey(venue.cinemaId, hallDef.name)];
+          if (!hallLayout) throw new Error(`No layout for ${venue.cinemaId}/${hallDef.name}`);
           let layoutId = hallRow!.activeLayoutId;
           if (!layoutId) {
             const created = await createLayoutVersion(tx, {
               hallId: hallRow!.id,
               venueId,
-              spec: layoutSpecSchema.parse(demoLayout.spec),
+              spec: layoutSpecSchema.parse(hallLayout.spec),
               createdBy: userIds.get('admin@theatrebuddy.test')!,
             });
             await publishLayout(tx, created.id);
             layoutId = created.id;
             layoutsCreated += 1;
           }
-          hallLayouts.push({ layoutId, houseSeats: demoLayout.houseSeats });
+          hallLayouts.push({ layoutId, houseSeats: hallLayout.houseSeats });
 
+          const scheduleHall = {
+            formats: hallDef.formats,
+            programme: hallDef.programme,
+            singleScreen: venue.singleScreen,
+          };
           for (let day = 0; day < DAYS_AHEAD; day++) {
             const date = localDate(city.timezone, day, now);
-            for (const [timeIndex, time] of SHOW_TIMES.entries()) {
-              // Rotate movies across days, halls and times so every theatre has variety.
-              const movie =
-                movieRows[(day + venueIndex * 3 + hallIndex * 2 + timeIndex) % movieRows.length]!;
-              const format = hallDef.formats.includes('IMAX') && time >= '17:00' ? 'IMAX' : '2D';
-              const startsAt = sql`(${date}::date + ${time}::time) AT TIME ZONE ${city.timezone}`;
+            for (const slot of hallDaySchedule(scheduleHall, filmRows, hallIndex, day)) {
+              const film = filmRows.get(slot.filmSlug)!;
+              const startsAt = sql`(${date}::date + ${slot.time}::time) AT TIME ZONE ${city.timezone}`;
               // ON CONFLICT DO NOTHING also covers the hall-overlap exclusion constraint,
               // so re-running the seed never duplicates a show.
               const [created] = await tx
                 .insert(shows)
                 .values({
-                  eventId: movie.id,
+                  eventId: film.id,
                   hallId: hallRow!.id,
                   startsAt,
-                  endsAt: sql`${startsAt} + make_interval(mins => ${movie.durationMinutes})`,
-                  format,
+                  endsAt: sql`${startsAt} + make_interval(mins => ${film.durationMinutes})`,
+                  format: slot.format,
                   layoutId,
                   status: 'ON_SALE',
                 })
@@ -225,25 +250,31 @@ export async function runSeed(
                 .returning({ id: shows.id, startsAt: shows.startsAt });
               if (!created) continue;
               if (created.startsAt.getTime() <= now.getTime() + 30 * 60_000) {
-                // Already started (or about to): not useful as demo data.
+                // Already started (or about to): not useful as catalog data.
                 await tx.delete(shows).where(and(eq(shows.id, created.id)));
                 continue;
               }
+              // Only the classes this hall's layout uses are priced, so "from" prices are real.
               await tx.insert(showCategoryPrices).values(
-                categoryRows.map((c) => ({
+                Object.entries(hallDef.prices).map(([code, band]) => ({
                   showId: created.id,
-                  categoryId: c.id,
-                  priceMinor: priceFor(c.basePrice, time),
+                  categoryId: categoryIds.get(code)!,
+                  priceMinor: seatPriceMinor(band, {
+                    date,
+                    time: slot.time,
+                    dynamicPricing: !venue.singleScreen,
+                  }),
                   currency: 'INR',
                 })),
               );
               showsCreated += 1;
             }
           }
+          hallIndex += 1;
         }
       }
 
-      // Seat inventory for every on-sale demo show (including shows from earlier runs that
+      // Seat inventory for every on-sale show (including shows from earlier runs that
       // predate layouts), with each hall's house seats held back.
       for (const { layoutId, houseSeats } of hallLayouts) {
         await tx.execute(sql`
@@ -270,10 +301,10 @@ export async function runSeed(
 
       return {
         users: DEMO_USERS.length,
-        cities: DEMO_CITIES.length,
-        venues: DEMO_VENUES.length,
+        cities: 1,
+        venues: BENGALURU_VENUES.length,
         halls: hallCount,
-        movies: DEMO_MOVIES.length,
+        movies: snapshot.films.length,
         layoutsCreated,
         showsCreated,
       };
@@ -287,13 +318,16 @@ export async function runSeed(
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const config = loadConfig(process.env);
   if (config.isProduction) {
-    console.error('Refusing to load demo data into a production database.');
+    console.error('Refusing to load catalog and demo accounts into a production database.');
     process.exit(1);
   }
   const password = process.env[DEMO_PASSWORD_ENV] ?? DEFAULT_DEMO_PASSWORD;
   runSeed(config.database.url, password)
     .then((summary) => {
-      console.log('Demo data loaded:', summary);
+      console.log(
+        'Bengaluru catalog loaded (real cinemas and films; generated show times):',
+        summary,
+      );
       console.log(
         `Demo accounts (password "${password}"): ${DEMO_USERS.map((u) => u.email).join(', ')}`,
       );

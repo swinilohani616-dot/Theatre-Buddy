@@ -48,7 +48,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/database/migrate.ts', 'apps/api/database/seed.ts'],
+    files: [
+      'apps/api/database/migrate.ts',
+      'apps/api/database/seed.ts',
+      'apps/api/database/reset.ts',
+      'apps/api/database/catalog/import-catalog.ts',
+    ],
     rules: { 'no-console': 'off' }, // CLI entry points
   },
   {

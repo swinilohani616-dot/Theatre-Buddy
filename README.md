@@ -20,7 +20,7 @@ pnpm install
 cp .env.example .env        # local defaults work as-is
 pnpm db:up                  # PostgreSQL 18 on localhost:5433 and Mailpit on :8025
 pnpm db:migrate
-pnpm db:seed                # demo theatres, movies and a week of show times
+pnpm db:seed                # real Bengaluru cinemas and films, a week of generated show times
 pnpm dev                    # web on http://localhost:5173, API on http://localhost:3000
 ```
 
@@ -32,24 +32,39 @@ pnpm dev                    # web on http://localhost:5173, API on http://localh
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks run in CI                                                                           |
 | `pnpm build`                                         | Production build of every package                                                                 |
 | `pnpm db:generate`                                   | Generate a migration after changing `apps/api/database/schema`                                    |
-| `pnpm db:seed`                                       | Load demo data (fictional theatres and movies). Safe to re-run; refuses to run in production      |
+| `pnpm db:seed`                                       | Load the Bengaluru catalog and demo accounts. Safe to re-run (only adds); refuses in production   |
+| `pnpm db:reset --yes`                                | **Deletes everything** in the `DATABASE_URL` database, then migrates and seeds it from scratch    |
+| `pnpm catalog:import`                                | Refresh `apps/api/database/seeds/bengaluru-catalog.json` from OpenStreetMap and TMDB (network)    |
 | `pnpm auth:keygen`                                   | Generate the `AUTH_JWT_PRIVATE_KEY` required in production                                        |
 | `pnpm db:down`                                       | Stop the local containers (data is kept in a Docker volume)                                       |
 
 ### Demo accounts (after `pnpm db:seed`)
 
-| Email                       | Role                      |
-| --------------------------- | ------------------------- |
-| `admin@theatrebuddy.test`   | Platform admin            |
-| `manager@theatrebuddy.test` | Manager of Galaxy Central |
-| `asha@theatrebuddy.test`    | Customer                  |
+| Email                       | Role                 |
+| --------------------------- | -------------------- |
+| `admin@theatrebuddy.test`   | Platform admin       |
+| `manager@theatrebuddy.test` | Manager of PVR Nexus |
+| `asha@theatrebuddy.test`    | Customer             |
 
 The password for all three is `demo-velvet-seats` (override with `SEED_DEMO_PASSWORD`). These accounts exist only in your local database.
+
+### Catalog data: what is real
+
+The catalog is **real Bengaluru data** as of 4 Dec 2026. It has 10 cinemas, from PVR Nexus, the Superplex and INOX Mantri Square IMAX to the Gandhinagar single screen Santosh, with 20 of their screens, and the 13 films confirmed showing there. Bengaluru is the only city.
+
+- **Real:** cinema names, addresses and amenities (District listings); positions and screen counts (OpenStreetMap Overpass API); film details and posters (TMDB API, when a token is set; posters are hotlinked from `image.tmdb.org`, never stored); premium formats; seat-class names; researched price bands.
+- **Generated or assumed:** show times (no public showtime API exists, and booking sites are not scraped), seat layouts (built from researched seat counts and typical hall shapes) and the per-show price rules. Karnataka's ₹200 ticket cap is stayed by the High Court, so it is not applied.
+
+See [docs/12](docs/12-catalog-data-sources.md) for sources, licences and the sourced-vs-assumed breakdown. The web footer credits OpenStreetMap, and TMDB when its posters are shown.
+
+**Refreshing the data:** set `TMDB_API_READ_TOKEN` in `.env` (optional; an empty value means "not set", and then the researched film list is kept without posters). Then run `pnpm catalog:import`, review the diff of `bengaluru-catalog.json` and commit it. Seeding only reads that snapshot, so it works offline.
+
+**Starting over:** `pnpm db:seed` only adds, so data from older seeds (such as the former fictional demo theatres) stays. To wipe your local database and load the current catalog, run `pnpm db:reset --yes`. It drops all tables in the database named in `DATABASE_URL`, then migrates and seeds. It refuses without `--yes` or when `NODE_ENV=production`.
 
 ## Repository layout
 
 ```
-apps/web            React SPA (customer site; /admin area from Phase 8); public/posters holds original demo artwork
+apps/web            React SPA (customer site; /admin area from Phase 8)
 apps/api            NestJS API, database schema and migrations
 packages/contracts  API contract shared by web and api (Zod schemas, error codes)
 packages/venue-geometry  Hall coordinates, seat generation, layout validation, view metrics
@@ -73,6 +88,7 @@ docs/               Architecture and design documentation
 | [09 Development roadmap](docs/09-development-roadmap.md)         | Phases 1–9                                               |
 | [10 Technology decisions](docs/10-technology-decisions.md)       | Stack, alternatives, ADRs                                |
 | [11 Design system](docs/11-design-system.md)                     | Visual direction, tokens, seat legend, layouts           |
+| [12 Catalog data sources](docs/12-catalog-data-sources.md)       | Real Bengaluru data: APIs, licences, sourced vs assumed  |
 | [Diagrams](docs/diagrams/)                                       | Standalone Mermaid sources                               |
 
 ## Proposed stack (summary)

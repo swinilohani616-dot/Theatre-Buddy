@@ -57,6 +57,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Hall-overlap exclusion constraint (concurrent scheduling tested)
 - [x] Discovery APIs: cities, theatres (search, amenity/city/movie/date filters), theatre detail and show times, movies (filters, search), movie detail and show times, show detail, quick search
 - [x] Seed runner with demo data (4 theatres, 8 halls, 6 fictional movies, original poster artwork, 7 days of show times); idempotent
+- [x] Catalog replaced with real Bengaluru data (2026-12-04): 10 cinemas (OpenStreetMap Overpass) and 13 films (research + TMDB), committed snapshot via `pnpm catalog:import`; 20 screens with layouts built from research; generated schedules and price rules; `pnpm db:reset --yes`; see docs/12
 - [x] Web: header (navigation, search, city picker, account), home with "Now showing", movies, movie detail, theatres, theatre detail, show page, search results, sign in, create account, account page
 - [x] Tests: 25 contract, 37 API unit, 62 API integration, 42 web; lint, typecheck, format and build clean
 - [x] End-to-end check through the Vite proxy and visual review at desktop and 390 px
