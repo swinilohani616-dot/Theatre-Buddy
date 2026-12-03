@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../auth/session';
 import { Wordmark } from '../design-system/Wordmark';
+import { canUseAdmin } from '../features/admin/access';
 import { useCity } from '../features/discovery/useCity';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -62,6 +63,11 @@ function AccountLink() {
   if (status === 'authenticated' && user) {
     return (
       <>
+        {canUseAdmin(user) && (
+          <NavLink to="/admin" className={navClass}>
+            Admin
+          </NavLink>
+        )}
         <NavLink to="/bookings" className={navClass}>
           My bookings
         </NavLink>

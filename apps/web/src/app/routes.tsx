@@ -54,6 +54,8 @@ export const routes: RouteObject[] = [
       { path: 'bookings/:bookingId/pay', element: signedIn(<PaymentPage />) },
       { path: 'bookings/:bookingId/pending', element: signedIn(<PaymentPendingPage />) },
       { path: 'status', Component: StatusPage },
+      // Admin dashboard (Phase 8): its own lazily loaded bundle with its own route tree.
+      { path: 'admin/*', lazy: () => import('../features/admin/AdminApp') },
       { path: '*', Component: NotFoundPage },
     ],
   },

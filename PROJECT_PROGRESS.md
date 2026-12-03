@@ -131,9 +131,19 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Tests, manual end-to-end run, Phase 7 completion report
 - [!] End-to-end run in Stripe test mode: blocked, no Stripe keys (the adapter is tested only against the SDK with a mocked HTTP layer)
 
-## Phases 8–9
+## Phase 8: Admin dashboard
 
-Tasks and test plans for each phase are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md). They are copied here as checklists when each phase starts.
+Built in three parallel parts on top of a shared admin shell (lazy `/admin/*` bundle, admin-only for platform admins and staff, one routes file per section).
+
+- [x] Admin shell: lazy bundle, access rules, navigation, header link, access tests
+- [ ] 8A Venues: overview (today's shows, occupancy, sales), theatres and halls, layout editor with 2D/3D preview, validation and publishing
+- [ ] 8B Operations: shows (schedule with recurrence, pricing grid, open/close sales, cancel with mass refund), bookings (search, detail, refund), live seat monitor and seat blocking, FAKE payments stored in the database
+- [ ] 8C People and control: users (search, role, suspend), audit log viewer, coupons
+- [ ] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
+
+## Phase 9
+
+Tasks and test plans are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md).
 
 ## Open decisions (owner input needed)
 
@@ -144,6 +154,8 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
 | D3  | Guest checkout (book without an account)            | **Off in v1** (the brief asks for login); the schema supports enabling it later |
 | D4  | Single operator vs. platform for many cinema chains | Single operator                                                                 |
 | D5  | SEO for public theatre/movie pages                  | Not required in v1 (Vite SPA)                                                   |
+
+Decided by the owner (2026-12-04): ticket prices are **GST-inclusive** (as Indian booking sites show them); the booking fee is ₹30 + 18 % GST = ₹35.40; no separate tax line is added at checkout.
 
 ---
 
