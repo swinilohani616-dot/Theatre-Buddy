@@ -70,14 +70,21 @@ export interface ShowRow {
   venue_slug: string;
   venue_name: string;
   venue_timezone: string;
+  venue_address_line1: string;
+  venue_address_line2: string | null;
+  venue_postal_code: string;
+  venue_amenities: string;
   city_id: string;
   city_name: string;
   price_from: string | null;
   currency: string;
+  /** Counts from `show_seats` (bigint, returned as text by the driver). */
+  seats_available: string;
+  seats_total: string;
 }
 
 /** Postgres returns enum arrays as `{A,B}` text through raw queries. */
-function parsePgArray(value: string | string[]): string[] {
+export function parsePgArray(value: string | string[]): string[] {
   if (Array.isArray(value)) return value;
   const inner = value.replace(/^\{|\}$/g, '');
   return inner === '' ? [] : inner.split(',').map((item) => item.replace(/^"|"$/g, ''));
@@ -326,7 +333,11 @@ export class DiscoveryRepository {
 
   // Shows --------------------------------------------------------------------------------
 
-  /** Bookable shows matching the filters, each with its cheapest category price. */
+  /**
+   * Bookable shows matching the filters, each with its cheapest category price and seat
+   * availability. Availability is one lateral aggregate per show over the `show_seats`
+   * primary key (show_id, seat_id), inside the same statement: no N+1.
+   */
   async listShows(filter: {
     eventId?: string;
     venueId?: string;
@@ -347,13 +358,21 @@ export class DiscoveryRepository {
              s.format, s.status, s.event_id,
              h.id AS hall_id, h.name AS hall_name, v.currency,
              v.id AS venue_id, v.slug AS venue_slug, v.name AS venue_name, v.timezone AS venue_timezone,
+             v.address_line1 AS venue_address_line1, v.address_line2 AS venue_address_line2,
+             v.postal_code AS venue_postal_code, v.amenities AS venue_amenities,
              c.id AS city_id, c.name AS city_name,
-             (SELECT min(p.price_minor) FROM show_category_prices p WHERE p.show_id = s.id) AS price_from
+             (SELECT min(p.price_minor) FROM show_category_prices p WHERE p.show_id = s.id) AS price_from,
+             seats.seats_available, seats.seats_total
       FROM shows s
       JOIN halls h ON h.id = s.hall_id
       JOIN venues v ON v.id = h.venue_id
       JOIN cities c ON c.id = v.city_id
       JOIN events e ON e.id = s.event_id
+      CROSS JOIN LATERAL (
+        SELECT count(*) FILTER (WHERE ss.status = 'AVAILABLE') AS seats_available,
+               count(*) FILTER (WHERE ss.status <> 'BLOCKED') AS seats_total
+        FROM show_seats ss WHERE ss.show_id = s.id
+      ) seats
       WHERE ${and(conditions)}
       ORDER BY v.name, s.starts_at, h.name`);
   }
