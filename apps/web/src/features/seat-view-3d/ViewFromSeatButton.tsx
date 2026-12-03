@@ -16,7 +16,7 @@ export function ViewFromSeatButton({
 }) {
   if (!seat) {
     return (
-      <p className="text-sm text-projector-muted">
+      <p className="text-sm text-ink-muted">
         Choose a seat on the map to see the screen from it in 3D.
       </p>
     );
@@ -26,7 +26,7 @@ export function ViewFromSeatButton({
       <Button variant="secondary" disabled={open} onClick={() => onOpen(seat)}>
         View from {seat.label}
       </Button>
-      <p className="text-sm text-projector-muted">
+      <p className="text-sm text-ink-muted">
         See the screen from this seat in 3D, with its distance and viewing angles.
       </p>
     </div>

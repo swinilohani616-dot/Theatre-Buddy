@@ -1,6 +1,7 @@
 import type { Layout, LayoutSeat } from '@theatre-buddy/contracts';
 import { screenCentre, screenPoint, seatEye, type Vec3 } from '@theatre-buddy/venue-geometry';
 import { MAX_FIT_FOV_DEG, OVERVIEW_LIMITS, SEAT_FOV_DEG } from './constraints';
+import { fitDistance, framingPoints, orbitDirection, overviewAngles } from './framing';
 
 /**
  * Camera poses from the layout (docs/05 §6). Eye and look target come from
@@ -87,28 +88,51 @@ export interface OrbitPose {
 }
 
 /**
- * Default overview: orbiting the middle of the seating, from above and behind the last
- * row, slightly to the right so the rake reads in depth.
+ * Default overview: from above and behind the audience, slightly to its right so the rake
+ * reads in depth, looking at the middle of the hall, and far enough back that the whole
+ * hall fits the viewport at its aspect ratio (portrait phones included, see framing.ts).
  */
-export function overviewPose(layout: Pick<Layout, 'hall' | 'seats'>): OrbitPose {
+export function overviewPose(
+  layout: Pick<Layout, 'hall' | 'seats'> & Partial<Pick<Layout, 'screen'>>,
+  aspect = 16 / 9,
+): OrbitPose {
   const { hall } = layout;
-  const zs = layout.seats.map((s) => s.position.z).filter(Number.isFinite);
-  const middleZ = zs.length ? (Math.min(...zs) + Math.max(...zs)) / 2 : hall.depthM / 2;
-  const target = { x: 0, y: 1, z: Math.min(hall.depthM, Math.max(0, middleZ)) };
-  const distance = Math.min(
-    OVERVIEW_LIMITS.maxDistance,
-    Math.max(OVERVIEW_LIMITS.minDistance, Math.hypot(hall.widthM, hall.depthM) * 0.95),
-  );
-  const polar = (52 * Math.PI) / 180; // from straight above
-  const azimuth = (14 * Math.PI) / 180; // round to the audience's right
+  const screen = layout.screen ?? {
+    type: 'FLAT' as const,
+    widthM: hall.widthM * 0.7,
+    heightM: hall.heightM * 0.4,
+    bottomElevationM: 1,
+    curvatureRadiusM: null,
+  };
+  const points = framingPoints({ hall, screen, seats: layout.seats });
+  const zs = points.map((p) => p.z);
+  const ys = points.map((p) => p.y);
+  const target = {
+    x: 0,
+    y: Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * 0.3,
+    z: Math.min(hall.depthM, Math.max(0, (Math.min(...zs) + Math.max(...zs)) / 2)),
+  };
+  const direction = orbitDirection(overviewAngles(aspect));
+  const fitted = fitDistance(points, target, direction, SEAT_FOV_DEG, aspect);
+  const distance = Math.max(OVERVIEW_LIMITS.minDistance, fitted);
   return {
     target,
     position: {
-      x: target.x + distance * Math.sin(polar) * Math.sin(azimuth),
-      y: target.y + distance * Math.cos(polar),
-      z: target.z + distance * Math.sin(polar) * Math.cos(azimuth),
+      x: target.x + distance * direction.x,
+      y: target.y + distance * direction.y,
+      z: target.z + distance * direction.z,
     },
   };
+}
+
+/** The overview may zoom out a little beyond its fitted framing, never less than the limit. */
+export function overviewMaxDistance(pose: OrbitPose): number {
+  const d = Math.hypot(
+    pose.position.x - pose.target.x,
+    pose.position.y - pose.target.y,
+    pose.position.z - pose.target.z,
+  );
+  return Math.max(OVERVIEW_LIMITS.maxDistance, d * 1.25);
 }
 
 const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });

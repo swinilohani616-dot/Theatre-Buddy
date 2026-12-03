@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { BoxGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ElementBox } from './scene-data';
-import { SCENE_COLOURS } from './seat-instances';
+import { ROOM } from './palette';
 
 /** Pillars, railings and balcony edges as boxes, merged into one draw call. */
 export function Elements({ elements }: { elements: ElementBox[] }) {
@@ -19,7 +19,7 @@ export function Elements({ elements }: { elements: ElementBox[] }) {
   if (!geometry) return null;
   return (
     <mesh geometry={geometry} raycast={() => null}>
-      <meshStandardMaterial color={SCENE_COLOURS.house500} roughness={0.9} />
+      <meshStandardMaterial color={ROOM.element} roughness={0.95} />
     </mesh>
   );
 }

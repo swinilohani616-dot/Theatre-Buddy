@@ -56,15 +56,46 @@ export interface QualitySettings {
   antialias: boolean;
   curvedScreenColumns: number;
   headSegments: number;
+  /** Seat model detail: rounded cushions and backs, or plain boxes. */
+  seatDetail: 'high' | 'low';
+  /** Light washes from sconces and step lights (additive layers). */
+  atmosphere: boolean;
+  /** Width in pixels of the picture texture (the film's poster on the screen). */
+  screenTextureWidth: number;
 }
 
 export function qualitySettings(tier: QualityTier): QualitySettings {
   return tier === 'high'
-    ? { dpr: [1, 2], antialias: true, curvedScreenColumns: 32, headSegments: 10 }
-    : { dpr: [1, 1], antialias: false, curvedScreenColumns: 12, headSegments: 6 };
+    ? {
+        dpr: [1, 2],
+        antialias: true,
+        curvedScreenColumns: 32,
+        headSegments: 10,
+        seatDetail: 'high',
+        atmosphere: true,
+        screenTextureWidth: 1536,
+      }
+    : {
+        dpr: [1, 1],
+        antialias: false,
+        curvedScreenColumns: 12,
+        headSegments: 6,
+        seatDetail: 'low',
+        atmosphere: false,
+        screenTextureWidth: 1024,
+      };
 }
 
+/** Testers can force a tier with localStorage `theatre-buddy:3d-quality` = "high" | "low". */
+const OVERRIDE_KEY = 'theatre-buddy:3d-quality';
+
 export function detectQuality(probe: WebGLProbe): QualityTier {
+  try {
+    const forced = window.localStorage?.getItem(OVERRIDE_KEY);
+    if (forced === 'high' || forced === 'low') return forced;
+  } catch {
+    // Storage can be blocked; detection still works.
+  }
   const nav = navigator as Navigator & { deviceMemory?: number };
   return qualityTier({
     renderer: probe.renderer,

@@ -15,10 +15,10 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
   const { widthM: w, depthM: d } = layout.hall;
   const { text, value } = STEPS[step];
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-house-950 p-6">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-stage p-6">
       <svg
         viewBox={`${-w / 2 - 1} -1 ${w + 2} ${d + 2}`}
-        className="h-1/2 max-h-64 w-auto opacity-60"
+        className="h-1/2 max-h-64 w-auto opacity-70 motion-safe:animate-pulse"
         aria-hidden="true"
       >
         <rect
@@ -27,7 +27,7 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
           width={w}
           height={d}
           fill="none"
-          stroke="var(--color-house-600)"
+          stroke="var(--color-stage-line)"
           strokeWidth={0.12}
         />
         <line
@@ -35,7 +35,7 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
           y1={0.3}
           x2={layout.screen.widthM / 2}
           y2={0.3}
-          stroke="var(--color-projector)"
+          stroke="var(--color-bone)"
           strokeWidth={0.25}
         />
         {layout.rows.map((row) => (
@@ -45,13 +45,13 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
             x2={w / 2 - 1}
             y1={row.zM}
             y2={row.zM}
-            stroke="var(--color-house-600)"
+            stroke="var(--color-stage-line)"
             strokeWidth={0.18}
           />
         ))}
       </svg>
       <div className="flex w-56 flex-col gap-2">
-        <p className="text-sm text-projector-muted">{text}</p>
+        <p className="text-sm text-bone-muted">{text}</p>
         <div
           role="progressbar"
           aria-label={text}
@@ -59,9 +59,9 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
           aria-valuemax={3}
           aria-valuenow={value}
           aria-valuetext={`Step ${value} of 3: ${text.toLowerCase()}`}
-          className="h-1 overflow-hidden rounded-full bg-house-800"
+          className="h-1 overflow-hidden rounded-full bg-stage-raised"
         >
-          <div className="h-full bg-aisle" style={{ width: `${(value / 3) * 100}%` }} />
+          <div className="h-full bg-signal transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(value / 3) * 100}%` }} />
         </div>
       </div>
     </div>
