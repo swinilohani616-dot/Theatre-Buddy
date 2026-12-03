@@ -11,6 +11,10 @@ import { GroupFinder } from '../group-seating/GroupFinder';
 import { SeatLegend } from './SeatLegend';
 import { SeatMapView } from './SeatMapView';
 import { pruneUnavailable, summarize, toggleSeat } from './selection';
+import { prefetchSeatView } from '../seat-view-3d/loadCanvas';
+import { SeatViewer } from '../seat-view-3d/SeatViewer';
+import { useSeatViewParam } from '../seat-view-3d/useSeatViewParam';
+import { ViewFromSeatButton } from '../seat-view-3d/ViewFromSeatButton';
 
 /** Until live updates arrive (Phase 6), seat states are refreshed on this interval and on focus. */
 export const SEAT_MAP_REFRESH_MS = 15_000;
@@ -44,6 +48,10 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
   const [lost, setLost] = useState<string[]>([]);
   const [hovered, setHovered] = useState<MapSeat | null>(null);
   const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(EMPTY);
+  // The 3D seat view (?view=B7) and the seat last clicked or moved to on the map.
+  const seatView = useSeatViewParam();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [lastViewedId, setLastViewedId] = useState<string | null>(null);
   // Read by the stable onToggle callback, so memoised seats don't re-render on every click.
   const selectedRef = useRef(selected);
   useEffect(() => {
@@ -92,6 +100,19 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
     [],
   );
 
+  useEffect(() => {
+    if (model) prefetchSeatView();
+  }, [model]);
+  const { change: changeViewSeat } = seatView;
+  const onViewSeatChange = useCallback(
+    (seat: MapSeat) => {
+      setActiveId(seat.id);
+      changeViewSeat(seat.label);
+    },
+    [changeViewSeat],
+  );
+  const onFocusSeat = useCallback((seat: MapSeat) => setActiveId(seat.id), []);
+
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const summary = useMemo(() => (model ? summarize(selected, model) : null), [selected, model]);
 
@@ -107,9 +128,36 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
     );
   }
 
+  const viewed = seatView.label
+    ? (model.seats.find((s) => s.label === seatView.label) ?? null)
+    : null;
+  // The seat viewed in 3D becomes the map's active seat, so it is still offered after closing.
+  if (viewed && viewed.id !== activeId && viewed.id !== lastViewedId) {
+    setLastViewedId(viewed.id);
+    setActiveId(viewed.id);
+  }
+  const lastSelected = selected[selected.length - 1];
+  const entrySeat =
+    (activeId && model.byId.get(activeId)) ||
+    viewed ||
+    (lastSelected && model.byId.get(lastSelected)) ||
+    null;
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex flex-col gap-4">
+        {seatView.label && layout.data && (
+          <SeatViewer
+            layout={layout.data}
+            model={model}
+            label={seatView.label}
+            selected={selectedSet}
+            notice={notice}
+            onChangeSeat={onViewSeatChange}
+            onToggleSelect={onToggle}
+            onClose={seatView.close}
+          />
+        )}
         {lost.length > 0 && (
           <InlineAlert
             tone="danger"
@@ -126,6 +174,8 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
           selected={selectedSet}
           onToggle={onToggle}
           onHover={setHovered}
+          onFocusSeat={onFocusSeat}
+          revealSeatId={viewed?.id ?? null}
         />
         <p role="status" aria-live="polite" className="min-h-5 text-sm text-danger">
           {notice}
@@ -154,6 +204,15 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
               setNotice(null);
             }}
           />
+          <div className="border-t border-house-800 pt-4">
+            <ViewFromSeatButton
+              seat={entrySeat}
+              open={viewed !== null && viewed.id === entrySeat?.id}
+              onOpen={(seat) =>
+                seatView.label ? onViewSeatChange(seat) : seatView.open(seat.label)
+              }
+            />
+          </div>
           <div className="hidden border-t border-house-800 pt-4 lg:block">
             <SeatInfo seat={hovered} />
           </div>
