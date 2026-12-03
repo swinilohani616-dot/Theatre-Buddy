@@ -43,6 +43,19 @@ export const ERROR_CATALOG = {
   LAYOUT_NOT_EDITABLE: { status: 409, title: 'Published layouts cannot be changed' },
   INTERNAL: { status: 500, title: 'An unexpected error occurred' },
   SERVICE_UNAVAILABLE: { status: 503, title: 'The service is temporarily unavailable' },
+
+  // Checkout, payments and tickets (docs/04 §8–§10)
+  PRICE_CHANGED: { status: 409, title: 'The price changed since you saw it' },
+  COUPON_INVALID: { status: 422, title: 'This coupon cannot be used for this booking' },
+  CANCELLATION_WINDOW_CLOSED: {
+    status: 409,
+    title: 'This booking can no longer be cancelled',
+  },
+  PAYMENT_PROVIDER_ERROR: {
+    status: 502,
+    title: 'The payment provider could not be reached',
+  },
+  WEBHOOK_SIGNATURE_INVALID: { status: 400, title: 'The webhook signature is not valid' },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

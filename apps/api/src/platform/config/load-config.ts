@@ -33,5 +33,26 @@ export function loadConfig(rawEnv: Record<string, string | undefined>): AppConfi
     },
     rateLimit: { enabled: env.RATE_LIMIT_ENABLED },
     trustProxyHops: env.TRUST_PROXY_HOPS,
+    payments: {
+      provider: env.PAYMENT_PROVIDER,
+      stripe:
+        env.PAYMENT_PROVIDER === 'STRIPE' &&
+        env.STRIPE_SECRET_KEY &&
+        env.STRIPE_PUBLISHABLE_KEY &&
+        env.STRIPE_WEBHOOK_SECRET
+          ? {
+              secretKey: env.STRIPE_SECRET_KEY,
+              publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+              webhookSecret: env.STRIPE_WEBHOOK_SECRET,
+            }
+          : undefined,
+      fakeWebhookSecret: env.PAYMENT_FAKE_WEBHOOK_SECRET,
+    },
+    tickets: {
+      signingPrivateKeyPem: env.TICKET_SIGNING_PRIVATE_KEY,
+      verifyPublicKeyPems: env.TICKET_VERIFY_PUBLIC_KEYS,
+    },
+    // Mailpit (infra/docker) in development; required in production (validated).
+    email: { smtpUrl: env.SMTP_URL ?? 'smtp://localhost:1025', from: env.EMAIL_FROM },
   };
 }

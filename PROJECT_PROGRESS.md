@@ -13,7 +13,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 4. Intelligent group seating            | ✅ Complete, **awaiting approval** |
 | 5. 3D theatre experience                | Pending                            |
 | 6. Real-time reservation engine         | Pending                            |
-| 7. Payment and tickets                  | Pending                            |
+| 7. Payment and tickets                  | 7a core done; 7b pending           |
 | 8. Admin dashboard                      | Pending                            |
 | 9. Testing and deployment               | Pending                            |
 
@@ -90,6 +90,28 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [ ] View metrics panel; 2D ↔ 3D selection sync; `?view=` deep link
 - [ ] Quality tiers, loading states and WebGL fallback
 - [ ] Tests and completion report
+
+## Phase 7a: payments and tickets core (no database)
+
+- [x] Contracts: quote, create booking, booking detail, cancel, payment intent (`clientAction`), payment status, ticket list, ticket verify; error codes `PRICE_CHANGED`, `COUPON_INVALID`, `CANCELLATION_WINDOW_CLOSED`, `PAYMENT_PROVIDER_ERROR`, `WEBHOOK_SIGNATURE_INVALID`
+- [x] Pure pricing: subtotal, coupons (percent with cap, flat, minimum order, theatre and movie scope, validity window, usage limits), convenience fee, tax, half-up rounding, per-seat discount shares
+- [x] Booking state machine (docs/07 §3.3) with every allowed and forbidden transition tested
+- [x] Payment provider interface, FAKE provider (signed webhooks, outcomes, duplicates, out-of-order), Stripe adapter (mocked HTTP and Stripe's webhook test helpers)
+- [x] Ticket signer (Ed25519, `kid`, rotation) and QR rendering; `pnpm auth:keygen` prints a ticket key
+- [x] Booking confirmation email (escaped, CID QR images) and SMTP sender, tested end to end through Mailpit
+- [x] Config: `PAYMENT_PROVIDER`, `STRIPE_*`, `TICKET_*`, `SMTP_URL`, `EMAIL_FROM`
+
+### Remaining for Phase 7b (after Phase 6 merges)
+
+- [ ] Migrations: `bookings`, `booking_seats` (partial unique index), `coupons`, `coupon_redemptions`, `payments`, `payment_webhook_events`, `refunds`, `tickets`, `ticket_scans`
+- [ ] `POST /bookings/quote` and `POST /bookings` (checkout transaction, `PRICE_CHANGED`, coupon locking, booking reference generator); `GET /bookings/{id}`; `POST /bookings/{id}/cancel` with a cancellation policy
+- [ ] `POST /bookings/{id}/payments`, `GET …/payments/latest`, `POST …/payments/confirm-return`; zero-total bookings skip the provider
+- [ ] `POST /payments/webhooks/{provider}` with a raw-body parser, durable inbox, worker processing (§7.3), late payments, duplicate-charge refunds
+- [ ] Booking expiry with provider reconciliation (§8.2) and the 5-minute reconciliation job
+- [ ] Ticket issuing on confirmation, `GET /bookings/{id}/tickets`, `GET /tickets/{id}/qr.svg`, `POST /tickets/verify` (first scan wins), tickets PDF
+- [ ] Confirmation email job (deduplicated per booking), wired to the outbox
+- [ ] Checkout UI: summary, payment (Stripe Payment Element or FAKE page), pending, booked
+- [ ] End-to-end run in Stripe test mode once keys are available (`stripe listen` for webhooks)
 
 ## Phases 6–9
 
@@ -341,3 +363,63 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - The finder has no category or budget controls in the UI, though the API supports both.
    - Suggestions don't refresh automatically. Instead the panel says when the seat map has changed since the search.
 10. **Next phase:** Phase 5, the 3D theatre experience, after approval.
+
+### Phase 7a report: payments and tickets core (2026-12-03)
+
+1. **What was implemented?** The building blocks for paying and getting tickets. None of them needs the database, so this part ran in parallel with Phase 6 (holds):
+   - **Pricing:** the server computes every price: seat subtotal, coupon discount, convenience fee and tax. Totals always add up exactly, in whole paise.
+   - **Booking lifecycle:** the booking state machine from docs/07 §3.3 (pending payment → booked, expired, cancelled, refunded) as a checked table.
+   - **Payments:** one payment-provider interface with two implementations. The FAKE provider is a simulator for development and tests. The Stripe adapter is for Stripe test mode.
+   - **Tickets:** signed QR codes that door staff can verify offline, with key rotation.
+   - **Email:** the booking confirmation ("Booked: …") with a QR code per seat, sent over SMTP.
+
+   No endpoints, tables or screens yet: those are Phase 7b.
+
+2. **Files created:**
+   - **Contracts:** `packages/contracts/src/checkout.ts`, `checkout.test.ts`.
+   - **API, bookings:** `apps/api/src/modules/bookings/domain/{pricing,booking-state-machine}.ts` and their specs.
+   - **API, payments:** `apps/api/src/modules/payments/{payments.module.ts,payments.module.spec.ts}` and `providers/{payment-provider.interface,fake-payment.provider,stripe-payment.provider}.ts`, with specs for both providers.
+   - **API, ticketing:** `apps/api/src/modules/ticketing/{ticket-signer,qr,ticketing.module}.ts`, `ticket-signer.spec.ts`.
+   - **API, notifications:** `apps/api/src/modules/notifications/{booking-confirmation-email,smtp-email-sender,notifications.module}.ts`, `booking-confirmation-email.spec.ts`.
+   - **Integration test:** `apps/api/test/integration/email.int.test.ts`.
+3. **Files modified:**
+   - **Shared files, appended only:** `packages/contracts/src/index.ts` (export), `errors.ts` (new block), `apps/api/src/app.module.ts` (three modules), `.env.example`, `apps/api/package.json` (pnpm sorts dependency keys alphabetically), `pnpm-lock.yaml`.
+   - **API:** `platform/config/{config.schema,load-config,load-config.spec}.ts` (new variables, appended), `scripts/generate-jwt-key.mjs` (also prints a ticket key).
+   - **Docs:** implementation notes in `docs/07` §12 and `docs/08` §8.
+4. **How does it work?**
+   - **Pricing:** `calculatePrice()` is pure. Percentages use exact BigInt arithmetic, rounded half up once per component. The total is the sum of the rounded parts.
+   - **Coupons:** never throw. They come back with a reason (expired, wrong theatre, minimum order and so on). Checkout will turn that reason into `COUPON_INVALID`.
+   - **Providers:** both turn provider states into our own payment statuses and provider events. Webhook signatures are checked on the raw body; a bad signature is a 400.
+   - **FAKE webhooks:** HMAC-signed like Stripe's. Tests can also replay a webhook (same event ID) and shuffle the order of events.
+   - **Tickets:** `v1.<payload>.<Ed25519 signature>`. The payload carries a key ID, so several public keys can verify while keys rotate.
+   - **Email:** the QR codes are attached as PNG images and shown inline. Gmail and Outlook do not render SVG.
+5. **Dependencies introduced:**
+   - `stripe` 23.2: the official SDK. It also provides the webhook verification and test helpers.
+   - `nodemailer` 10.6: SMTP.
+   - `qrcode` 1.5: QR codes as SVG and PNG.
+   - Dev only: `@types/nodemailer`, `@types/qrcode`, and `fast-check` (already used in the packages) for property tests.
+   - None of these needed install scripts.
+6. **Database changes:** none (by design; Phase 6 owns migrations this round).
+7. **Tests performed:**
+   - **New tests, 201 in total:**
+     - Contracts (15).
+     - Pricing (26), including three property tests of 500–1,000 runs: the totals identity, the tax rounding bound and monotonicity.
+     - State machine (67): all 9 allowed and 54 forbidden transitions, plus reachability.
+     - FAKE provider (20).
+     - Stripe adapter (33): request shapes, idempotency keys, retries, error mapping, status mapping, and webhooks that are valid, tampered, re-serialised, expired or signed with the wrong secret.
+     - Ticket signer and QR (22): round trip, tampering, forged key ID, unknown key, rotation, offline verification, malformed input and QR size.
+     - Email template (9): escaping and copy.
+     - Module wiring (2) and config (6).
+     - One Mailpit integration test that sends a real email and reads it back through the Mailpit API, including the inline QR bytes, then deletes it.
+   - **QR size:** a typical token is 260 characters, which makes a **QR version 12 code (65 × 65 modules) at error correction M**. The worst case also fits version 12.
+8. **Did all tests pass?** Yes: lint, typecheck, format check, every unit and integration test, and the build (counts in the final gate below). Two problems were found and fixed during the work:
+   - Mailpit's delete endpoint answers plain text, not JSON.
+   - Stripe encodes `expand` as `expand[0]`.
+9. **Known issues:**
+   - **Stripe needs real test keys.** No keys were available, so Stripe test mode has **not** been exercised end to end: no real PaymentIntent, no real webhook delivery. The adapter is verified only against the official SDK with a mocked HTTP layer and Stripe's own signature helpers. To try it, set `PAYMENT_PROVIDER=STRIPE` and the three `STRIPE_*` keys, and run `stripe listen` once the 7b webhook endpoint exists.
+   - **Tax base differs from the docs/04 example.** Tax includes the convenience fee, so the docs/04 §8 example total would be ₹1,917.50, not ₹1,908.50.
+   - **Payment expiry.** Stripe PaymentIntents don't expire, so the booking-expiry job must cancel them.
+   - **Zero totals.** A booking that costs nothing (for example, a 100 % coupon) cannot go through Stripe, which has a minimum charge. Phase 7b must confirm such bookings without a payment.
+   - **Ephemeral ticket keys in development.** QR codes stop verifying after a restart unless `TICKET_SIGNING_PRIVATE_KEY` is set.
+   - **`GUEST_NOT_VERIFIED`** is not added yet, to avoid clashing with Phase 6's error codes.
+10. **Next phase:** Phase 7b (database-backed checkout, payments, webhooks, tickets and the checkout UI), after Phase 6 merges. See the remaining-work checklist under "Phase 7a" above.
