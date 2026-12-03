@@ -8,3 +8,5 @@ export * from './catalog.js';
 export * from './admin-catalog.js';
 export * from './layout.js';
 export * from './group-seating.js';
+export * from './holds.js';
+export * from './realtime.js';

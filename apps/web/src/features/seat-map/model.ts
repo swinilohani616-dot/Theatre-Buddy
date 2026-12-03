@@ -37,11 +37,19 @@ export interface MapSeat {
   categoryName: string;
   colorHex: string;
   price: Money | null;
-  /** A available, H held by someone else, B booked, X not for sale. */
-  state: SeatStateCode;
+  /** A available, H held by someone else, B booked, X not for sale, M reserved by me. */
+  state: MapSeatState;
   viewScore: number;
   distanceM: number;
 }
+
+/**
+ * Seat states on the map: the server's codes plus `M`, "reserved by me", derived on the
+ * client by merging the customer's own hold (docs/04 §12).
+ */
+export type MapSeatState = SeatStateCode | 'M';
+
+const NO_SEATS: ReadonlySet<string> = new Set();
 
 export interface MapRow {
   id: string;
@@ -86,6 +94,8 @@ export function buildSeatModel(
   layout: Layout,
   seatMap: SeatMap | undefined,
   prices: ShowDetail['prices'],
+  /** Seats held by the customer's own hold: shown as `M` instead of `H`. */
+  mine: ReadonlySet<string> = NO_SEATS,
 ): SeatModel {
   const states = new Map(seatMap?.seats ?? []);
   const categories = new Map(layout.categories.map((c) => [c.id, c]));
@@ -116,7 +126,12 @@ export function buildSeatModel(
       price: priceByCategory.get(s.categoryId) ?? null,
       // Seats missing from the show's inventory, unsellable seats, and seats with no
       // price are never offered.
-      state: !s.sellable || !priceByCategory.has(s.categoryId) ? 'X' : (states.get(s.id) ?? 'X'),
+      state:
+        !s.sellable || !priceByCategory.has(s.categoryId)
+          ? 'X'
+          : mine.has(s.id) && states.get(s.id) !== 'B' && states.get(s.id) !== 'X'
+            ? 'M'
+            : (states.get(s.id) ?? 'X'),
       viewScore: s.viewScore,
       distanceM: s.viewMetrics.distanceM,
     };
@@ -207,11 +222,13 @@ export function describeSeat(
     ? 'selected'
     : seat.state === 'A'
       ? 'available'
-      : seat.state === 'H'
-        ? 'being booked by someone else'
-        : seat.state === 'B'
-          ? 'booked'
-          : 'not available';
+      : seat.state === 'M'
+        ? 'reserved for you'
+        : seat.state === 'H'
+          ? 'being booked by someone else'
+          : seat.state === 'B'
+            ? 'booked'
+            : 'not available';
   const parts = [`Row ${seat.rowLabel}, seat ${seat.number}`, seat.categoryName];
   if (seat.type === 'WHEELCHAIR_SPACE') parts.push('wheelchair space');
   if (seat.price && (seat.state === 'A' || selected)) parts.push(formatPrice(seat.price));

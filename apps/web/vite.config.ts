@@ -18,6 +18,8 @@ export default defineConfig({
     proxy: {
       '/api': API_TARGET,
       '/health': API_TARGET,
+      // Socket.IO (live seat updates): long-polling and the WebSocket upgrade.
+      '/socket.io': { target: API_TARGET, ws: true },
     },
   },
   test: {

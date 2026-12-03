@@ -46,6 +46,8 @@ describe('migrations', () => {
       'refresh_sessions',
       'screens',
       'seat_categories',
+      'seat_hold_items',
+      'seat_holds',
       'seats',
       'show_category_prices',
       'show_seats',
@@ -70,7 +72,7 @@ describe('migrations', () => {
     const before = await count();
     await runMigrations(db.url);
     expect(await count()).toBe(before);
-    expect(before).toBe(7);
+    expect(before).toBe(9);
   });
 });
 

@@ -1,8 +1,26 @@
 import type { INestApplication } from '@nestjs/common';
+import { IoAdapter } from '@nestjs/platform-socket.io';
+import type { Server, ServerOptions } from 'socket.io';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { AppConfig } from '../config/config.schema.js';
 import { ProblemDetailsFilter } from './problem-details.filter.js';
+
+/** Socket.IO server options: same CORS policy as HTTP (the Vite proxy makes dev same-origin). */
+class ConfiguredIoAdapter extends IoAdapter {
+  constructor(
+    app: INestApplication,
+    private readonly corsOrigins: string[],
+  ) {
+    super(app);
+  }
+
+  override createIOServer(port: number | undefined, options?: ServerOptions): Server {
+    const cors =
+      this.corsOrigins.length > 0 ? { origin: this.corsOrigins, credentials: true } : undefined;
+    return super.createIOServer(port, { ...options, ...(cors && { cors }) } as ServerOptions);
+  }
+}
 
 export const API_PREFIX = 'api/v1';
 
@@ -29,5 +47,6 @@ export function configureHttpApp(app: INestApplication, config: AppConfig): void
     });
   }
   app.useGlobalFilters(new ProblemDetailsFilter());
+  app.useWebSocketAdapter(new ConfiguredIoAdapter(app, config.http.corsOrigins));
   app.enableShutdownHooks();
 }

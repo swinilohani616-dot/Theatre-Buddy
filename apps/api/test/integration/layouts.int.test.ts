@@ -12,6 +12,7 @@ import {
   simpleSpec,
   userWithRole,
 } from '../helpers/catalog-fixtures.js';
+import { holdSeatsDirectly } from '../helpers/reservations.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -261,14 +262,9 @@ describe('GET /shows/{id}/seat-map', () => {
       `UPDATE show_seats SET status = 'BLOCKED' WHERE show_id = $1 AND seat_id = $2`,
       [ids.show, b1],
     );
-    await sql.query(
-      `UPDATE show_seats SET status = 'HELD', hold_id = $3, held_until = now() + interval '5 minutes' WHERE show_id = $1 AND seat_id = $2`,
-      [ids.show, b2, fakeId],
-    );
-    await sql.query(
-      `UPDATE show_seats SET status = 'HELD', hold_id = $3, held_until = now() - interval '1 second' WHERE show_id = $1 AND seat_id = $2`,
-      [ids.show, b3, fakeId],
-    );
+    // Holds are real seat_holds rows (show_seats.hold_id has a foreign key since Phase 6).
+    await holdSeatsDirectly(sql, ids.show!, [b2!]);
+    await holdSeatsDirectly(sql, ids.show!, [b3!], { expired: true });
     await sql.query(
       `UPDATE show_seats SET status = 'BOOKED', booking_id = $3 WHERE show_id = $1 AND seat_id = $2`,
       [ids.show, b4, fakeId],

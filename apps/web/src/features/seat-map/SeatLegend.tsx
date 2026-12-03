@@ -9,7 +9,7 @@ function Swatch({
 }: {
   fill: string;
   stroke: string;
-  mark?: 'check' | 'cross';
+  mark?: 'check' | 'cross' | 'clock';
 }) {
   return (
     <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true">
@@ -22,6 +22,25 @@ function Swatch({
           strokeWidth={2.4}
           strokeLinecap="round"
         />
+      )}
+      {mark === 'clock' && (
+        <>
+          <circle
+            cx="12"
+            cy="15.5"
+            r="4.6"
+            fill="none"
+            stroke="var(--color-house-950)"
+            strokeWidth={1.6}
+          />
+          <path
+            d="M12 13.2v2.5l1.7 1"
+            fill="none"
+            stroke="var(--color-house-950)"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+          />
+        </>
       )}
       {mark === 'cross' && (
         <path
@@ -67,6 +86,10 @@ export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
         <li className="flex items-center gap-2">
           <Swatch fill="var(--color-aisle)" stroke="var(--color-aisle)" mark="check" />
           Your selection
+        </li>
+        <li className="flex items-center gap-2">
+          <Swatch fill="var(--color-aisle)" stroke="var(--color-aisle)" mark="clock" />
+          Reserved for you
         </li>
         <li className="flex items-center gap-2">
           <Swatch fill="url(#legend-hatch)" stroke="var(--color-house-500)" />

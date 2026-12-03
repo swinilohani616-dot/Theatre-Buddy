@@ -43,6 +43,23 @@ export const ERROR_CATALOG = {
   LAYOUT_NOT_EDITABLE: { status: 409, title: 'Published layouts cannot be changed' },
   INTERNAL: { status: 500, title: 'An unexpected error occurred' },
   SERVICE_UNAVAILABLE: { status: 503, title: 'The service is temporarily unavailable' },
+
+  // Seat holds (docs/04 §7, docs/07)
+  SEAT_UNAVAILABLE: { status: 409, title: 'One or more seats are no longer available' },
+  SEATS_NOT_IN_SHOW: { status: 422, title: 'One or more seats are not part of this show' },
+  TOO_MANY_SEATS: { status: 422, title: 'Too many seats for one booking' },
+  HOLD_LIMIT_REACHED: { status: 409, title: 'You already have seats reserved for this show' },
+  HOLD_EXPIRED: { status: 409, title: 'Your seat reservation has expired' },
+  EXTENSION_LIMIT: { status: 409, title: 'This reservation cannot be extended again' },
+  IDEMPOTENCY_KEY_REQUIRED: { status: 400, title: 'An Idempotency-Key header is required' },
+  IDEMPOTENCY_IN_PROGRESS: {
+    status: 409,
+    title: 'A request with this Idempotency-Key is still being processed',
+  },
+  IDEMPOTENCY_KEY_REUSED: {
+    status: 422,
+    title: 'This Idempotency-Key was already used for a different request',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

@@ -33,5 +33,6 @@ export function loadConfig(rawEnv: Record<string, string | undefined>): AppConfi
     },
     rateLimit: { enabled: env.RATE_LIMIT_ENABLED },
     trustProxyHops: env.TRUST_PROXY_HOPS,
+    worker: { statusPort: env.WORKER_STATUS_PORT },
   };
 }

@@ -5,6 +5,8 @@ import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { GroupSeatingModule } from './modules/group-seating/group-seating.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { ReservationsModule } from './modules/reservations/index.js';
 import { ShowsModule } from './modules/shows/shows.module.js';
 import { AuthPlatformModule } from './platform/auth/auth-platform.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
@@ -35,6 +37,8 @@ export class AppModule {
         LayoutsModule,
         GroupSeatingModule,
         DiscoveryModule,
+        ReservationsModule,
+        RealtimeModule,
       ],
     };
   }

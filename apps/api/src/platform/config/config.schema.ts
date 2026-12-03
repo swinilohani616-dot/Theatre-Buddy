@@ -46,6 +46,8 @@ export const envSchema = z
       .transform((value) => value === 'true'),
     /** Number of reverse proxies in front of the API, so client IPs are read correctly. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    /** Port of the worker's status endpoint (GET /health); 0 disables it. */
+    WORKER_STATUS_PORT: z.coerce.number().int().min(0).max(65_535).default(0),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.AUTH_JWT_PRIVATE_KEY) {
@@ -76,4 +78,5 @@ export interface AppConfig {
   };
   rateLimit: { enabled: boolean };
   trustProxyHops: number;
+  worker: { statusPort: number };
 }

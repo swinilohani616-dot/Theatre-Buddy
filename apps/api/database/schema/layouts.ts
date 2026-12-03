@@ -10,6 +10,7 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  type AnyPgColumn,
   smallint,
   timestamp,
   unique,
@@ -19,6 +20,7 @@ import {
 import { halls, seatCategories, shows } from './catalog.js';
 import { timestamps, uuidv7Pk } from './columns.js';
 import { users } from './identity.js';
+import { seatHolds } from './reservations.js';
 
 export const layoutStatus = pgEnum('layout_status', ['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 export const seatType = pgEnum('seat_type', [
@@ -174,9 +176,9 @@ export const layoutElements = pgTable('layout_elements', {
 
 /**
  * Per-show seat inventory (docs/03 §6, docs/07): the single lockable record of who owns
- * a seat for a show. Created when sales open. Hold and booking references gain foreign
- * keys when those tables arrive (Phases 6 and 7); the CHECKs already forbid impossible
- * states such as HELD without a hold.
+ * a seat for a show. Created when sales open. `hold_id` references `seat_holds` (Phase 6);
+ * `booking_id` gains its foreign key with the bookings table (Phase 7). The CHECKs forbid
+ * impossible states such as HELD without a hold.
  */
 export const showSeats = pgTable(
   'show_seats',
@@ -191,7 +193,7 @@ export const showSeats = pgTable(
       .notNull()
       .references(() => seatCategories.id),
     status: seatStatus().notNull().default('AVAILABLE'),
-    holdId: uuid(),
+    holdId: uuid().references((): AnyPgColumn => seatHolds.id),
     heldUntil: timestamp({ withTimezone: true }),
     bookingId: uuid(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

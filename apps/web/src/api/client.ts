@@ -19,6 +19,8 @@ export class ApiError extends Error {
   readonly status: number | undefined;
   readonly requestId: string | undefined;
   readonly fields: FieldError[];
+  /** The problem's `meta` (e.g. `unavailableSeatIds` on SEAT_UNAVAILABLE). */
+  readonly meta: Record<string, unknown>;
 
   constructor(init: {
     code: ErrorCode | ClientErrorCode;
@@ -26,6 +28,7 @@ export class ApiError extends Error {
     status?: number;
     requestId?: string;
     fields?: FieldError[];
+    meta?: Record<string, unknown>;
     cause?: unknown;
   }) {
     super(init.message, { cause: init.cause });
@@ -34,6 +37,7 @@ export class ApiError extends Error {
     this.status = init.status;
     this.requestId = init.requestId;
     this.fields = init.fields ?? [];
+    this.meta = init.meta ?? {};
   }
 }
 
@@ -50,6 +54,7 @@ async function errorFromResponse(response: Response): Promise<ApiError> {
         status: problem.status,
         requestId: problem.requestId ?? requestId,
         fields: problem.fields ?? [],
+        meta: problem.meta ?? {},
       });
     }
   }

@@ -1,4 +1,5 @@
 import { formatMoney, MAX_SEATS_PER_BOOKING } from '@theatre-buddy/contracts';
+import type { ReactNode } from 'react';
 import { Button } from '../../design-system/Button';
 import type { MapSeat } from './model';
 import { groupLabel, type SelectionSummary } from './selection';
@@ -37,9 +38,12 @@ export function SeatInfo({ seat }: { seat: MapSeat | null }) {
 export function SelectionPanel({
   summary,
   onClear,
+  action,
 }: {
   summary: SelectionSummary;
   onClear: () => void;
+  /** The next step for the selection (the "Reserve seats" button, Phase 6). */
+  action?: ReactNode;
 }) {
   if (summary.seats.length === 0) {
     return (
@@ -76,9 +80,11 @@ export function SelectionPanel({
           </li>
         ))}
       </ul>
-      <p className="text-sm text-projector-muted">
-        Reserving seats opens in a coming release. Your selection is kept on this page until then.
-      </p>
+      {action ?? (
+        <p className="text-sm text-projector-muted">
+          Reserving seats opens in a coming release. Your selection is kept on this page until then.
+        </p>
+      )}
       <Button variant="secondary" onClick={onClear}>
         Clear selection
       </Button>

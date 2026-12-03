@@ -12,7 +12,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 3. 2D seat selection                    | ✅ Complete, approved              |
 | 4. Intelligent group seating            | ✅ Complete, **awaiting approval** |
 | 5. 3D theatre experience                | Pending                            |
-| 6. Real-time reservation engine         | Pending                            |
+| 6. Real-time reservation engine         | ✅ Complete, awaiting approval     |
 | 7. Payment and tickets                  | Pending                            |
 | 8. Admin dashboard                      | Pending                            |
 | 9. Testing and deployment               | Pending                            |
@@ -91,7 +91,20 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [ ] Quality tiers, loading states and WebGL fallback
 - [ ] Tests and completion report
 
-## Phases 6–9
+## Phase 6: Real-time reservation engine
+
+- [x] `seat_holds` and `seat_hold_items` (one live hold per owner per show, `(owner_key, idempotency_key)` unique), `show_seats.hold_id` foreign key, invariant-checker SQL function (migrations `0007`, `0008`)
+- [x] Create, replace, extend (once, 20-minute cap) and release holds; all-or-nothing; ordered `FOR UPDATE` locking; `lock_timeout` 2 s; expiry as a predicate with takeover of lapsed holds; version bump last; outbox row in the same transaction
+- [x] Idempotency keys on create (stored and replayed; `IDEMPOTENCY_IN_PROGRESS`, `IDEMPOTENCY_KEY_REUSED`); 10-seat limit; `SHOW_NOT_ON_SALE`; hold TTL from the show or theatre; per-customer rate limit
+- [x] Worker process: advisory-lock leader election, hold sweeper (`SKIP LOCKED`), outbox relay (`LISTEN outbox` + 1 s poll → `pg_notify('live_events')`, 8 KB fallback), invariant checker (logged and exposed), outbox retention, graceful shutdown
+- [x] Socket.IO gateway on `/live`: `show:{id}` rooms with versioned deltas and resync, private `hold:{id}` rooms (owner-only), `hold:expiring` / `hold:expired`; every API instance `LISTEN`s on `live_events`
+- [x] Web: live seat-map updates (contiguous deltas patched in place, gaps refetch, polling only while disconnected, "Live updates paused"), "Reserve seats" with a sign-in redirect that keeps the selection, idempotent retries, countdown on server time, one-time extension, "Change seats", expiry, conflict handling, your own seats shown as reserved for you
+- [x] Phase 7 facade: `lockHoldForCheckout`, `moveHoldToCheckout`, `convertHoldToBooking`, `releaseHoldForBooking`
+- [x] Tests: race tests on real PostgreSQL, realtime end to end, worker, web; invariant checker after every integration test file; manual two-client check through the Vite proxy
+- [x] Phase 6 completion report
+- Not built (by design): checkout, bookings and payment (Phase 7); the Playwright two-browser test (Playwright is set up in Phase 9); `show:status_changed` events
+
+## Phases 7–9
 
 Tasks and test plans for each phase are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md). They are copied here as checklists when each phase starts.
 
@@ -341,3 +354,67 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - The finder has no category or budget controls in the UI, though the API supports both.
    - Suggestions don't refresh automatically. Instead the panel says when the seat map has changed since the search.
 10. **Next phase:** Phase 5, the 3D theatre experience, after approval.
+
+### Phase 6 report (2026-12-03)
+
+1. **What was implemented?** Customers can now reserve seats, and every open seat map updates live.
+   - **Reserve seats:** choose up to 10 seats and press **Reserve seats**. Signed-out customers are sent to sign in and come back to the same selection. The seats are held for the theatre's hold time (8 minutes by default). The panel says "Seats reserved until 8:12 pm" with a countdown on the server's clock. It offers **Keep them 2 more minutes** once, and **Change seats**, which releases the hold and keeps the seats selected. A reload or a second device finds the same reservation. When time runs out, the seats are released and the page says so. Payment opens in Phase 7, and the panel says so instead of showing a pay button.
+   - **Never sold twice:** a hold is all-or-nothing and the database decides. Seats are locked in a fixed order and re-checked under the lock. An expired hold is free the moment it expires, even before the sweeper runs. If someone else got a seat first, it is marked taken at once and the rest of the selection is kept.
+   - **Live updates:** every change is written to the outbox in the same transaction. The worker relays it through PostgreSQL `NOTIFY`, and every API instance pushes it over Socket.IO to the browsers watching that show. Browsers apply only the next version and refetch on any gap. While the connection is down, the map shows "Live updates paused" and polls every 15 seconds.
+   - **Worker:** a separate process with leader election, the hold sweeper, the outbox relay, the invariant checker and outbox retention.
+2. **Files created:**
+   - **Database:** `apps/api/database/schema/reservations.ts`, migrations `0007_reservations.sql` and `0008_reservation_invariants.sql` (with snapshots).
+   - **API:** `apps/api/src/modules/reservations/*` (domain, use cases, infrastructure, jobs, HTTP controller, facade, unit tests), `apps/api/src/modules/realtime/*` (gateway, `LISTEN` listener, message parsing), `apps/api/src/platform/jobs/{leader-election,job-loop}.ts`, `apps/api/src/platform/outbox/outbox-relay.ts`, `apps/api/src/platform/database/pg-listener.ts`, `apps/api/src/worker.ts`, `apps/api/src/worker-runtime.ts`.
+   - **API tests:** `test/helpers/reservations.ts`, `test/integration/{holds,reservations-race,realtime,worker}.int.test.ts`.
+   - **Contracts:** `packages/contracts/src/{holds,realtime}.ts`, `holds.test.ts`.
+   - **Web:** `apps/web/src/api/holds.ts`, `apps/web/src/realtime/{live-socket,useShowLiveUpdates}.ts` and their tests, `apps/web/src/features/reservation/*` (hook, hold panel, countdown, session storage, tests), `apps/web/src/test/fake-socket.ts`.
+3. **Files modified:**
+   - **Contracts:** the error catalog (a new block at the end) and index exports.
+   - **API:** schema (`show_seats.hold_id` foreign key, barrel), app module, config (`WORKER_STATUS_PORT`), the Socket.IO adapter in `configure-http.ts`, and `package.json` (dependencies, `dev` also runs the worker, `start:worker`).
+   - **API tests (behaviour intentionally changed):**
+     - The `group-seating` and `layouts` integration tests now create real holds instead of pointing `hold_id` at a made-up id, which the new foreign key forbids.
+     - The migrations test expects the two new tables and 9 migrations.
+     - The config unit test expects the new `worker` setting.
+     - `test-database.ts` runs the invariant checker before dropping each test database.
+   - **Web:**
+     - Seat map: the `M` "reserved for you" state with a clock badge, a legend entry, an action slot in the selection panel, and live updates and reserving in `ShowSeatSelection`.
+     - `api/client.ts`: problem `meta` on `ApiError`.
+     - Tests: the setup installs a fake socket and clears `sessionStorage`; `mockApi` supports 204 responses.
+     - `vite.config.ts`: Socket.IO proxy with `ws: true`; the `ShowPage` comment.
+   - **Docs and config:** `docs/04` and `docs/07` implementation notes, `.env.example`.
+4. **How does it work?** See docs/07 §12 and docs/04 §16. Each operation is one PostgreSQL transaction:
+   - Locks are always taken in the same order: the caller's own hold, then seats by id, then other holds only with `SKIP LOCKED`, then the show row last.
+   - The `UPDATE` repeats the availability rule, and the version bump plus outbox insert is the final statement.
+   - Idempotency keys are claimed before the work and completed inside the same transaction.
+   - The worker's leader relays the outbox in id order with `pg_notify`. The API's `LISTEN` connection emits to Socket.IO rooms. The browser patches its TanStack Query cache only when `version === local + 1`.
+5. **Dependencies introduced:** `@nestjs/websockets`, `@nestjs/platform-socket.io` and `socket.io` (API), and `socket.io-client` (web, plus an API dev dependency for tests). None needs install scripts.
+6. **Database changes:**
+   - `0007_reservations`: the `hold_status` enum, `seat_holds`, `seat_hold_items`, the partial unique index `one_live_hold_per_owner_per_show`, the `(owner_key, idempotency_key)` unique constraint, an expiry index, and the `show_seats.hold_id` foreign key.
+   - `0008_reservation_invariants`: the `reservation_invariant_violations()` function.
+7. **Tests performed:**
+   - **Automated, 343 in total:** 227 unit and component tests (contracts 29, venue-geometry 23, group-seating 22, API 61, web 92) and 116 API integration tests against real PostgreSQL.
+   - **Race tests** (docs/07 §10), run 5 times in a row with no failure:
+     - 100 concurrent HTTP requests for one seat: exactly 1 success, 99 `SEAT_UNAVAILABLE`, no 5xx.
+     - (A,B), (B,C), (C,A) concurrently, 1,000 times: one winner each round, no deadlock, no seat in two holds.
+     - Random overlapping requests from 20 customers; one live hold per customer under concurrency; 10 concurrent retries with one key.
+     - Expiry takeover; sweeper vs. extend in both orders, using barrier transactions.
+   - **Realtime end to end** (the worker relay runs in-process):
+     - Two `socket.io-client` clients receive ordered deltas after a hold and a release.
+     - A stale `knownVersion` gets `resync: true`; oversized payloads become `show:resync_required`.
+     - Hold rooms are owner-only and receive `hold:expiring` and `hold:expired`.
+   - **Worker:** the sweeper releases and emits; one leader at a time; a follower takes over when the leader stops; the leader steps down when its session is killed.
+   - **Web:**
+     - Delta ordering: a contiguous delta is applied, a gap refetches, resync works, and the status pauses and reconnects.
+     - Reserve flow: sign-in redirect that keeps the selection, success with countdown, conflict, network retry with the same key, extend, release, restore after reload, and expiry by event and by countdown.
+   - **Manual end to end** on a separate database (`theatre_buddy_p6`), with the API on 3106, the worker on 3107 and the web app on 5176:
+     - Two socket clients connected through the Vite proxy saw each hold and release within **9–19 ms (median 10.5 ms)** over 10 rounds, in version order and identical on both.
+     - SIGTERM stops the worker cleanly.
+     - The per-customer limit (10 per minute) triggered as expected.
+8. **Did all tests pass?** Yes: lint, typecheck, format, all unit and integration tests, and the build. Verification found and fixed one real bug: a socket that asked to join its hold room immediately after connecting could be refused, because its handshake token was still being verified. Every handler now waits for that check.
+9. **Known issues:**
+   - **No payment yet:** reservations simply expire. Checkout arrives in Phase 7 through the facade in `modules/reservations/index.ts`.
+   - **Per-customer rate limits are in memory** (one API instance), like the other limits (ADR-014).
+   - **No Playwright two-browser test yet:** Playwright arrives in Phase 9. The same path is covered by the socket-client integration test and the manual check.
+   - **Web bundle:** the main chunk is 582 KB (178 KB gzipped), so Vite warns about chunks over 500 KB; `socket.io-client` is part of it. Code splitting is Phase 9 work.
+   - **`ORPHAN_SEAT_RULE`** (no single-seat gaps) is not enforced, because no theatre asks for it yet.
+10. **Next phase:** Phase 7, payment and tickets, after approval.

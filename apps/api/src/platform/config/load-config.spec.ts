@@ -20,6 +20,7 @@ describe('loadConfig', () => {
       },
       rateLimit: { enabled: true },
       trustProxyHops: 0,
+      worker: { statusPort: 0 },
     });
   });
 

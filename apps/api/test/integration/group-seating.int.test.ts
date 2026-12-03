@@ -10,6 +10,7 @@ import {
   publishSimpleLayout,
   userWithRole,
 } from '../helpers/catalog-fixtures.js';
+import { holdSeatsDirectly, resetHolds } from '../helpers/reservations.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -21,16 +22,28 @@ const FAKE_ID = '01900000-0000-7000-8000-000000000001';
 const ask = (body: object, showId = ids.show!) =>
   request(app.getHttpServer()).post(`/api/v1/shows/${showId}/group-recommendations`).send(body);
 
-/** Sets seats (by label) to a state for the show. */
+/** Sets seats (by label) to a state for the show. Holds are real `seat_holds` rows. */
 async function setSeats(
   labels: string[],
   state: 'BLOCKED' | 'BOOKED' | 'HELD_ACTIVE' | 'HELD_EXPIRED' | 'AVAILABLE',
 ) {
+  if (state === 'HELD_ACTIVE' || state === 'HELD_EXPIRED') {
+    const { rows } = await sql.query<{ seat_id: string }>(
+      `SELECT ss.seat_id FROM show_seats ss JOIN seats st ON st.id = ss.seat_id
+       WHERE ss.show_id = $1 AND st.display_label = ANY($2)`,
+      [ids.show, labels],
+    );
+    await holdSeatsDirectly(
+      sql,
+      ids.show!,
+      rows.map((r) => r.seat_id),
+      { expired: state === 'HELD_EXPIRED' },
+    );
+    return;
+  }
   const assignments = {
     BLOCKED: `status = 'BLOCKED', hold_id = NULL, held_until = NULL, booking_id = NULL`,
     BOOKED: `status = 'BOOKED', booking_id = '${FAKE_ID}', hold_id = NULL, held_until = NULL`,
-    HELD_ACTIVE: `status = 'HELD', hold_id = '${FAKE_ID}', held_until = now() + interval '5 minutes', booking_id = NULL`,
-    HELD_EXPIRED: `status = 'HELD', hold_id = '${FAKE_ID}', held_until = now() - interval '1 second', booking_id = NULL`,
     AVAILABLE: `status = 'AVAILABLE', hold_id = NULL, held_until = NULL, booking_id = NULL`,
   }[state];
   await sql.query(
@@ -113,6 +126,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await resetHolds(sql, ids.show!);
   await sql.query(
     `UPDATE show_seats SET status = 'AVAILABLE', hold_id = NULL, held_until = NULL, booking_id = NULL WHERE show_id = $1`,
     [ids.show],

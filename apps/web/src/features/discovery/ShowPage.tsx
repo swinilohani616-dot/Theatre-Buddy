@@ -11,8 +11,8 @@ import { formatDateTime, formatDuration } from '../../lib/format';
 import { ShowSeatSelection } from '../seat-map/ShowSeatSelection';
 
 /**
- * Show summary and the interactive seat map. Reserving seats arrives in Phase 6; until then
- * the page says so plainly instead of offering a button that does nothing.
+ * Show summary, the interactive seat map and "Reserve seats" (Phase 6). Payment arrives in
+ * Phase 7; until then the reserved state says so plainly instead of offering a pay button.
  */
 export function ShowPage() {
   const { showId = '' } = useParams();

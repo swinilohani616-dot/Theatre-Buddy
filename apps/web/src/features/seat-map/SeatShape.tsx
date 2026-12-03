@@ -25,6 +25,7 @@ interface SeatShapeProps {
  * One seat, drawn at its real position and rotation (metres). State is shown by shape as
  * well as colour (docs/11 §4), so the map works without colour vision:
  *   available: category-coloured outline · selected: amber fill + check mark
+ *   reserved by me: amber fill + clock badge
  *   held by someone: diagonal hatching · booked: solid dark · not for sale: dark + ×
  */
 export const SeatShape = memo(function SeatShape({
@@ -46,7 +47,8 @@ export const SeatShape = memo(function SeatShape({
 
   let fill = 'transparent';
   let stroke = seat.colorHex;
-  if (selected) {
+  const mine = seat.state === 'M';
+  if (selected || mine) {
     fill = 'var(--color-aisle)';
     stroke = 'var(--color-aisle)';
   } else if (seat.state === 'H') {
@@ -98,6 +100,26 @@ export const SeatShape = memo(function SeatShape({
           strokeWidth={2.4}
           strokeLinecap="round"
         />
+      )}
+      {mine && !selected && (
+        // Reserved for me: a small clock badge (docs/11 §4), the timer is running.
+        <g data-mine="true" aria-hidden="true">
+          <circle
+            cx="12"
+            cy="15.5"
+            r="4.6"
+            fill="none"
+            stroke="var(--color-house-950)"
+            strokeWidth={1.6}
+          />
+          <path
+            d="M12 13.2v2.5l1.7 1"
+            fill="none"
+            stroke="var(--color-house-950)"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+          />
+        </g>
       )}
       {seat.state === 'X' && !selected && (
         <path

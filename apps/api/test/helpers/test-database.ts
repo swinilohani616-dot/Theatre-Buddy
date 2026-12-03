@@ -42,6 +42,8 @@ export async function createTestDatabase(
     url,
     name,
     drop: async () => {
+      // Every integration test file ends with the reservation invariant check (docs/07 §10).
+      const violations = await reservationInvariantViolations(url);
       const client = new pg.Client({ connectionString: SERVER_URL });
       await client.connect();
       try {
@@ -49,8 +51,31 @@ export async function createTestDatabase(
       } finally {
         await client.end();
       }
+      if (violations.length > 0) {
+        throw new Error(
+          `Reservation invariants violated at the end of the test file:\n${violations.join('\n')}`,
+        );
+      }
     },
   };
+}
+
+/** Runs `reservation_invariant_violations()` (migration 0008) if the database has it. */
+export async function reservationInvariantViolations(url: string): Promise<string[]> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const exists = await client.query<{ fn: string | null }>(
+      `SELECT to_regproc('reservation_invariant_violations')::text AS fn`,
+    );
+    if (!exists.rows[0]?.fn) return [];
+    const { rows } = await client.query<{ check_name: string; detail: string }>(
+      'SELECT check_name, detail FROM reservation_invariant_violations()',
+    );
+    return rows.map((r) => `${r.check_name}: ${r.detail}`);
+  } finally {
+    await client.end();
+  }
 }
 
 export function testConfig(databaseUrl: string, overrides: Record<string, string> = {}): AppConfig {

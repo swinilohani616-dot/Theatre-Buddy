@@ -60,6 +60,7 @@ export function mockApi(routesTable: Record<string, Reply>) {
       );
     }
     const { status = 200, body } = typeof reply === 'function' ? reply(request) : reply;
+    if (status === 204) return Promise.resolve(new Response(null, { status }));
     const isProblem = status >= 400 && typeof body === 'object' && body !== null && 'code' in body;
     return Promise.resolve(
       new Response(JSON.stringify(body), {

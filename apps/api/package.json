@@ -6,8 +6,9 @@
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc -b tsconfig.build.json && tsc --noEmit",
-    "dev": "tsc -b tsconfig.build.json && concurrently -k -n tsc,api -c gray,cyan \"tsc -b tsconfig.build.json -w --preserveWatchOutput\" \"node --watch --env-file-if-exists=../../.env dist/src/main.js\"",
+    "dev": "tsc -b tsconfig.build.json && concurrently -k -n tsc,api,worker -c gray,cyan,magenta \"tsc -b tsconfig.build.json -w --preserveWatchOutput\" \"node --watch --env-file-if-exists=../../.env dist/src/main.js\" \"node --watch --env-file-if-exists=../../.env dist/src/worker.js\"",
     "start": "node dist/src/main.js",
+    "start:worker": "node dist/src/worker.js",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "db:generate": "tsc -b tsconfig.build.json && drizzle-kit generate",
@@ -19,6 +20,8 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/platform-socket.io": "^12.6.3",
+    "@nestjs/websockets": "^12.6.3",
     "@node-rs/argon2": "^2.2.2",
     "@theatre-buddy/contracts": "workspace:*",
     "@theatre-buddy/group-seating": "workspace:*",
@@ -32,6 +35,7 @@
     "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "socket.io": "^4.8.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -42,6 +46,7 @@
     "concurrently": "^10.1.0",
     "drizzle-kit": "^0.31.11",
     "pino-pretty": "^13.2.0",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "unplugin-swc": "^2.0.0"
   }
