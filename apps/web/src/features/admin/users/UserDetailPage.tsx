@@ -72,7 +72,7 @@ function RecentBookings({ user }: { user: AdminUserDetail }) {
               <tr key={b.bookingId}>
                 <td>
                   <Link
-                    to={`/bookings/${b.bookingId}`}
+                    to={`/admin/bookings/${b.bookingId}`}
                     className="font-mono underline-offset-2 hover:underline"
                   >
                     {b.bookingRef}

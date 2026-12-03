@@ -88,7 +88,7 @@ beforeAll(async () => {
   sql = new pg.Client({ connectionString: db.url });
   await sql.connect();
   show = await createOnSaleShow(app, db.url);
-  customers = await createCustomers(app, db.url, 3);
+  customers = await createCustomers(app, db.url, 4);
 
   workerPool = new pg.Pool({ connectionString: db.url, max: 4 });
   worker = new WorkerRuntime({
@@ -262,5 +262,28 @@ describe('private hold rooms', () => {
     expect(notices[0]!.secondsLeft).toBeGreaterThan(40);
     expect(notices[0]!.secondsLeft).toBeLessThanOrEqual(50);
     await holdsApi(app, owner.token).release(holdId).expect(204);
+  });
+});
+
+describe('suspended accounts (Phase 8C)', () => {
+  it('cannot join their hold room with a token issued before the suspension', async () => {
+    const owner = customers[3]!;
+    const hold = await holdsApi(app, owner.token)
+      .create(show.showId, [show.seat('D10')])
+      .expect(201);
+    const holdId = hold.body.holdId as string;
+    await sql.query(`UPDATE users SET status = 'SUSPENDED' WHERE id = $1`, [owner.id]);
+    try {
+      const socket = await connect(owner.token);
+      expect(await emitAck(socket, LIVE_CLIENT_EVENTS.holdSubscribe, { holdId })).toEqual({
+        ok: false,
+        error: 'UNAUTHENTICATED',
+      });
+      expect(
+        await emitAck(socket, LIVE_CLIENT_EVENTS.holdSubscribe, { holdId, token: owner.token }),
+      ).toEqual({ ok: false, error: 'UNAUTHENTICATED' });
+    } finally {
+      await sql.query(`UPDATE users SET status = 'ACTIVE' WHERE id = $1`, [owner.id]);
+    }
   });
 });

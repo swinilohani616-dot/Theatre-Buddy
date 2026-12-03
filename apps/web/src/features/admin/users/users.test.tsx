@@ -203,6 +203,37 @@ describe('admin user detail', () => {
     });
   });
 
+  it('links recent bookings to the admin booking page', async () => {
+    signIn();
+    mockApi({
+      [`GET /api/v1/admin/users/${ASHA_ID}`]: {
+        body: detail({
+          bookings: {
+            total: 1,
+            confirmed: 1,
+            recent: [
+              {
+                bookingId: 'booking-1',
+                bookingRef: 'E9YCGV45',
+                status: 'CONFIRMED',
+                total: { amountMinor: 173540, currency: 'INR' },
+                createdAt: '2026-12-03T10:00:00Z',
+                eventTitle: 'Ramayana',
+                venueName: 'PVR Directors Cut',
+                startsAt: '2026-12-05T02:40:00Z',
+                timezone: 'Asia/Kolkata',
+              },
+            ],
+          },
+        }),
+      },
+      'GET /api/v1/admin/lookups': { body: LOOKUPS },
+    });
+    renderRoute(`/admin/users/${ASHA_ID}`);
+    const link = await screen.findByRole('link', { name: 'E9YCGV45' });
+    expect(link.getAttribute('href')).toBe('/admin/bookings/booking-1');
+  });
+
   it('reports a missing user', async () => {
     signIn();
     mockApi({});

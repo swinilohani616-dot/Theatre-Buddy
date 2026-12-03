@@ -20,6 +20,7 @@ import {
 } from '@theatre-buddy/contracts';
 import type pg from 'pg';
 import type { Namespace, Socket } from 'socket.io';
+import { AccountStatusService } from '../../platform/auth/account-status.service.js';
 import { TokenService, type AuthUser } from '../../platform/auth/token.service.js';
 import { DB_POOL } from '../../platform/database/database.module.js';
 import type { LiveMessage } from './live-message.js';
@@ -58,6 +59,7 @@ export class LiveGateway implements OnGatewayConnection {
 
   constructor(
     private readonly tokens: TokenService,
+    private readonly accounts: AccountStatusService,
     @Inject(DB_POOL) private readonly pool: pg.Pool,
   ) {}
 
@@ -188,7 +190,13 @@ export class LiveGateway implements OnGatewayConnection {
 
   private async verify(token: unknown): Promise<AuthUser | undefined> {
     if (typeof token !== 'string' || !token) return undefined;
-    return this.tokens.verifyAccessToken(token).catch(() => undefined);
+    // Like the HTTP AuthGuard: a valid signature is not enough, the account must still be
+    // active (Phase 8C suspension). A refused token makes the socket anonymous, so it can
+    // still follow public show rooms but never join a private hold room.
+    return this.tokens
+      .verifyAccessToken(token)
+      .then((user) => this.accounts.resolve(user))
+      .catch(() => undefined);
   }
 
   private async showVersion(showId: string): Promise<number | undefined> {
