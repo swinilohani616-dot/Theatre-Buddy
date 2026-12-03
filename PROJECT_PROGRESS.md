@@ -136,7 +136,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 Built in three parallel parts on top of a shared admin shell (lazy `/admin/*` bundle, admin-only for platform admins and staff, one routes file per section).
 
 - [x] Admin shell: lazy bundle, access rules, navigation, header link, access tests
-- [ ] 8A Venues: overview (today's shows, occupancy, sales), theatres and halls, layout editor with 2D/3D preview, validation and publishing
+- [x] 8A Venues: overview (today's shows, occupancy, sales), theatres and halls, layout editor with 2D/3D preview, validation and publishing
 - [ ] 8B Operations: shows (schedule with recurrence, pricing grid, open/close sales, cancel with mass refund), bookings (search, detail, refund), live seat monitor and seat blocking, FAKE payments stored in the database
 - [ ] 8C People and control: users (search, role, suspend), audit log viewer, coupons
 - [ ] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
@@ -619,3 +619,21 @@ Decided by the owner (2026-12-04): ticket prices are **GST-inclusive** (as India
    - **Refunds of a used ticket:** the policy refunds a confirmed booking until 2 hours before the show even if a ticket was already scanned (only possible for early entry); revisit with the admin tools.
    - **No admin coupon API yet** (Phase 8): coupons come from the seed or SQL.
 10. **Next phase:** Phase 8, the admin dashboard, after approval.
+
+### Phase 8A report: venues (2026-12-04)
+
+1. **What was implemented?**
+   - **Overview** (`/admin`): shows today, occupancy today, sales today and over the last 7 days (with a daily bar chart and a table view), and today's shows with occupancy. Platform admins see every theatre; staff see the theatres they hold a `venue_staff_roles` row for. "Today" is each theatre's local day; capacity excludes blocked seats; sales are CONFIRMED bookings by local confirmation day (refunded or cancelled bookings drop out).
+   - **Theatres** (`/admin/theatres`, `/new`, `/:venueId`): searchable, status-filtered, keyset-paged list; create (platform admins); edit settings (tax in %, fee in rupees, hold time in minutes); activate/deactivate; halls (add, rename, formats, deactivate, layout status); seat categories (add, edit). Box office and scanner staff see everything read-only.
+   - **Layout editor** (`/admin/theatres/:venueId/halls/:hallId/layout`): row generator (rows, first label, seats per block with aisles between, category, standard/recliner), per-section pitch, seat width, aisle, start elevation, riser and curve radius; several sections and balconies (floor level, with a balcony edge); per-row blocks, wheelchair spaces, recliner rows, unsellable seats and stagger offset; pillars and other obstructions; hall size; screen type (flat/curved/IMAX), size, elevation and curvature. Live preview with the customer 2D seat map and the lazily loaded 3D view (clicking a seat selects its row). Validation report from `validateLayout` plus the theatre's categories, field errors next to each field with links from the report, server errors (`VALIDATION_FAILED` fields, `LAYOUT_INVALID` issues) mapped onto the same places. Save draft, "Check on the server", publish (with confirmation, without duplicating an already saved draft), version history with load and publish. Starts from the hall's published layout, `?from=<layoutId>`, or a starter layout.
+2. **API added** (module `apps/api/src/modules/admin-venues/`, all `@Roles('PLATFORM_ADMIN', 'STAFF')`, scoped in `AdminVenuesService`; unknown ids 404, other theatres 403):
+   - `GET /admin/overview`
+   - `GET /admin/cities` (all cities, for the create form; the public list only has cities with active theatres)
+   - `GET /admin/venues?q=&status=&cityId=&limit=&cursor=` and `GET /admin/venues/{id}` (with halls, categories and the caller's `access`)
+   - `GET /admin/halls/{id}`, `GET /admin/halls/{id}/layouts` (version history), `GET /admin/layouts/{id}/spec`
+   - `POST /admin/halls/{id}/layouts/validate` (dry run, managers only, not a write so not audited)
+   - Writes reuse the existing catalog and layouts endpoints (all audited). No new writes, no migration, no new error codes.
+3. **Contracts:** `packages/contracts/src/admin-venues.ts`.
+4. **Tests:** API unit 16 (overview arithmetic, scope, cursor, dry-run validation); integration `admin-venues-authz.int.test.ts` 22 (authorization matrix for every endpoint added or relied on: anonymous 401, customer 403, staff of another theatre 403, box office 403 for changes, manager and admin allowed; scoping; paging/search; overview numbers on a seeded fixture; audit completeness and no audit rows for refused calls); web 51 (editor logic 23, editor flows 11, theatre pages 12, overview 5). Gate: lint, typecheck, format, test, test:integration, build all pass.
+5. **Manual run** on `theatre_buddy_p8a` (API 3120, worker 3121, Vite 5190): two real FAKE-paid bookings, overview as admin and manager, a theatre, categories, hall and a 232-seat layout built and published in the editor, a show on it opened for sale and checked on the customer seat map; the manager sees only PVR Nexus and gets "You do not work at this theatre" for another one.
+6. **Known issues / deviations from docs/09 and docs/04 §11:** drafts must pass validation to be saved (the existing layouts API rejects invalid specs), so work in progress is only kept in the open editor (a leave-page warning protects it); docs/04 lists `PUT /admin/layouts/{id}`, `generate-rows` and `validate` on a layout id: the generator runs in the browser and validation is a dry run per hall; docs/04 was not edited (shared file) — the endpoints above should be added to it at merge; the overview chart shows one series per currency.
