@@ -524,3 +524,21 @@ Holds are **not** created over WebSocket. Mutations go through REST, where idemp
 | `booking:status_changed` | `hold:{id}`, `user:{id}` | `{ bookingId, status }` (`CONFIRMED`, `FAILED`, `EXPIRED`)                                  |
 
 Delivery semantics: **at-least-once, ordered per show by `version`**. Clients ignore deltas with `version ≤ local` and refetch on gaps. A seat marked `H` to other users is shown to the owner as `M` by merging with the owner's hold locally.
+
+## 13. Implementation notes (Phase 2)
+
+What is built and how it differs from the design above:
+
+| Area             | As built                                                                                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refresh cookie   | Named `tb_rt`; `HttpOnly; SameSite=Strict; Path=/api/v1/auth`; `Secure` in production                                                                                                                                                 |
+| CSRF             | `POST /auth/refresh` and `POST /auth/logout` require `X-Requested-With: theatre-buddy` (403 otherwise)                                                                                                                                |
+| Refresh rotation | Every refresh issues a new token. A rotated token presented again within 20 s is treated as a two-tab race and honoured; later reuse revokes the whole session family (`SESSION_REVOKED`)                                             |
+| Lockout          | 10 consecutive failed logins lock the account for 15 minutes (`423 ACCOUNT_LOCKED` with `meta.retryAfterSeconds`)                                                                                                                     |
+| Rate limits      | Register 5 / 10 min per IP; login 10 / 5 min per IP + email and 30 / 5 min per IP; refresh 60 / 5 min per IP                                                                                                                          |
+| Not built yet    | Guest OTP (D3: off in v1), password reset (needs email delivery), booking lookup. Admin _read_ endpoints arrive with the admin UI in Phase 8                                                                                          |
+| Discovery        | `GET /venues/{idOrSlug}/shows?date=` added (show times at one theatre, grouped by movie). Theatres and movies are addressable by slug or id. `GET /events` lists "now showing" only: published movies with at least one bookable show |
+| Dates            | `date` parameters are calendar days in each theatre's own time zone; without `date`, "today" is computed in the city's (or theatre's) zone                                                                                            |
+| Search           | Prefix full-text (`gal` → Galaxy) plus trigram typo matching (`word_similarity ≥ 0.40`); Devanagari and other scripts with combining marks are supported                                                                              |
+| Pagination       | Ranked lists use an opaque offset cursor (`limit` ≤ 100, offset ≤ 10,000)                                                                                                                                                             |
+| Admin writes     | Return `{ id }`. Creating a show with `prices` sets them in the same transaction; `POST /admin/shows/{id}/open-sales` requires a published movie, a future start and a price for every seat category                                  |

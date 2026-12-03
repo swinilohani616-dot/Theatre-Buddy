@@ -1,6 +1,6 @@
-import { Link, Outlet, ScrollRestoration } from 'react-router';
-import { Wordmark } from '../design-system/Wordmark';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { ApiStatusIndicator } from '../features/status/ApiStatusIndicator';
+import { SiteHeader } from './SiteHeader';
 
 export function RootLayout() {
   return (
@@ -11,13 +11,7 @@ export function RootLayout() {
       >
         Skip to content
       </a>
-      <header className="border-b border-house-800">
-        <div className="mx-auto flex h-16 max-w-7xl items-center px-6">
-          <Link to="/" className="rounded-sm" aria-label="Theatre Buddy home">
-            <Wordmark />
-          </Link>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main id="main" className="flex flex-1 flex-col">
         <Outlet />

@@ -134,3 +134,13 @@ The QR contains a compact signed token: `v1.<base64url(payload)>.<base64url(Ed25
 | R9  | Team unfamiliar with PostgreSQL locking semantics                       | Medium     | High     | This document, code review checklist, centralised `reservations` module (no ad-hoc seat writes elsewhere)                         |
 | R10 | Scope creep into a full venue-management suite                          | Medium     | Medium   | Roadmap gates; out-of-scope list in doc 01                                                                                        |
 | R11 | Guest checkout abuse (hoarding seats anonymously)                       | Medium     | Medium   | Guest token required to hold, IP + device limits, one live hold per owner per show, bot challenge during peaks                    |
+
+## 7. Implementation notes (Phase 2)
+
+- **Passwords:** argon2id (64 MiB, t=3, p=1). The policy is shared by browser and API (`packages/contracts/src/auth.ts`): 10–128 characters, not in a small list of the most common passwords, and not containing the email name. The full breached-password check (k-anonymity) remains planned for Phase 9.
+- **Timing:** logins for unknown emails verify against a dummy hash, so response time does not reveal which emails have accounts. Unknown email and wrong password return identical responses.
+- **Suspension:** revealed only to someone who supplies the correct password; existing refresh sessions stop working immediately.
+- **Signing keys:** `AUTH_JWT_PRIVATE_KEY` (Ed25519) is mandatory in production; `pnpm auth:keygen` generates one. Development uses an ephemeral key.
+- **Rate limiting:** in-memory per API instance (ADR-014). Shared counters are needed once several instances run (Phase 9).
+- **Audit:** every admin write records the actor, request ID and IP in `audit_logs` inside the same transaction; rejected writes leave no audit row (tested).
+- **Open redirects:** the sign-in page only follows `?next=` values that are paths on this site.

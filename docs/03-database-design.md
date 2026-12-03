@@ -581,3 +581,11 @@ The schema is in 3NF, with these deliberate exceptions:
 3. **Sweeper** (worker, every 15 s) releases expired holds in batches using `FOR UPDATE SKIP LOCKED`, re-checking `held_until <= now()` _in the UPDATE predicate_. A concurrent extension that commits first makes the sweeper's predicate false, so nothing is released wrongly.
 4. **Only the database clock** (`now()`) is used for expiry decisions. Application server clocks are never compared against `held_until`.
 5. Holds in `CHECKOUT` with a payment `PROCESSING` are **not** swept until the provider has been asked for the payment state (reconciliation), avoiding release of seats that are about to be paid for.
+
+## 11. Implementation notes (Phase 2)
+
+- Migrations `0003` and `0004` add `refresh_sessions` (with `rotated_at`, `replaced_by_id`, `revoked_at`, `revoke_reason`), the `users.failed_login_count` / `locked_until` lockout columns, `venue_staff_roles`, and the catalog tables (`cities`, `venues`, `halls`, `seat_categories`, `events`, `shows`, `show_category_prices`).
+- `halls.formats` (`show_format[]`) records which formats a hall can project; a show's format must be one of them.
+- The hall-overlap rule uses an `IMMUTABLE` helper, `show_hall_occupancy(starts_at, ends_at)`, because `timestamptz + interval` is only `STABLE` in general (day and month intervals depend on the session time zone) and PostgreSQL rejects it in an exclusion constraint. A fixed 15-minute interval is time-zone independent, so the function is genuinely immutable.
+- `venues.search_vector` and `events.search_vector` are generated `tsvector` columns (`simple` configuration, so names in any language are indexed without stemming), with GIN indexes plus trigram indexes on `venues.name` and `events.title`.
+- `shows.layout_id` is deliberately absent until Phase 3 introduces seat layouts.

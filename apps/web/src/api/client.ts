@@ -67,11 +67,8 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   acceptStatuses?: number[];
 }
 
-/**
- * Fetches JSON and validates it against a contract schema. Responses that do not
- * match the contract are treated as errors rather than trusted.
- */
-export async function apiRequest<TSchema extends z.ZodType>(
+/** One HTTP attempt: fetch, map errors, validate the body against the contract. */
+async function send<TSchema extends z.ZodType>(
   path: string,
   schema: TSchema,
   options: RequestOptions = {},
@@ -111,4 +108,53 @@ export async function apiRequest<TSchema extends z.ZodType>(
     });
   }
   return parsed.data;
+}
+
+/**
+ * Authentication hooks, registered by the session module (src/auth/session.ts) so this
+ * module does not import it (which would create an import cycle).
+ */
+export interface AuthHooks {
+  getAccessToken(): string | null;
+  /** Obtains a new access token; resolves false when the user is no longer signed in. */
+  refresh(): Promise<boolean>;
+}
+
+let authHooks: AuthHooks | undefined;
+
+export function configureAuth(hooks: AuthHooks | undefined): void {
+  authHooks = hooks;
+}
+
+/**
+ * Fetches JSON and validates it against a contract schema. Responses that do not
+ * match the contract are treated as errors rather than trusted.
+ *
+ * When signed in, the access token is attached. If it has expired, the session is
+ * refreshed once and the request retried, so callers never see TOKEN_EXPIRED.
+ */
+export async function apiRequest<TSchema extends z.ZodType>(
+  path: string,
+  schema: TSchema,
+  options: RequestOptions = {},
+): Promise<z.infer<TSchema>> {
+  const attempt = (token: string | null) =>
+    send(path, schema, {
+      ...options,
+      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...options.headers },
+    });
+
+  try {
+    return await attempt(authHooks?.getAccessToken() ?? null);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.code === 'TOKEN_EXPIRED' &&
+      authHooks &&
+      (await authHooks.refresh())
+    ) {
+      return attempt(authHooks.getAccessToken());
+    }
+    throw error;
+  }
 }

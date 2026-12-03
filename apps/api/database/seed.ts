@@ -128,7 +128,16 @@ export async function runSeed(
             convenienceFeeMinor: 3000,
             status: 'ACTIVE',
           })
-          .onConflictDoUpdate({ target: venues.slug, set: { status: 'ACTIVE' } })
+          .onConflictDoUpdate({
+            target: venues.slug,
+            // Keep demo copy in sync with demo-data.ts on every run.
+            set: {
+              status: 'ACTIVE',
+              name: fields.name,
+              description: fields.description,
+              amenities: fields.amenities,
+            },
+          })
           .returning({ id: venues.id });
         const venueId = venueRow!.id;
 

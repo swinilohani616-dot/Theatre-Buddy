@@ -19,7 +19,8 @@
     "db:down": "docker compose -f infra/docker/docker-compose.yml down",
     "db:generate": "pnpm --filter @theatre-buddy/api db:generate",
     "db:migrate": "pnpm --filter @theatre-buddy/api db:migrate",
-    "db:seed": "pnpm --filter @theatre-buddy/api db:seed"
+    "db:seed": "pnpm --filter @theatre-buddy/api db:seed",
+    "auth:keygen": "node apps/api/scripts/generate-jwt-key.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

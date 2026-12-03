@@ -73,7 +73,7 @@ export const DEMO_VENUES: DemoVenue[] = [
     latitude: 18.5308,
     longitude: 73.8475,
     amenities: ['RECLINERS', 'DOLBY_ATMOS', 'IMAX', 'WHEELCHAIR_ACCESS', 'FOOD_COURT'],
-    description: 'A six-screen demo multiplex with an IMAX hall and a recliner lounge.',
+    description: 'A two-screen demo cinema with an IMAX hall and recliner seating.',
     halls: [
       { name: 'Audi 1 IMAX', formats: ['2D', '3D', 'IMAX'] },
       { name: 'Audi 2', formats: ['2D', '3D'] },

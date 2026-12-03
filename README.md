@@ -8,7 +8,7 @@ An interactive seat booking platform for cinemas, and later theatres, auditorium
 - **Concurrency-safe reservations:** temporary holds with countdowns. PostgreSQL guarantees that a seat is never sold twice.
 - **3D seat view:** see the screen from the exact seat before booking, with distance, angle and obstruction metrics.
 
-> Status: **Phase 1 (foundation) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+> Status: **Phase 2 (authentication and theatre discovery) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
 ## Getting started
 
@@ -20,6 +20,7 @@ pnpm install
 cp .env.example .env        # local defaults work as-is
 pnpm db:up                  # PostgreSQL 18 on localhost:5433 and Mailpit on :8025
 pnpm db:migrate
+pnpm db:seed                # demo theatres, movies and a week of show times
 pnpm dev                    # web on http://localhost:5173, API on http://localhost:3000
 ```
 
@@ -31,12 +32,24 @@ pnpm dev                    # web on http://localhost:5173, API on http://localh
 | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | Static checks run in CI                                                                           |
 | `pnpm build`                                         | Production build of every package                                                                 |
 | `pnpm db:generate`                                   | Generate a migration after changing `apps/api/database/schema`                                    |
+| `pnpm db:seed`                                       | Load demo data (fictional theatres and movies). Safe to re-run; refuses to run in production      |
+| `pnpm auth:keygen`                                   | Generate the `AUTH_JWT_PRIVATE_KEY` required in production                                        |
 | `pnpm db:down`                                       | Stop the local containers (data is kept in a Docker volume)                                       |
+
+### Demo accounts (after `pnpm db:seed`)
+
+| Email                       | Role                      |
+| --------------------------- | ------------------------- |
+| `admin@theatrebuddy.test`   | Platform admin            |
+| `manager@theatrebuddy.test` | Manager of Galaxy Central |
+| `asha@theatrebuddy.test`    | Customer                  |
+
+The password for all three is `demo-velvet-seats` (override with `SEED_DEMO_PASSWORD`). These accounts exist only in your local database.
 
 ## Repository layout
 
 ```
-apps/web            React SPA (customer site; /admin area from Phase 8)
+apps/web            React SPA (customer site; /admin area from Phase 8); public/posters holds original demo artwork
 apps/api            NestJS API, database schema and migrations
 packages/contracts  API contract shared by web and api (Zod schemas, error codes)
 infra/docker        Local PostgreSQL + Mailpit
