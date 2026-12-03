@@ -142,6 +142,16 @@ Built in three parallel parts on top of a shared admin shell (lazy `/admin/*` bu
 
 - [x] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
 
+## UI redesign (owner request, 2026-12-04)
+
+BookMyShow-style structure and flow with the tovmach.com colour theme (structure and palette only; no branding copied). Brief: [docs/13-redesign.md](docs/13-redesign.md). Built in four parallel parts and merged:
+
+- [x] R1 foundation: tokens (bone lobby, black stage, signal orange), Archivo/Hanken/JetBrains Mono, design-system components (Sheet, Rail, IconButton, Icon, Tag, ChipLink), ink top bar, footer, home (banner carousel, poster rail with language chips, cinemas row), admin readability
+- [x] R2 discovery: film page hero with Book tickets, format chooser, show times at `/movies/:slug/shows` (date strip, filters, cinema rows of availability-coloured time chips), cinemas, search; show times now report seats available
+- [x] R3 booking: "How many seats?" sheet, seat layout on the black stage with price-class headings and the screen at the bottom, 3D view inside the stage, fixed Pay bar, checkout, ticket stubs, My bookings
+- [x] R4 3D: upholstered seats and recliners, dark cinema room with step lights and sconces, the film's poster on the screen, audience silhouettes, aspect-aware framing (portrait fixed), touch and keyboard, stage-native controls and metrics
+- [x] Merge fixes: one seat colour rule for 2D and 3D (`seat-map/seat-tones.ts`), poster and title passed to the viewer, viewer no longer slides over the sticky top bar, zero tax line hidden with a "prices include GST" note
+
 ## Phase 9
 
 Tasks and test plans are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md).

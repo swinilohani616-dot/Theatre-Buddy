@@ -10,6 +10,11 @@ import {
   summarize,
   toggleSeat,
 } from './selection';
+import {
+  categoryTones as sceneTones,
+  TONE_HEX as SCENE_TONE_HEX,
+} from '../seat-view-3d/scene/palette';
+import { categoryTones, TONE_HEX } from './seat-tones';
 import { contrastRatio, formatShortPrice, stageOutline } from './stage-colours';
 import { clampView, ensureVisible, MAX_ZOOM, zoomAt, zoomLevel, type ViewBox } from './viewport';
 
@@ -240,5 +245,19 @@ describe('stage colours', () => {
   it('shortens whole prices for headings', () => {
     expect(formatShortPrice({ amountMinor: 35000, currency: 'INR' })).toBe('₹350');
     expect(formatShortPrice({ amountMinor: 35050, currency: 'INR' })).toBe('₹350.50');
+  });
+});
+
+describe('seat colours shared with the 3D view', () => {
+  it('gives each seat its category tone, the same rule the 3D scene uses', () => {
+    const m = model();
+    const tones = categoryTones(m.seats);
+    expect(sceneTones).toBe(categoryTones);
+    expect(SCENE_TONE_HEX).toBe(TONE_HEX);
+    for (const seat of m.seats) expect(seat.colorHex).toBe(TONE_HEX[tones.get(seat.categoryId)!]);
+    // The cheaper category is the neutral tone, the dearer one premium.
+    expect(new Set(m.seats.map((s) => s.colorHex))).toEqual(
+      new Set([TONE_HEX.regular, TONE_HEX.premium]),
+    );
   });
 });

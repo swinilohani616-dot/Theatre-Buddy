@@ -1,4 +1,3 @@
-import type { Money, SeatType } from '@theatre-buddy/contracts';
 import type { MapSeatState } from '../../seat-map/model';
 
 /**
@@ -43,42 +42,7 @@ export const ROOM = {
   silhouette: '#1E1D1B',
 } as const;
 
-export type SeatTone = 'regular' | 'premium' | 'recliner';
-
-export const TONE_HEX: Record<SeatTone, string> = {
-  regular: STAGE.neutral,
-  premium: STAGE.velvet,
-  recliner: STAGE.lagoon,
-};
-
-interface ToneInput {
-  categoryId: string;
-  type: SeatType;
-  price: Money | null;
-}
-
-/**
- * Which stage colour each seat category gets. Categories with recliners are lagoon; of the
- * rest, the cheapest category (and any category without a price) is regular, and every
- * dearer one is premium velvet. A hall with a single non-recliner category is all regular.
- */
-export function categoryTones(seats: Iterable<ToneInput>): Map<string, SeatTone> {
-  const recliner = new Set<string>();
-  const prices = new Map<string, number | null>();
-  for (const seat of seats) {
-    if (seat.type === 'RECLINER') recliner.add(seat.categoryId);
-    if (!prices.has(seat.categoryId)) prices.set(seat.categoryId, seat.price?.amountMinor ?? null);
-  }
-  const others = [...prices].filter(([id]) => !recliner.has(id));
-  const priced = others.map(([, price]) => price).filter((p): p is number => p !== null);
-  const cheapest = priced.length ? Math.min(...priced) : null;
-  const tones = new Map<string, SeatTone>();
-  for (const id of recliner) tones.set(id, 'recliner');
-  for (const [id, price] of others) {
-    tones.set(id, price === null || cheapest === null || price <= cheapest ? 'regular' : 'premium');
-  }
-  return tones;
-}
+export { categoryTones, TONE_HEX, type SeatTone } from '../../seat-map/seat-tones';
 
 function parse(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.replace('#', ''), 16);

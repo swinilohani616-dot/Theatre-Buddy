@@ -379,11 +379,13 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
                   onChangeSeat={onViewSeatChange}
                   onToggleSelect={onToggle}
                   onClose={seatView.close}
+                  posterUrl={show.event.posterUrl ?? null}
+                  filmTitle={show.event.title}
                 />
               </div>
             )}
             <div
-              className={`flex min-w-0 flex-col gap-2 ${viewerOpen ? 'xl:sticky xl:top-4 xl:self-start' : ''}`}
+              className={`flex min-w-0 flex-col gap-2 ${viewerOpen ? 'xl:sticky xl:top-[7.5rem] xl:self-start' : ''}`}
               onPointerDownCapture={() => {
                 pointerSelect.current = true;
               }}

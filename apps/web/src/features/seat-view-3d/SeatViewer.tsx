@@ -174,8 +174,10 @@ export function SeatViewer(props: SeatViewerProps) {
         ref={root}
         aria-labelledby="seat-view-title"
         onKeyDown={onKeyDown}
-        className={`focus-on-dark @container z-40 flex scroll-mt-4 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
-          fullscreen.overlay ? 'fixed inset-0 overflow-auto' : 'relative rounded-lg'
+        className={`focus-on-dark @container flex scroll-mt-32 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
+          // Above the sticky top bar (z-30) only when it covers the page as an overlay;
+          // in the page it scrolls under the bar like everything else.
+          fullscreen.overlay ? 'fixed inset-0 z-40 overflow-auto' : 'relative rounded-lg'
         } ${fullscreen.active ? 'h-full' : ''}`}
       >
         <header className={`flex flex-wrap items-start justify-between gap-3 ${chrome}`}>

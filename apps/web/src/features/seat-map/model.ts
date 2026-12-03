@@ -6,6 +6,7 @@ import type {
   SeatStateCode,
   ShowDetail,
 } from '@theatre-buddy/contracts';
+import { categoryTones, TONE_HEX } from './seat-tones';
 
 /**
  * The seat map's view model: layout geometry + live states + prices, combined once per
@@ -177,6 +178,14 @@ export function buildSeatModel(
       distanceM: s.viewMetrics.distanceM,
     };
   });
+
+  // Seats take the shared stage colour for their category, so the 2D map and the 3D view
+  // agree (seat-tones.ts). A category's own colour stays on the category for admin forms.
+  const tones = categoryTones(seats);
+  for (const seat of seats) {
+    const tone = tones.get(seat.categoryId);
+    if (tone) seat.colorHex = TONE_HEX[tone];
+  }
 
   const rowsById = new Map<string, MapSeat[]>();
   for (const seat of seats) {
