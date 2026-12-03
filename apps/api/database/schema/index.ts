@@ -2,4 +2,5 @@
 // One file per module, matching docs/03.
 export * from './catalog.js';
 export * from './identity.js';
+export * from './layouts.js';
 export * from './platform.js';

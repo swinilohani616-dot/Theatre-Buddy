@@ -37,6 +37,29 @@ describe('demo seed', () => {
       FROM shows s`);
     await client.end();
     expect(rows[0]).toEqual({ shows: first.showsCreated, unpriced: 0, past: 0 });
+    expect(first.layoutsCreated).toBe(8);
+    expect(second.layoutsCreated).toBe(0);
+
+    const inventory = new pg.Client({ connectionString: db.url });
+    await inventory.connect();
+    const seatsCheck = await inventory.query<{
+      without_layout: number;
+      without_seats: number;
+      blocked: number;
+    }>(`
+      SELECT count(*) FILTER (WHERE s.layout_id IS NULL)::int AS without_layout,
+             count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM show_seats ss WHERE ss.show_id = s.id))::int AS without_seats,
+             (SELECT count(*)::int FROM show_seats WHERE status = 'BLOCKED') AS blocked
+      FROM shows s`);
+    // Every price covers every category the show's layout uses.
+    const unpricedCategories = await inventory.query<{ n: number }>(`
+      SELECT count(*)::int AS n FROM shows s
+      JOIN seats st ON st.layout_id = s.layout_id AND st.is_sellable
+      WHERE NOT EXISTS (SELECT 1 FROM show_category_prices p WHERE p.show_id = s.id AND p.category_id = st.category_id)`);
+    await inventory.end();
+    expect(seatsCheck.rows[0]).toMatchObject({ without_layout: 0, without_seats: 0 });
+    expect(seatsCheck.rows[0]!.blocked).toBeGreaterThan(0);
+    expect(unpricedCategories.rows[0]!.n).toBe(0);
   });
 
   it('is visible through discovery and its accounts can sign in', async () => {

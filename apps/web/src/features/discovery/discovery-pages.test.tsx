@@ -125,8 +125,8 @@ describe('TheatresPage', () => {
   });
 });
 
-describe('ShowPage', () => {
-  it('shows the time in the theatre time zone, prices, and an honest note about seat selection', async () => {
+describe('ShowPage without a seat layout', () => {
+  it('shows the time in the theatre time zone, prices, and an honest message', async () => {
     mockApi({ ...cities, [`GET /api/v1/shows/${SHOW_ID}`]: { body: SHOW } });
     renderRoute(`/shows/${SHOW_ID}`);
     expect(
@@ -134,7 +134,7 @@ describe('ShowPage', () => {
     ).toBeTruthy();
     expect(screen.getByText('Regular')).toBeTruthy();
     expect(screen.getByText('₹550.00')).toBeTruthy();
-    expect(screen.getByText('Seat selection opens in the next release')).toBeTruthy();
+    expect(screen.getByText("Seat selection isn't available for this show yet")).toBeTruthy();
     expect(screen.queryByRole('button', { name: /book|reserve/i })).toBeNull();
   });
 });

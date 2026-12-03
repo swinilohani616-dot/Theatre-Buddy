@@ -232,6 +232,8 @@ export const showDetailSchema = z.object({
     city: z.object({ id: z.string(), name: z.string() }),
   }),
   hall: z.object({ id: z.string(), name: z.string() }),
+  /** Seat layout used by this show; null until the hall has a published layout. */
+  layoutId: z.string().nullable(),
   prices: z.array(seatCategorySchema.extend({ price: moneySchema })),
 });
 export type ShowDetail = z.infer<typeof showDetailSchema>;

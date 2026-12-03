@@ -3,6 +3,12 @@ import { hash } from '@node-rs/argon2';
 import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
+import { layoutSpecSchema } from '@theatre-buddy/contracts';
+import {
+  createLayoutVersion,
+  materializeShowSeats,
+  publishLayout,
+} from '../src/modules/layouts/layout-store.js';
 import { loadConfig } from '../src/platform/config/load-config.js';
 import * as schema from './schema/index.js';
 import {
@@ -15,6 +21,7 @@ import {
   DEMO_VENUES,
   SHOW_TIMES,
 } from './seeds/demo-data.js';
+import { DEMO_LAYOUTS, demoLayoutKey } from './seeds/demo-layouts.js';
 
 const {
   cities,
@@ -34,6 +41,7 @@ export interface SeedSummary {
   venues: number;
   halls: number;
   movies: number;
+  layoutsCreated: number;
   showsCreated: number;
 }
 
@@ -113,6 +121,8 @@ export async function runSeed(
       }
 
       let hallCount = 0;
+      let layoutsCreated = 0;
+      const hallLayouts: { layoutId: string; houseSeats: string[] }[] = [];
       let showsCreated = 0;
       for (const [venueIndex, venue] of DEMO_VENUES.entries()) {
         const city = cityIds.get(venue.citySlug)!;
@@ -171,8 +181,24 @@ export async function runSeed(
             .insert(halls)
             .values({ ...hallDef, venueId })
             .onConflictDoUpdate({ target: [halls.venueId, halls.name], set: { status: 'ACTIVE' } })
-            .returning({ id: halls.id });
+            .returning({ id: halls.id, activeLayoutId: halls.activeLayoutId });
           hallCount += 1;
+
+          // Each demo hall gets its published seat layout once.
+          const demoLayout = DEMO_LAYOUTS[demoLayoutKey(venue.slug, hallDef.name)]!;
+          let layoutId = hallRow!.activeLayoutId;
+          if (!layoutId) {
+            const created = await createLayoutVersion(tx, {
+              hallId: hallRow!.id,
+              venueId,
+              spec: layoutSpecSchema.parse(demoLayout.spec),
+              createdBy: userIds.get('admin@theatrebuddy.test')!,
+            });
+            await publishLayout(tx, created.id);
+            layoutId = created.id;
+            layoutsCreated += 1;
+          }
+          hallLayouts.push({ layoutId, houseSeats: demoLayout.houseSeats });
 
           for (let day = 0; day < DAYS_AHEAD; day++) {
             const date = localDate(city.timezone, day, now);
@@ -192,6 +218,7 @@ export async function runSeed(
                   startsAt,
                   endsAt: sql`${startsAt} + make_interval(mins => ${movie.durationMinutes})`,
                   format,
+                  layoutId,
                   status: 'ON_SALE',
                 })
                 .onConflictDoNothing()
@@ -216,12 +243,38 @@ export async function runSeed(
         }
       }
 
+      // Seat inventory for every on-sale demo show (including shows from earlier runs that
+      // predate layouts), with each hall's house seats held back.
+      for (const { layoutId, houseSeats } of hallLayouts) {
+        await tx.execute(sql`
+          UPDATE shows s SET layout_id = ${layoutId}
+          FROM halls h WHERE h.id = s.hall_id AND h.active_layout_id = ${layoutId} AND s.layout_id IS NULL`);
+        const onSale = await tx
+          .select({ id: shows.id })
+          .from(shows)
+          .where(and(eq(shows.layoutId, layoutId), eq(shows.status, 'ON_SALE')));
+        for (const show of onSale) {
+          await materializeShowSeats(tx, show.id, layoutId);
+          if (houseSeats.length) {
+            await tx.execute(sql`
+              UPDATE show_seats ss SET status = 'BLOCKED'
+              FROM seats st
+              WHERE ss.show_id = ${show.id} AND ss.seat_id = st.id AND ss.status = 'AVAILABLE'
+                AND st.display_label IN (${sql.join(
+                  houseSeats.map((label) => sql`${label}`),
+                  sql`, `,
+                )})`);
+          }
+        }
+      }
+
       return {
         users: DEMO_USERS.length,
         cities: DEMO_CITIES.length,
         venues: DEMO_VENUES.length,
         halls: hallCount,
         movies: DEMO_MOVIES.length,
+        layoutsCreated,
         showsCreated,
       };
     });

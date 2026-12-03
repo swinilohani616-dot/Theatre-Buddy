@@ -36,6 +36,20 @@
       "when": 1796303705317,
       "tag": "0004_catalog_constraints_and_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796308521157,
+      "tag": "0005_layouts_and_show_seats",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796308541601,
+      "tag": "0006_layout_immutability",
+      "breakpoints": true
     }
   ]
 }

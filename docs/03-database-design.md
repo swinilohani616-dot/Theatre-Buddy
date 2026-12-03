@@ -589,3 +589,10 @@ The schema is in 3NF, with these deliberate exceptions:
 - The hall-overlap rule uses an `IMMUTABLE` helper, `show_hall_occupancy(starts_at, ends_at)`, because `timestamptz + interval` is only `STABLE` in general (day and month intervals depend on the session time zone) and PostgreSQL rejects it in an exclusion constraint. A fixed 15-minute interval is time-zone independent, so the function is genuinely immutable.
 - `venues.search_vector` and `events.search_vector` are generated `tsvector` columns (`simple` configuration, so names in any language are indexed without stemming), with GIN indexes plus trigram indexes on `venues.name` and `events.title`.
 - `shows.layout_id` is deliberately absent until Phase 3 introduces seat layouts.
+
+## 12. Implementation notes (Phase 3)
+
+- Migrations `0005`–`0006` add `hall_layouts` (with the original `spec` as JSONB, `geometry_hash`, `seat_count`), `screens`, `layout_sections`, `layout_rows`, `seats` (with `view_score` and `view_metrics`), `layout_elements`, `show_seats`, `halls.active_layout_id` and `shows.layout_id`.
+- **Dimensions** use `double precision` rather than `numeric(7,3)`: far more than millimetre accuracy, and simpler to work with in application code.
+- **Immutability:** triggers reject any insert, update or delete of seats, rows, sections, elements or screens of a layout that is not `DRAFT`, and any change to a published layout's geometry columns (SQLSTATE `55000`). Tested at the database level.
+- **`show_seats`:** created when sales open, one row per sellable seat. `hold_id` and `booking_id` exist with their consistency CHECKs, but their foreign keys arrive with the `seat_holds` (Phase 6) and `bookings` (Phase 7) tables. `fillfactor = 80`.

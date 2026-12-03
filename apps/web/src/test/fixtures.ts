@@ -79,6 +79,7 @@ export const SHOW: ShowDetail = {
     city: { id: PUNE.id, name: 'Pune' },
   },
   hall: { id: 'h1', name: 'Audi 1' },
+  layoutId: null,
   prices: [
     {
       id: 'c1',

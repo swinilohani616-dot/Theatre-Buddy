@@ -34,6 +34,11 @@ export const ERROR_CATALOG = {
     title: 'This action is not allowed in the current state',
   },
   PRICES_INCOMPLETE: { status: 422, title: 'Every seat category needs a price' },
+
+  // Layouts (docs/05 §3.6)
+  LAYOUT_INVALID: { status: 422, title: 'The seat layout has geometry problems' },
+  LAYOUT_REQUIRED: { status: 422, title: 'The hall needs a published seat layout first' },
+  LAYOUT_NOT_EDITABLE: { status: 409, title: 'Published layouts cannot be changed' },
   INTERNAL: { status: 500, title: 'An unexpected error occurred' },
   SERVICE_UNAVAILABLE: { status: 503, title: 'The service is temporarily unavailable' },
 } as const satisfies Record<string, { status: number; title: string }>;

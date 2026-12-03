@@ -67,3 +67,49 @@ export function nextDay(date: string): string {
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * A small, valid hall: 4 rows (A–D) of 4 + 8 + 4 seats with two aisles and a rake.
+ * The middle block uses the second category when given.
+ */
+export function simpleSpec(categories: [string, string?] = ['REGULAR'], unsellable: number[] = []) {
+  const [side, middle = side] = categories;
+  return {
+    hall: { widthM: 16, depthM: 14, heightM: 8 },
+    screen: { widthM: 10, heightM: 4.2, bottomElevationM: 1 },
+    sections: [
+      {
+        code: 'MAIN',
+        name: 'Main',
+        firstRowDistanceM: 4,
+        rowPitchM: 1,
+        seatWidthM: 0.55,
+        riserM: 0.35,
+        rows: ['A', 'B', 'C', 'D'].map((label) => ({
+          label,
+          blocks: [
+            { seats: 4, category: side },
+            { seats: 8, category: middle },
+            { seats: 4, category: side },
+          ],
+          ...(label === 'A' && { unsellableSeats: unsellable }),
+        })),
+      },
+    ],
+  };
+}
+
+/** Creates and publishes `simpleSpec` for a hall; returns the layout id. */
+export async function publishSimpleLayout(
+  admin: ReturnType<typeof adminApi>,
+  hallId: string,
+  categories: [string, string?] = ['REGULAR'],
+  unsellable: number[] = [],
+): Promise<string> {
+  const id = await admin.create(`/halls/${hallId}/layouts`, {
+    spec: simpleSpec(categories, unsellable),
+  });
+  const res = await admin.post(`/layouts/${id}/publish`);
+  if (res.status !== 200) throw new Error(`publish → ${res.status}: ${JSON.stringify(res.body)}`);
+  return id;
+}

@@ -36,12 +36,19 @@ describe('migrations', () => {
       'audit_logs',
       'cities',
       'events',
+      'hall_layouts',
       'halls',
       'idempotency_keys',
+      'layout_elements',
+      'layout_rows',
+      'layout_sections',
       'outbox_events',
       'refresh_sessions',
+      'screens',
       'seat_categories',
+      'seats',
       'show_category_prices',
+      'show_seats',
       'shows',
       'users',
       'venue_staff_roles',
@@ -63,7 +70,7 @@ describe('migrations', () => {
     const before = await count();
     await runMigrations(db.url);
     expect(await count()).toBe(before);
-    expect(before).toBe(5);
+    expect(before).toBe(7);
   });
 });
 

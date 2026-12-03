@@ -1,0 +1,92 @@
+import { formatMoney, type ShowDetail } from '@theatre-buddy/contracts';
+import { SEAT_PATH } from '../../design-system/SeatGlyph';
+import { WheelchairMark } from '../../design-system/WheelchairIcon';
+
+function Swatch({
+  fill,
+  stroke,
+  mark,
+}: {
+  fill: string;
+  stroke: string;
+  mark?: 'check' | 'cross';
+}) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true">
+      <path d={SEAT_PATH} fill={fill} stroke={stroke} strokeWidth={1.8} />
+      {mark === 'check' && (
+        <path
+          d="M8.5 15.5l2.6 2.6 4.6-5.2"
+          fill="none"
+          stroke="var(--color-house-950)"
+          strokeWidth={2.4}
+          strokeLinecap="round"
+        />
+      )}
+      {mark === 'cross' && (
+        <path
+          d="M9 13l6 6M15 13l-6 6"
+          stroke="var(--color-house-500)"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+/** Categories with prices, then seat states, each drawn the way the map draws them. */
+export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <defs>
+          <pattern
+            id="legend-hatch"
+            patternUnits="userSpaceOnUse"
+            width="4"
+            height="4"
+            patternTransform="rotate(45)"
+          >
+            <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-house-500)" strokeWidth="1.6" />
+          </pattern>
+        </defs>
+      </svg>
+      <ul aria-label="Seat categories" className="flex flex-wrap gap-x-5 gap-y-2">
+        {prices.map((category) => (
+          <li key={category.id} className="flex items-center gap-2">
+            <Swatch fill="transparent" stroke={category.colorHex} />
+            <span>
+              {category.name}{' '}
+              <span className="tabular text-projector-muted">{formatMoney(category.price)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="Seat states" className="flex flex-wrap gap-x-5 gap-y-2 text-projector-muted">
+        <li className="flex items-center gap-2">
+          <Swatch fill="var(--color-aisle)" stroke="var(--color-aisle)" mark="check" />
+          Your selection
+        </li>
+        <li className="flex items-center gap-2">
+          <Swatch fill="url(#legend-hatch)" stroke="var(--color-house-500)" />
+          Someone is booking
+        </li>
+        <li className="flex items-center gap-2">
+          <Swatch fill="var(--color-house-800)" stroke="var(--color-house-800)" />
+          Booked
+        </li>
+        <li className="flex items-center gap-2">
+          <Swatch fill="var(--color-house-800)" stroke="var(--color-house-800)" mark="cross" />
+          Not for sale
+        </li>
+        <li className="flex items-center gap-2">
+          <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true">
+            <WheelchairMark color="var(--color-projector-muted)" />
+          </svg>
+          Wheelchair space
+        </li>
+      </ul>
+    </div>
+  );
+}

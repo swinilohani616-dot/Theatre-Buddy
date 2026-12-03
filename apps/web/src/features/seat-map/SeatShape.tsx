@@ -1,0 +1,134 @@
+import { memo, type KeyboardEvent } from 'react';
+import { SEAT_PATH } from '../../design-system/SeatGlyph';
+import { WheelchairMark } from '../../design-system/WheelchairIcon';
+import type { MapSeat } from './model';
+
+/** The seat glyph occupies this share of the seat's width, leaving a gap between neighbours. */
+const GLYPH_FILL = 0.86;
+
+interface SeatShapeProps {
+  seat: MapSeat;
+  selected: boolean;
+  focused: boolean;
+  tabbable: boolean;
+  showNumber: boolean;
+  label: string;
+  onActivate: (seat: MapSeat) => void;
+  onKeyDown: (seat: MapSeat, event: KeyboardEvent<SVGGElement>) => void;
+  onHover: (seat: MapSeat | null) => void;
+  registerRef: (id: string, element: SVGGElement | null) => void;
+}
+
+/**
+ * One seat, drawn at its real position and rotation (metres). State is shown by shape as
+ * well as colour (docs/11 §4), so the map works without colour vision:
+ *   available: category-coloured outline · selected: amber fill + check mark
+ *   held by someone: diagonal hatching · booked: solid dark · not for sale: dark + ×
+ */
+export const SeatShape = memo(function SeatShape({
+  seat,
+  selected,
+  focused,
+  tabbable,
+  showNumber,
+  label,
+  onActivate,
+  onKeyDown,
+  onHover,
+  registerRef,
+}: SeatShapeProps) {
+  const size = seat.widthM * GLYPH_FILL;
+  const scale = size / 24;
+  const interactive = seat.state === 'A' || selected;
+
+  let fill = 'transparent';
+  let stroke = seat.colorHex;
+  if (selected) {
+    fill = 'var(--color-aisle)';
+    stroke = 'var(--color-aisle)';
+  } else if (seat.state === 'H') {
+    fill = 'url(#seat-hatch)';
+    stroke = 'var(--color-house-500)';
+  } else if (seat.state === 'B' || seat.state === 'X') {
+    fill = 'var(--color-house-800)';
+    stroke = 'var(--color-house-800)';
+  }
+
+  return (
+    <g
+      ref={(element) => registerRef(seat.id, element)}
+      role="button"
+      tabIndex={tabbable ? 0 : -1}
+      aria-label={label}
+      aria-pressed={selected}
+      aria-disabled={interactive ? undefined : true}
+      data-seat={seat.label}
+      transform={`translate(${seat.x} ${seat.planZ}) rotate(${-seat.rotationYDeg}) scale(${scale}) translate(-12 -12)`}
+      className={`outline-none ${interactive ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+      onClick={() => onActivate(seat)}
+      onKeyDown={(event) => onKeyDown(seat, event)}
+      onPointerEnter={() => onHover(seat)}
+      onPointerLeave={() => onHover(null)}
+      onFocus={() => onHover(seat)}
+    >
+      {/* Invisible hit area covering the whole seat cell. */}
+      <rect x="-1" y="-1" width="26" height="26" fill="transparent" />
+      <path
+        d={SEAT_PATH}
+        fill={fill}
+        stroke={stroke}
+        strokeWidth={1.8}
+        className={
+          interactive && !selected
+            ? 'transition-[stroke] duration-[120ms] hover:stroke-projector'
+            : ''
+        }
+      />
+      {selected && (
+        <path
+          d="M8.5 15.5l2.6 2.6 4.6-5.2"
+          fill="none"
+          stroke="var(--color-house-950)"
+          strokeWidth={2.4}
+          strokeLinecap="round"
+        />
+      )}
+      {seat.state === 'X' && !selected && (
+        <path
+          d="M9 13l6 6M15 13l-6 6"
+          stroke="var(--color-house-500)"
+          strokeWidth={1.8}
+          strokeLinecap="round"
+        />
+      )}
+      {seat.type === 'WHEELCHAIR_SPACE' && !selected && (
+        <WheelchairMark color={seat.colorHex} transform="translate(7.2 11.2) scale(0.42)" />
+      )}
+      {showNumber && seat.type !== 'WHEELCHAIR_SPACE' && !selected && seat.state === 'A' && (
+        <text
+          x="12"
+          y="17"
+          textAnchor="middle"
+          dominantBaseline="middle"
+          fontSize="7"
+          className="fill-projector-muted tabular"
+          aria-hidden="true"
+        >
+          {seat.number}
+        </text>
+      )}
+      {focused && (
+        <rect
+          x="0.5"
+          y="0.5"
+          width="23"
+          height="23"
+          rx="5"
+          fill="none"
+          stroke="var(--color-aisle)"
+          strokeWidth={1.6}
+        />
+      )}
+    </g>
+  );
+});

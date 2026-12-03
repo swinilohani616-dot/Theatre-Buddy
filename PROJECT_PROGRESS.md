@@ -8,8 +8,8 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | --------------------------------------- | ---------------------------------- |
 | 0. Repository inspection and planning   | ✅ Complete, approved              |
 | 1. Project foundation                   | ✅ Complete, approved              |
-| 2. Authentication and theatre discovery | ✅ Complete, **awaiting approval** |
-| 3. 2D seat selection                    | Pending                            |
+| 2. Authentication and theatre discovery | ✅ Complete, approved              |
+| 3. 2D seat selection                    | ✅ Complete, **awaiting approval** |
 | 4. Intelligent group seating            | Pending                            |
 | 5. 3D theatre experience                | Pending                            |
 | 6. Real-time reservation engine         | Pending                            |
@@ -63,15 +63,25 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Phase 2 completion report
 - Not built (by design): guest checkout (D3), password reset (needs email delivery), admin read endpoints and admin UI (Phase 8)
 
-## Phase 3: 2D seat selection (pending approval)
+## Phase 3: 2D seat selection
 
-- [ ] `packages/venue-geometry`: coordinates, row/seat generation, validation, view metrics
-- [ ] Layout tables and publish flow; `show_seats` per show; seeds with real layouts
-- [ ] `GET /layouts/{id}`, `GET /shows/{id}/seat-map`
-- [ ] Web seat map: SVG to scale, seat states, legend, zoom/pan, keyboard navigation, selection rules, responsive layout
-- [ ] Tests and completion report
+- [x] `packages/venue-geometry`: coordinate system, seat generation (straight and curved rows, aisles, stagger, rake, wheelchair spaces), validation (bounds, exact overlap, screen distance, ceiling, labels), view metrics and view score
+- [x] Layout tables, versioning, publish flow, immutability triggers; `show_seats` per show; `shows.layout_id`
+- [x] Admin APIs: create layout from a spec, publish, preview; open-sales now requires a layout and creates seat inventory
+- [x] Public APIs: `GET /layouts/{id}` (immutable caching), `GET /shows/{id}/seat-map`
+- [x] Seeds: realistic layouts for all 8 demo halls (IMAX curved, recliner hall, balcony theatre, pillar hall), house seats blocked
+- [x] Web seat map: to-scale SVG in metres, category colours, five seat states distinguished by shape, legend, zoom (buttons, ctrl+wheel, pinch), drag to pan, keyboard navigation, screen-reader labels, selection rules (limit 10, unavailable seats, "together" detection across aisles), price summary, seat details with view score, refresh every 15 s and on tab focus, notice when a selected seat is taken
+- [x] Tests: 23 geometry (including property tests and a 3,000-seat performance guard), 47 API unit, 75 API integration, 66 web; visual review on real data at desktop and mobile widths
+- [x] Phase 3 completion report
 
-## Phases 4–9
+## Phase 4: Intelligent group seating (pending approval)
+
+- [ ] `packages/group-seating`: contiguous windows, two-block splits, nearest-cluster fallback, scoring, diversity
+- [ ] `POST /shows/{id}/group-recommendations`
+- [ ] Web group finder: size stepper, preferences, ranked suggestions highlighted on the map
+- [ ] Tests (fixtures, property-based, benchmark) and completion report
+
+## Phases 5–9
 
 Tasks and test plans for each phase are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md). They are copied here as checklists when each phase starts.
 
@@ -215,3 +225,62 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - No admin UI until Phase 8.
    - Password reset and guest checkout are not built.
 10. **Next phase:** Phase 3, 2D seat selection, after approval.
+
+### Phase 3 report (2026-12-03)
+
+1. **What was implemented?** Customers can open any on-sale show and choose seats on a live map of the real hall:
+   - **Drawn to scale:** curved rows, aisles, pillars and balconies, from coordinates stored in PostgreSQL.
+   - **Seat states:** available, held by someone else, booked and not for sale, each distinguishable without colour.
+   - **Selection:** up to 10 seats, with a live total, whether the seats are together, and each seat's view score and distance to the screen.
+   - **Ways to use it:** mouse, touch (pinch and drag) and keyboard, with screen-reader labels.
+
+   Theatre managers create hall layouts from a compact description (sections, rows, seat blocks, pitch, rake, curve). The server validates the geometry, scores every seat's view, and freezes each published version.
+
+2. **Files created:**
+   - **Geometry package:** `packages/venue-geometry/*` (generator, validator, view metrics, tests).
+   - **Contracts:** `packages/contracts/src/layout.ts`.
+   - **API:** `apps/api/database/schema/layouts.ts`, migrations `0005`–`0006`, `database/seeds/demo-layouts.ts` and its spec, `src/modules/layouts/*` (store, reader, service, controller, module), `test/integration/layouts.int.test.ts`.
+   - **Web:** `src/api/seating.ts`, `src/features/seat-map/*` (model, selection, viewport, seat shape, map view, legend, selection panel, container, tests), `src/design-system/WheelchairIcon.tsx`, `src/test/layout-fixture.ts`.
+3. **Files modified:**
+   - **Contracts:** errors (`LAYOUT_*`), and `layoutId` on show details.
+   - **API:** schema (halls, shows), shows service (open sales), discovery (`layoutId`), the seed runner, test fixtures, the migration test, and the vitest config.
+   - **Web:** the show page, the fixtures, and the discovery test.
+   - **Docs:** `docs/03`, `04` and `05` implementation notes.
+4. **How does it work?**
+   - **Generation:** `generateLayout` turns a spec into seats in hall coordinates (metres). `validateLayout` rejects impossible halls. `computeViewMetrics` casts rays from each seat's eye to 45 points on the screen against the heads in front and pillars, then combines viewing angle, off-axis angle, neck angle and obstruction into a 0–100 score.
+   - **Storage:** layouts are stored with their seats and frozen by database triggers once published.
+   - **Opening sales:** this freezes the show's layout and creates one `show_seats` row per sellable seat.
+   - **Seat map:** combines the cached layout with live states polled every 15 seconds. The SVG is drawn in metres, and upper floors are drawn as separate bands.
+5. **Dependencies introduced:**
+   - **`fast-check`:** dev-only, for property-based tests.
+   - **Workspace links:** `@theatre-buddy/venue-geometry` is linked into the API and the web app.
+6. **Database changes:**
+   - 7 new tables: `hall_layouts`, `screens`, `layout_sections`, `layout_rows`, `seats`, `layout_elements`, `show_seats`.
+   - 5 new enums.
+   - `halls.active_layout_id` and `shows.layout_id`.
+   - Immutability triggers, plus `show_seats` CHECKs and partial indexes.
+   - The development database was backfilled: 8 layouts, 200 shows and 41,550 seat rows.
+7. **Tests performed:**
+   - **Automated, 236 in total:**
+     - Contracts (25).
+     - Geometry (23): golden numbers, every validation rule, physical sanity (a flat floor obstructs, a pillar obstructs), 1,000-run property tests, a performance guard.
+     - API unit (47), including validity of every demo layout.
+     - API integration (75): layout creation and errors, publish and archive, database-level immutability, seat inventory on open-sales, layout-based pricing, seat-map states including expired holds, CHECK constraints, seed backfill.
+     - Web (66): model, selection, grouping, keyboard, limit, zoom, taken-seat notice, multi-floor plan.
+   - **End-to-end:** the APIs against seeded data.
+   - **Visual review:** 4 halls at desktop width, and mobile.
+8. **Did all tests pass?** Yes. Verification found and fixed these real defects:
+   - **Overlap check too strict:** curved rows were falsely flagged as overlapping. The check now uses an exact rotated-rectangle test.
+   - **Curved-row clearance:** a property test exposed that curved rows can collide with the section in front. This is now documented, with a permanent regression test.
+   - **Two invalid demo layouts:** a missing row label, and rows wider than the hall.
+   - **Hooks misuse:** React-hooks errors from writing a ref during render and calling `setState` in an effect.
+   - **Five visual problems:** the pillar wasn't drawn; the balcony overlapped the stalls; the wheelchair emoji ignored the palette; the glow had hard edges; the mobile map was letterboxed.
+   - **Zoom controls covering seats:** they sat over the right-hand seats on narrow screens.
+9. **Known issues:**
+   - **One unexplained test run:** 3 integration tests stalled about 98 s, right after the dev servers were stopped. It did not reproduce in three later runs, each about 3.5 s; it's being watched.
+   - **Large layout response:** about 193 KB uncompressed for 336 seats. It's cached forever, but response compression (Phase 9) should shrink it a lot.
+   - **Polling, not live updates:** seat states refresh every 15 s until Phase 6 adds them.
+   - **No reserve button yet:** holds arrive in Phase 6.
+   - **No booked or held seats in real data:** they can't exist until Phases 6–7.
+   - **No admin layout editor yet:** that's Phase 8; layouts are created through the API and seeds.
+10. **Next phase:** Phase 4, intelligent group seating, after approval.

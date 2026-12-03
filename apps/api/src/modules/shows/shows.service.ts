@@ -23,6 +23,7 @@ import { isPgError, PG } from '../../platform/database/pg-errors.js';
 import { DomainError } from '../../platform/http/domain-error.js';
 import { type Actor, AuditService } from '../audit/audit.service.js';
 import { StaffAccessService } from '../identity/staff-access.service.js';
+import { layoutCategoryIds, materializeShowSeats } from '../layouts/layout-store.js';
 
 type Created = { id: string };
 type CategoryPrice = { categoryId: string; amountMinor: number };
@@ -144,6 +145,8 @@ export class ShowsService {
           startsAt,
           endsAt: addMinutes(startsAt, event.durationMinutes),
           format: input.format,
+          // Freeze the hall's current layout now; null until the hall has one (checked at open-sales).
+          layoutId: hall.activeLayoutId,
         })
         .returning();
       if (input.prices) await this.replacePrices(tx, row!.id, hall.venueId, input.prices);
@@ -239,26 +242,33 @@ export class ShowsService {
         detail: 'Publish the movie before opening sales.',
       });
     }
-    const categories = await this.db
-      .select({ id: seatCategories.id })
-      .from(seatCategories)
-      .where(eq(seatCategories.venueId, hall.venueId));
+    const layoutId = show.layoutId ?? hall.activeLayoutId;
+    if (!layoutId) {
+      throw new DomainError('LAYOUT_REQUIRED', {
+        detail: 'Publish a seat layout for this hall before opening sales.',
+      });
+    }
+    // Every category that has sellable seats in this layout needs a price.
+    const required = await layoutCategoryIds(this.db, layoutId);
     const priced = await this.db
       .select({ categoryId: showCategoryPrices.categoryId })
       .from(showCategoryPrices)
       .where(eq(showCategoryPrices.showId, showId));
     const pricedIds = new Set(priced.map((p) => p.categoryId));
-    const missing = categories.filter((c) => !pricedIds.has(c.id)).map((c) => c.id);
-    if (categories.length === 0 || missing.length > 0) {
+    const missing = required.filter((id) => !pricedIds.has(id));
+    if (missing.length > 0) {
       throw new DomainError('PRICES_INCOMPLETE', {
-        detail:
-          categories.length === 0
-            ? 'This theatre has no seat categories yet.'
-            : 'Set a price for every seat category before opening sales.',
+        detail: 'Set a price for every seat category used in this hall before opening sales.',
         meta: { missingCategoryIds: missing },
       });
     }
-    return this.transition(actor, show, 'ON_SALE', 'show.open_sales');
+    // Status change, layout freeze and seat inventory commit together or not at all.
+    return this.transition(actor, show, 'ON_SALE', 'show.open_sales', {
+      set: { layoutId },
+      then: async (tx) => {
+        await materializeShowSeats(tx, showId, layoutId);
+      },
+    });
   }
 
   async cancelShow(actor: Actor, showId: string): Promise<Created> {
@@ -284,17 +294,22 @@ export class ShowsService {
     show: typeof shows.$inferSelect,
     to: ShowStatus,
     action: string,
+    extra: {
+      set?: Partial<typeof shows.$inferInsert>;
+      then?: (tx: DbOrTx) => Promise<void>;
+    } = {},
   ): Promise<Created> {
     return this.write(async (tx) => {
       const [after] = await tx
         .update(shows)
-        .set({ status: to })
+        .set({ ...extra.set, status: to })
         .where(and(eq(shows.id, show.id), eq(shows.status, show.status)))
         .returning();
       if (!after)
         throw new DomainError('INVALID_STATE_TRANSITION', {
           detail: 'The show changed meanwhile. Reload and try again.',
         });
+      await extra.then?.(tx);
       await this.audit.record(tx, actor, {
         action,
         entityType: 'show',

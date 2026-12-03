@@ -338,3 +338,11 @@ sequenceDiagram
 - Stage mode for theatre: focal target is a volume; metrics measure distance to stage front and the visible portion of the stage.
 - WebXR "stand in the seat" on supported headsets (same camera rig).
 - Server-side headless rendering of seat-view thumbnails for SEO and link previews.
+
+## 12. Implementation notes (Phase 3)
+
+- `packages/venue-geometry` implements §2–§3 and §7: `generateLayout(spec)`, `validateLayout`, `computeViewMetrics`, `viewScore`, `seatEye`, `screenPoint`. Its seat positions are what both the API stores and the 2D map draws.
+- **Overlap check:** a sweep-and-prune broad phase plus an exact rotated-rectangle (separating axis) test, with 2 cm tolerance for curved-row approximation.
+- **Curved-section clearance:** property-based testing found that a tightly curved, wide row bends into the row in front by its sagitta R(1 − cos(s/R)). The validator rejects such layouts; designers must leave that clearance.
+- **Performance:** view metrics for a 3,000-seat hall take about 80 ms, because each seat only tests heads inside its own view frustum. A guard test keeps it under 1.5 s.
+- **2D plan:** the SVG `viewBox` is in metres, in hall coordinates. Upper floors (balconies) are drawn as their own labelled band below the floor beneath them (`planZ`), because a pure top-down view would stack them on top of the stalls. Seat coordinates themselves are unchanged, so the 3D view (Phase 5) uses the true positions.

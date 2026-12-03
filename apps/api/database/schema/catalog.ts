@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   char,
   check,
@@ -18,6 +19,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { timestamps, tsvector, uuidv7Pk } from './columns.js';
+import { hallLayouts } from './layouts.js';
 
 // Enumerations mirror packages/contracts/src/catalog.ts.
 export const venueType = pgEnum('venue_type', [
@@ -124,6 +126,8 @@ export const halls = pgTable(
       .notNull()
       .default(sql`'{2D}'`),
     status: hallStatus().notNull().default('ACTIVE'),
+    /** Layout used for newly scheduled shows (docs/03 §4). */
+    activeLayoutId: uuid().references((): AnyPgColumn => hallLayouts.id),
     ...timestamps,
   },
   (t) => [
@@ -188,7 +192,6 @@ export const events = pgTable(
 /**
  * An event in a hall at a time. The "no overlapping shows in one hall" rule is an
  * exclusion constraint added in a hand-written migration (Drizzle cannot express it).
- * `layout_id` is added in Phase 3 together with seat layouts.
  */
 export const shows = pgTable(
   'shows',
@@ -203,6 +206,8 @@ export const shows = pgTable(
     startsAt: timestamp({ withTimezone: true }).notNull(),
     endsAt: timestamp({ withTimezone: true }).notNull(),
     format: showFormat().notNull(),
+    /** Frozen seat layout the show sells; set at scheduling or, at the latest, when sales open. */
+    layoutId: uuid().references((): AnyPgColumn => hallLayouts.id),
     status: showStatus().notNull().default('SCHEDULED'),
     /** Bumped on every seat state change; drives realtime gap detection (docs/02 §5). */
     availabilityVersion: bigint({ mode: 'number' }).notNull().default(0),

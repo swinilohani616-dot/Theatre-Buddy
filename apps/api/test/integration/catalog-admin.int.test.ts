@@ -3,7 +3,13 @@ import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp } from '../helpers/app.js';
-import { adminApi, localDate, signIn, userWithRole } from '../helpers/catalog-fixtures.js';
+import {
+  adminApi,
+  localDate,
+  publishSimpleLayout,
+  signIn,
+  userWithRole,
+} from '../helpers/catalog-fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -62,6 +68,8 @@ beforeAll(async () => {
     name: 'Regular',
     colorHex: '#B9B0C4',
   });
+  await publishSimpleLayout(admin, ids.hallA, ['REGULAR', 'PREMIUM']);
+  await publishSimpleLayout(admin, ids.hallB, ['REGULAR']);
   ids.movie = await admin.create('/events', {
     title: 'The Midnight Projector',
     synopsis: 'A projectionist finds a reel that plays tomorrow.',

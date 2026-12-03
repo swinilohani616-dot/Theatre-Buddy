@@ -13,7 +13,13 @@ import {
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp } from '../helpers/app.js';
-import { adminApi, localDate, nextDay, userWithRole } from '../helpers/catalog-fixtures.js';
+import {
+  adminApi,
+  localDate,
+  nextDay,
+  publishSimpleLayout,
+  userWithRole,
+} from '../helpers/catalog-fixtures.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -96,6 +102,11 @@ beforeAll(async () => {
   ids.galaxyPremium = await category(ids.galaxy, 'PREMIUM', 'Premium', 2);
   ids.orbitRegular = await category(ids.orbit, 'REGULAR', 'Regular', 1);
   ids.thamesRegular = await category(ids.thames, 'REGULAR', 'Regular', 1);
+
+  await publishSimpleLayout(admin, ids.galaxyAudi1, ['REGULAR', 'PREMIUM']);
+  await publishSimpleLayout(admin, ids.galaxyAudi2, ['REGULAR', 'PREMIUM']);
+  await publishSimpleLayout(admin, ids.orbitAudi, ['REGULAR']);
+  await publishSimpleLayout(admin, ids.thamesAudi, ['REGULAR']);
 
   const movie = (title: string, language: string, genres: string[], status = 'PUBLISHED') =>
     admin.create('/events', {

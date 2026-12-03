@@ -18,7 +18,11 @@ export default defineConfig({
     projects: [
       // Since Vitest 5, inline projects inherit the plugins and resolve options above.
       {
-        test: { name: 'unit', include: ['src/**/*.spec.ts'], environment: 'node' },
+        test: {
+          name: 'unit',
+          include: ['src/**/*.spec.ts', 'database/**/*.spec.ts'],
+          environment: 'node',
+        },
       },
       {
         test: {

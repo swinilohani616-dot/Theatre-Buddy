@@ -366,6 +366,7 @@ export class DiscoveryRepository {
       starts_at: string;
       ends_at: string;
       sales_open: boolean;
+      layout_id: string | null;
       format: ShowFormat;
       event_id: string;
       hall_id: string;
@@ -379,7 +380,7 @@ export class DiscoveryRepository {
       city_name: string;
     }>(sql`
       SELECT s.id, s.status, ${iso(sql`s.starts_at`)} AS starts_at, ${iso(sql`s.ends_at`)} AS ends_at,
-             (s.status = 'ON_SALE' AND s.starts_at > now()) AS sales_open, s.format, s.event_id,
+             (s.status = 'ON_SALE' AND s.starts_at > now()) AS sales_open, s.layout_id, s.format, s.event_id,
              h.id AS hall_id, h.name AS hall_name,
              v.id AS venue_id, v.slug AS venue_slug, v.name AS venue_name, v.timezone, v.currency,
              c.id AS city_id, c.name AS city_name

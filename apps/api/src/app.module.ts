@@ -3,6 +3,7 @@ import { AuditModule } from './modules/audit/audit.service.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
+import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { ShowsModule } from './modules/shows/shows.module.js';
 import { AuthPlatformModule } from './platform/auth/auth-platform.module.js';
 import type { AppConfig } from './platform/config/config.schema.js';
@@ -30,6 +31,7 @@ export class AppModule {
         IdentityModule,
         CatalogModule,
         ShowsModule,
+        LayoutsModule,
         DiscoveryModule,
       ],
     };

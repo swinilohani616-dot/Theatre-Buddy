@@ -168,6 +168,7 @@ export class DiscoveryService {
         city: { id: row.city_id, name: row.city_name },
       },
       hall: { id: row.hall_id, name: row.hall_name },
+      layoutId: row.layout_id,
       prices: prices.map((p) => ({
         id: p.id,
         code: p.code,
