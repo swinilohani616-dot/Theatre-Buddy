@@ -12,6 +12,7 @@ import { PaymentPendingPage } from '../features/checkout/PaymentPendingPage';
 import { MovieDetailPage } from '../features/discovery/MovieDetailPage';
 import { MoviesPage } from '../features/discovery/MoviesPage';
 import { SearchPage } from '../features/discovery/SearchPage';
+import { ShowtimesPage } from '../features/discovery/ShowtimesPage';
 import { ShowPage } from '../features/discovery/ShowPage';
 import { TheatreDetailPage } from '../features/discovery/TheatreDetailPage';
 import { TheatresPage } from '../features/discovery/TheatresPage';
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
       { index: true, Component: HomePage },
       { path: 'movies', Component: MoviesPage },
       { path: 'movies/:slug', Component: MovieDetailPage },
+      { path: 'movies/:slug/shows', Component: ShowtimesPage },
       { path: 'theatres', Component: TheatresPage },
       { path: 'theatres/:slug', Component: TheatreDetailPage },
       { path: 'shows/:showId', Component: ShowPage },

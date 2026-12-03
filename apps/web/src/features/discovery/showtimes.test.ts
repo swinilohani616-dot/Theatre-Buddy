@@ -116,7 +116,8 @@ describe('filters', () => {
 
   it('builds show-times links', () => {
     expect(showtimesPath('ramayana-2026', { date: '2026-12-20', format: '4DX' })).toBe(
-      '/movies/ramayana-2026?view=shows&date=2026-12-20&format=4DX',
+      '/movies/ramayana-2026/shows?date=2026-12-20&format=4DX',
     );
+    expect(showtimesPath('ramayana-2026')).toBe('/movies/ramayana-2026/shows');
   });
 });

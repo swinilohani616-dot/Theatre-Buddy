@@ -27,7 +27,7 @@ import { useCity } from './useCity';
 import { useDateParam } from './useDateParam';
 
 /**
- * A film's show times (`/movies/:slug?view=shows&date=…&format=…`): title bar, date strip,
+ * A film's show times (`/movies/:slug/shows?date=…&format=…`): title bar, date strip,
  * filters (format, price, time of day), then one row per cinema with its time chips.
  */
 export function ShowtimesPage() {

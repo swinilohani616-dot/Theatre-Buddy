@@ -141,10 +141,11 @@ export function showtimesPath(
   slug: string,
   options: { date?: string | undefined; format?: ShowFormat | undefined } = {},
 ): string {
-  const params = new URLSearchParams({ view: 'shows' });
+  const params = new URLSearchParams();
   if (options.date) params.set('date', options.date);
   if (options.format) params.set('format', options.format);
-  return `/movies/${encodeURIComponent(slug)}?${params.toString()}`;
+  const query = params.toString();
+  return `/movies/${encodeURIComponent(slug)}/shows${query ? `?${query}` : ''}`;
 }
 
 /** "today", "tomorrow" or "on Sat 20 Dec", from `relativeDayLabel`. */

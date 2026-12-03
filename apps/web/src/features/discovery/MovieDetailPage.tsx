@@ -11,7 +11,6 @@ import { formatDuration } from '../../lib/format';
 import { Certificate, PAGE } from './components';
 import { FormatChooser } from './FormatChooser';
 import { showtimesPath } from './showtimes';
-import { ShowtimesPage } from './ShowtimesPage';
 
 /** Primary action: ink text on signal (never white on signal), 48px tall. */
 export const BOOK_BUTTON =
@@ -31,8 +30,8 @@ function releaseLabel(date: string | null): string | null {
 }
 
 /**
- * The film page (`/movies/:slug`). `?view=shows` shows the film's show-times page in its
- * place; old links that carried `?date=` (the old film page listed show times) go there too.
+ * The film page (`/movies/:slug`). The show times live at `/movies/:slug/shows`; older links
+ * (`?view=shows`, or `?date=` from when the film page listed show times) are sent there.
  */
 export function MovieDetailPage() {
   const { slug = '' } = useParams();
@@ -40,8 +39,18 @@ export function MovieDetailPage() {
   const view = params.get('view');
   const legacyDate = params.get('date');
 
-  if (view === 'shows') return <ShowtimesPage />;
-  if (legacyDate) return <Navigate replace to={showtimesPath(slug, { date: legacyDate })} />;
+  // Older links: `?view=shows…` and `?date=…` now live at /movies/:slug/shows.
+  if (view === 'shows' || legacyDate) {
+    const rest = new URLSearchParams(params);
+    rest.delete('view');
+    const query = rest.toString();
+    return (
+      <Navigate
+        replace
+        to={`/movies/${encodeURIComponent(slug)}/shows${query ? `?${query}` : ''}`}
+      />
+    );
+  }
   return <FilmPage slug={slug} />;
 }
 

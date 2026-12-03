@@ -81,9 +81,8 @@ function HeaderSearch({ open, inputId }: { open: boolean; inputId: string }) {
 
   return (
     <form role="search" onSubmit={onSubmit} className="focus-on-light relative w-full">
-      {/* The label keeps its earlier wording until the discovery tests move to the new one. */}
       <label htmlFor={inputId} className="sr-only">
-        Search movies and theatres
+        Search for movies and cinemas
       </label>
       <Icon
         name="search"

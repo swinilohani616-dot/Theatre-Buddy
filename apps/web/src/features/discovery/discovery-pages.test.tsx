@@ -133,9 +133,9 @@ describe('MovieDetailPage', () => {
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
     ).toEqual([
-      '/movies/the-midnight-projector?view=shows&format=2D',
-      '/movies/the-midnight-projector?view=shows&format=IMAX',
-      '/movies/the-midnight-projector?view=shows',
+      '/movies/the-midnight-projector/shows?format=2D',
+      '/movies/the-midnight-projector/shows?format=IMAX',
+      '/movies/the-midnight-projector/shows',
     ]);
     expect(dialog.contains(document.activeElement)).toBe(true);
 
@@ -146,10 +146,23 @@ describe('MovieDetailPage', () => {
 
     fireEvent.click(book);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /IMAX/ }));
-    await waitFor(() => expect(router.state.location.search).toBe('?view=shows&format=IMAX'));
+    await waitFor(() => expect(router.state.location.search).toBe('?format=IMAX'));
     expect(await screen.findByRole('link', { name: /9:00 am/ })).toBeTruthy();
     // The 2D show is filtered out by the chosen format.
     expect(screen.queryByRole('link', { name: /11:30 pm/ })).toBeNull();
+  });
+
+  it('sends old ?view=shows links to the show times address', async () => {
+    mockApi({
+      ...cities,
+      'GET /api/v1/events/the-midnight-projector': { body: MOVIE_DETAIL },
+      'GET /api/v1/events/the-midnight-projector/shows': { body: SHOWS_BODY },
+    });
+    const { router } = renderRoute('/movies/the-midnight-projector?view=shows&format=IMAX');
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/movies/the-midnight-projector/shows'),
+    );
+    expect(router.state.location.search).toBe('?format=IMAX');
   });
 
   it('goes straight to the show times when there is one format', async () => {
@@ -161,7 +174,7 @@ describe('MovieDetailPage', () => {
     });
     renderRoute('/movies/the-midnight-projector');
     const book = await screen.findByRole('link', { name: 'Book tickets' });
-    expect(book.getAttribute('href')).toBe('/movies/the-midnight-projector?view=shows');
+    expect(book.getAttribute('href')).toBe('/movies/the-midnight-projector/shows');
   });
 
   it('sends old film links with a date to the show times page', async () => {
@@ -171,7 +184,10 @@ describe('MovieDetailPage', () => {
       'GET /api/v1/events/the-midnight-projector/shows': { body: SHOWS_BODY },
     });
     const { router } = renderRoute('/movies/the-midnight-projector?date=2026-12-20');
-    await waitFor(() => expect(router.state.location.search).toBe('?view=shows&date=2026-12-20'));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/movies/the-midnight-projector/shows'),
+    );
+    expect(router.state.location.search).toBe('?date=2026-12-20');
   });
 
   it('shows the not-found page for unknown movies', async () => {
@@ -188,7 +204,7 @@ describe('ShowtimesPage', () => {
       'GET /api/v1/events/the-midnight-projector': { body: MOVIE_DETAIL },
       'GET /api/v1/events/the-midnight-projector/shows': { body: SHOWS_BODY },
     });
-    renderRoute('/movies/the-midnight-projector?view=shows');
+    renderRoute('/movies/the-midnight-projector/shows');
     expect(
       await screen.findByRole('heading', { level: 1, name: /The Midnight Projector/ }),
     ).toBeTruthy();
@@ -215,11 +231,11 @@ describe('ShowtimesPage', () => {
       'GET /api/v1/events/the-midnight-projector': { body: MOVIE_DETAIL },
       'GET /api/v1/events/the-midnight-projector/shows': { body: SHOWS_BODY },
     });
-    const { router } = renderRoute('/movies/the-midnight-projector?view=shows');
+    const { router } = renderRoute('/movies/the-midnight-projector/shows');
     await screen.findByRole('link', { name: /11:30 pm/ });
 
     fireEvent.click(screen.getByRole('button', { name: 'Morning, before 12 pm' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?view=shows&time=morning'));
+    await waitFor(() => expect(router.state.location.search).toBe('?time=morning'));
     expect(screen.queryByRole('link', { name: /11:30 pm/ })).toBeNull();
     expect(screen.getByRole('link', { name: /9:00 am/ })).toBeTruthy();
 
@@ -227,11 +243,11 @@ describe('ShowtimesPage', () => {
     expect(await screen.findByText('No shows match these filters')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?view=shows'));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(screen.getByRole('link', { name: /11:30 pm/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: '2D' }));
-    await waitFor(() => expect(router.state.location.search).toBe('?view=shows&format=2D'));
+    await waitFor(() => expect(router.state.location.search).toBe('?format=2D'));
     expect(screen.getByRole('button', { name: '2D' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByRole('link', { name: /9:00 am/ })).toBeNull();
   });
@@ -339,7 +355,7 @@ describe('header search', () => {
       'GET /api/v1/search': { body: { events: [MOVIE], venues: [VENUE] } },
     });
     const { router } = renderRoute('/');
-    fireEvent.change(screen.getByLabelText('Search movies and theatres'), {
+    fireEvent.change(screen.getByLabelText('Search for movies and cinemas'), {
       target: { value: 'midnight' },
     });
     fireEvent.submit(screen.getByRole('search'));
