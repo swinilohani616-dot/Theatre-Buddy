@@ -4,6 +4,20 @@ import { Link } from 'react-router';
 import { catalogKeys, fetchVenueShows } from '../../api/catalog';
 import { formatDateTime, formatDuration, formatTime, todayIn } from '../../lib/format';
 import { useNow } from '../../lib/useNow';
+import {
+  AVAILABILITY_LABELS,
+  availabilityOf,
+  showtimesPath,
+  type Availability,
+} from '../discovery/showtimes';
+
+/** Outline per availability (as on the show-times page); the state is also given in words. */
+const OUTLINE: Record<Availability, string> = {
+  available: 'border-success',
+  filling: 'border-marquee',
+  'nearly-full': 'border-signal',
+  unavailable: 'border-dashed border-line',
+};
 
 /**
  * The seat page's title bar (light, above the stage): film, certificate, format, cinema and
@@ -45,6 +59,14 @@ export function ShowTitleBar({ show }: { show: ShowDetail }) {
           <span>
             {show.event.language} · {formatDuration(show.event.durationMinutes)}
           </span>
+          <Link
+            to={showtimesPath(show.event.slug, {
+              date: todayIn(show.venue.timezone, new Date(show.startsAt)),
+            })}
+            className="text-ink underline underline-offset-2"
+          >
+            Other cinemas and times
+          </Link>
         </div>
         <TimeChipStrip show={show} />
       </div>
@@ -75,7 +97,9 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
           .map((slot) => {
             const time = formatTime(slot.startsAt, show.venue.timezone);
             const current = slot.id === show.id;
-            const open = slot.status === 'ON_SALE' && Date.parse(slot.startsAt) > now;
+            const state = availabilityOf(slot, new Date(now));
+            const open = state !== 'unavailable';
+            const stateWord = state === 'available' ? '' : AVAILABILITY_LABELS[state];
             const base =
               'flex min-h-11 min-w-24 flex-col items-center justify-center rounded-md border px-3 py-1 text-center';
             const body = (
@@ -84,6 +108,7 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
                 <span className="text-[0.6875rem] leading-tight">
                   {slot.format}
                   {show.hall.id !== slot.hall.id ? ` · ${slot.hall.name}` : ''}
+                  {!current && stateWord ? ` · ${stateWord}` : ''}
                 </span>
               </>
             );
@@ -100,8 +125,8 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
                 ) : open ? (
                   <Link
                     to={`/shows/${slot.id}`}
-                    aria-label={`${time}, ${slot.format}`}
-                    className={`${base} border-success text-success hover:bg-sunk`}
+                    aria-label={[time, slot.format, stateWord].filter(Boolean).join(', ')}
+                    className={`${base} ${OUTLINE[state]} text-ink hover:bg-sunk`}
                   >
                     {body}
                   </Link>
@@ -109,7 +134,7 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
                   <span
                     aria-disabled="true"
                     aria-label={`${time}, ${slot.format}, not available`}
-                    className={`${base} border-dashed border-line text-ink-muted`}
+                    className={`${base} ${OUTLINE.unavailable} text-ink-muted`}
                   >
                     {body}
                   </span>

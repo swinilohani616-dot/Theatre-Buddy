@@ -143,6 +143,8 @@ describe('the stage', () => {
       status: 'ON_SALE',
       hall: { id: 'h1', name: 'Audi 1' },
       priceFrom: null,
+      seatsAvailable: 30,
+      seatsTotal: 32,
     });
     setup({
       [`GET /api/v1/venues/${VENUE.slug}/shows`]: {

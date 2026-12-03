@@ -350,7 +350,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
           wide screens) and the selection panels move below it. */}
       <div className={`grid gap-6 ${viewerOpen ? '' : 'lg:grid-cols-[minmax(0,1fr)_21rem]'}`}>
         {/* The stage: the black auditorium box with the seat map and the 3D view. */}
-        <div className="flex min-w-0 flex-col gap-4 rounded-lg bg-stage p-3 text-bone sm:p-5">
+        <div className="focus-on-dark flex min-w-0 flex-col gap-4 rounded-lg bg-stage p-3 text-bone sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl text-bone">Choose your seats</h2>
             <button

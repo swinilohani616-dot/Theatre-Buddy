@@ -238,7 +238,7 @@ export function SeatMapView({
   ];
 
   return (
-    <div className="relative overflow-hidden rounded-lg bg-stage">
+    <div className="focus-on-dark relative overflow-hidden rounded-lg bg-stage">
       <div
         role="toolbar"
         aria-label="Map zoom"
@@ -251,7 +251,7 @@ export function SeatMapView({
             aria-label={control.label}
             title={control.label}
             onClick={control.action}
-            className="flex size-11 items-center justify-center rounded-sm border border-stage-line bg-stage-raised text-lg text-bone hover:border-bone-muted focus-visible:outline-bone sm:size-9"
+            className="flex size-11 items-center justify-center rounded-sm border border-stage-line bg-stage-raised text-lg text-bone hover:border-bone-muted sm:size-9"
           >
             {control.text}
           </button>
