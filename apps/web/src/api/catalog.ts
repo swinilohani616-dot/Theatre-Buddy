@@ -10,6 +10,7 @@ import {
   venueShowsResponseSchema,
   venueSummarySchema,
   type Amenity,
+  type ShowFormat,
 } from '@theatre-buddy/contracts';
 import { z } from 'zod';
 import { apiRequest } from './client';
@@ -40,6 +41,7 @@ export interface EventFilters {
   cityId?: string | undefined;
   date?: string | undefined;
   language?: string | undefined;
+  format?: ShowFormat | undefined;
 }
 
 /** TanStack Query keys: one place, so invalidation stays consistent. */
