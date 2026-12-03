@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" role="img">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E1A24"/><stop offset="1" stop-color="#1F3A44"/></linearGradient></defs>
+<rect width="400" height="600" fill="url(#bg)"/>
+<g stroke="#B9B0C4" stroke-width="3" opacity="0.35"><line x1="30" y1="210" x2="0" y2="330"/><line x1="58" y1="46" x2="28" y2="166"/><line x1="86" y1="182" x2="56" y2="302"/><line x1="114" y1="18" x2="84" y2="138"/><line x1="142" y1="154" x2="112" y2="274"/><line x1="170" y1="290" x2="140" y2="410"/><line x1="198" y1="126" x2="168" y2="246"/><line x1="226" y1="262" x2="196" y2="382"/><line x1="254" y1="98" x2="224" y2="218"/><line x1="282" y1="234" x2="252" y2="354"/><line x1="310" y1="70" x2="280" y2="190"/><line x1="338" y1="206" x2="308" y2="326"/><line x1="366" y1="42" x2="336" y2="162"/><line x1="394" y1="178" x2="364" y2="298"/></g>
+<path d="M200 560 L170 330 L230 330 Z" fill="none" stroke="#F3ECDF" stroke-width="6"/>
+<line x1="200" y1="330" x2="200" y2="260" stroke="#F3ECDF" stroke-width="6"/>
+<g fill="none" stroke="#4FA8A0" stroke-width="6"><path d="M165 240 A50 50 0 0 1 235 240"/><path d="M140 215 A85 85 0 0 1 260 215"/><path d="M115 190 A120 120 0 0 1 285 190"/></g>
+<circle cx="200" cy="255" r="9" fill="#4FA8A0"/>
+</svg>

@@ -16,6 +16,24 @@ export const ERROR_CATALOG = {
   PAYLOAD_TOO_LARGE: { status: 413, title: 'The request body is too large' },
   UNSUPPORTED_MEDIA_TYPE: { status: 415, title: 'The request content type is not supported' },
   RATE_LIMITED: { status: 429, title: 'Too many requests' },
+
+  // Identity (docs/04 §3)
+  EMAIL_TAKEN: { status: 409, title: 'An account with this email already exists' },
+  INVALID_CREDENTIALS: { status: 401, title: 'The email or password is incorrect' },
+  ACCOUNT_LOCKED: { status: 423, title: 'This account is temporarily locked' },
+  ACCOUNT_SUSPENDED: { status: 403, title: 'This account has been suspended' },
+  REFRESH_INVALID: { status: 401, title: 'Your session is no longer valid' },
+  SESSION_REVOKED: { status: 401, title: 'Your session was ended for your security' },
+
+  // Catalog (docs/04 §4, §11)
+  SLUG_TAKEN: { status: 409, title: 'This URL name is already in use' },
+  NAME_TAKEN: { status: 409, title: 'This name is already in use' },
+  HALL_OVERLAP: { status: 409, title: 'The hall already has a show at that time' },
+  INVALID_STATE_TRANSITION: {
+    status: 409,
+    title: 'This action is not allowed in the current state',
+  },
+  PRICES_INCOMPLETE: { status: 422, title: 'Every seat category needs a price' },
   INTERNAL: { status: 500, title: 'An unexpected error occurred' },
   SERVICE_UNAVAILABLE: { status: 503, title: 'The service is temporarily unavailable' },
 } as const satisfies Record<string, { status: number; title: string }>;

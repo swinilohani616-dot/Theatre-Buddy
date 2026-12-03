@@ -12,6 +12,13 @@ export const API_PREFIX = 'api/v1';
  */
 export function configureHttpApp(app: INestApplication, config: AppConfig): void {
   app.useLogger(app.get(Logger));
+  if (config.trustProxyHops > 0) {
+    // Behind a load balancer: read the client IP from X-Forwarded-For (rate limits, audit logs).
+    (app.getHttpAdapter().getInstance() as { set(k: string, v: number): void }).set(
+      'trust proxy',
+      config.trustProxyHops,
+    );
+  }
   app.setGlobalPrefix(API_PREFIX, { exclude: ['health/live', 'health/ready'] });
   app.use(helmet());
   if (config.http.corsOrigins.length > 0) {

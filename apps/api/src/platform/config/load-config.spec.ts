@@ -12,13 +12,36 @@ describe('loadConfig', () => {
       http: { port: 3000, corsOrigins: [] },
       log: { level: 'info', pretty: true },
       database: { url: VALID.DATABASE_URL, poolMax: 10 },
+      auth: {
+        jwtPrivateKeyPem: undefined,
+        accessTokenTtlSeconds: 900,
+        refreshTokenTtlDays: 30,
+        cookieSecure: false,
+      },
+      rateLimit: { enabled: true },
+      trustProxyHops: 0,
     });
+  });
+
+  it('requires a signing key in production and accepts one-line PEMs', () => {
+    expect(() => loadConfig({ ...VALID, NODE_ENV: 'production' })).toThrow(/AUTH_JWT_PRIVATE_KEY/);
+    const config = loadConfig({
+      ...VALID,
+      NODE_ENV: 'production',
+      AUTH_JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----',
+    });
+    expect(config.auth.jwtPrivateKeyPem).toBe(
+      '-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----',
+    );
+    expect(config.auth.cookieSecure).toBe(true);
+    expect(() => loadConfig({ ...VALID, AUTH_JWT_PRIVATE_KEY: 'not a pem' })).toThrow(/PKCS#8/);
   });
 
   it('coerces numbers and splits CORS origins', () => {
     const config = loadConfig({
       ...VALID,
       NODE_ENV: 'production',
+      AUTH_JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----',
       API_PORT: '8080',
       DATABASE_POOL_MAX: '25',
       CORS_ORIGINS: 'https://a.example, https://b.example',

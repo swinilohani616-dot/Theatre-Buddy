@@ -28,15 +28,24 @@ async function pgErrorCode(promise: Promise<unknown>): Promise<string | undefine
 }
 
 describe('migrations', () => {
-  it('creates the Phase 1 tables and extensions', async () => {
+  it('creates every table and extension', async () => {
     const tables = await client.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1`,
     );
     expect(tables.rows.map((r) => r.table_name)).toEqual([
       'audit_logs',
+      'cities',
+      'events',
+      'halls',
       'idempotency_keys',
       'outbox_events',
+      'refresh_sessions',
+      'seat_categories',
+      'show_category_prices',
+      'shows',
       'users',
+      'venue_staff_roles',
+      'venues',
     ]);
     const extensions = await client.query<{ extname: string }>(`SELECT extname FROM pg_extension`);
     expect(extensions.rows.map((r) => r.extname)).toEqual(
@@ -54,7 +63,7 @@ describe('migrations', () => {
     const before = await count();
     await runMigrations(db.url);
     expect(await count()).toBe(before);
-    expect(before).toBe(3);
+    expect(before).toBe(5);
   });
 });
 

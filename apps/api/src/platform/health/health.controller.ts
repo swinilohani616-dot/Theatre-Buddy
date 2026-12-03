@@ -1,6 +1,7 @@
 import { Controller, Get, Res } from '@nestjs/common';
 import type { Liveness, Readiness } from '@theatre-buddy/contracts';
 import type { Response } from 'express';
+import { Public } from '../auth/decorators.js';
 import { HealthService } from './health.service.js';
 
 /**
@@ -8,6 +9,7 @@ import { HealthService } from './health.service.js';
  * /api/v1 prefix: /health/live and /health/ready.
  */
 @Controller('health')
+@Public()
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 

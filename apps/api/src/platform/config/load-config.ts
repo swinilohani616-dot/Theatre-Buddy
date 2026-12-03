@@ -25,5 +25,13 @@ export function loadConfig(rawEnv: Record<string, string | undefined>): AppConfi
     http: { port: env.API_PORT, corsOrigins: env.CORS_ORIGINS },
     log: { level: env.LOG_LEVEL, pretty: env.NODE_ENV === 'development' },
     database: { url: env.DATABASE_URL, poolMax: env.DATABASE_POOL_MAX },
+    auth: {
+      jwtPrivateKeyPem: env.AUTH_JWT_PRIVATE_KEY,
+      accessTokenTtlSeconds: env.AUTH_ACCESS_TOKEN_TTL_SECONDS,
+      refreshTokenTtlDays: env.AUTH_REFRESH_TOKEN_TTL_DAYS,
+      cookieSecure: env.NODE_ENV === 'production',
+    },
+    rateLimit: { enabled: env.RATE_LIMIT_ENABLED },
+    trustProxyHops: env.TRUST_PROXY_HOPS,
   };
 }

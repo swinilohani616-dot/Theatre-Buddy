@@ -53,6 +53,13 @@ export async function createTestDatabase(
   };
 }
 
-export function testConfig(databaseUrl: string): AppConfig {
-  return loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', DATABASE_URL: databaseUrl });
+export function testConfig(databaseUrl: string, overrides: Record<string, string> = {}): AppConfig {
+  return loadConfig({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    DATABASE_URL: databaseUrl,
+    // Most tests make many auth requests from one IP; rate limiting has its own test.
+    RATE_LIMIT_ENABLED: 'false',
+    ...overrides,
+  });
 }

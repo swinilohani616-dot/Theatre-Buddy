@@ -25,3 +25,7 @@ export function createPool(options: PoolOptions): pg.Pool {
 export function createDatabase(pool: pg.Pool): Database {
   return drizzle({ client: pool, schema, casing: 'snake_case' });
 }
+
+/** A Drizzle transaction handle. Repositories accept `DbOrTx` so callers control atomicity. */
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type DbOrTx = Database | Transaction;
