@@ -143,7 +143,7 @@ export function TheatreListPage() {
                   <td className="px-4 py-3">
                     <Link
                       to={`/admin/theatres/${venue.id}`}
-                      className="font-semibold hover:text-aisle"
+                      className="font-semibold hover:text-signal-text"
                     >
                       {venue.name}
                     </Link>

@@ -1,78 +1,370 @@
 import { useQuery } from '@tanstack/react-query';
+import {
+  AMENITY_LABELS,
+  formatMoney,
+  type Amenity,
+  type EventSummary,
+  type VenueSummary,
+} from '@theatre-buddy/contracts';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { catalogKeys, fetchEvents } from '../../api/catalog';
+import { catalogKeys, fetchEvents, fetchVenues } from '../../api/catalog';
+import { ButtonLink } from '../../design-system/Button';
+import { Chip, ChipLink, Tag } from '../../design-system/Chip';
+import { Icon } from '../../design-system/Icon';
+import { Rail } from '../../design-system/Rail';
 import { Skeleton } from '../../design-system/Skeleton';
 import { EmptyState, QueryError } from '../../design-system/States';
-import { PosterCard } from '../discovery/components';
 import { useCity } from '../discovery/useCity';
 import { AuditoriumIllustration } from './AuditoriumIllustration';
+import { BannerCarousel } from './BannerCarousel';
 
-function NowShowing() {
-  const { city, isLoading: cityLoading } = useCity();
-  const filters = { cityId: city?.id };
-  const query = useQuery({
-    queryKey: catalogKeys.events(filters),
-    queryFn: ({ signal }) => fetchEvents(filters, { signal }),
-    enabled: !cityLoading,
-  });
+/** How many films the banner rotates through. */
+const BANNER_SIZE = 5;
+/** Amenities worth browsing by, in the order they appear as chips. */
+const EXPERIENCES: Amenity[] = ['IMAX', 'DOLBY_ATMOS', 'RECLINERS', 'WHEELCHAIR_ACCESS'];
 
+function SectionHeading({
+  id,
+  title,
+  link,
+}: {
+  id: string;
+  title: string;
+  link?: { to: string; label: string };
+}) {
   return (
-    <section aria-labelledby="now-showing" className="mx-auto w-full max-w-7xl px-6 pb-16">
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h2 id="now-showing" className="font-display text-3xl font-bold">
-          Now showing{city ? ` in ${city.name}` : ''}
-        </h2>
-        <Link to="/movies" className="text-sm text-aisle underline">
-          All movies and dates
-        </Link>
-      </div>
-      {query.isPending ? (
-        <div
-          aria-label="Loading movies"
-          className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6"
+    <div className="mb-4 flex items-end justify-between gap-4">
+      <h2 id={id} className="font-display text-3xl sm:text-4xl">
+        {title}
+      </h2>
+      {link && (
+        <Link
+          to={link.to}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-ink underline-offset-4 hover:underline"
         >
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[2/3] w-full" />
-          ))}
-        </div>
-      ) : query.isError ? (
-        <QueryError error={query.error} onRetry={() => void query.refetch()} />
-      ) : query.data.items.length === 0 ? (
-        <EmptyState title="No movies are on sale here yet">
-          Pick another city from the header.
-        </EmptyState>
-      ) : (
-        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
-          {query.data.items.slice(0, 6).map((event) => (
-            <li key={event.id}>
-              <PosterCard event={event} />
-            </li>
-          ))}
-        </ul>
+          {link.label}
+          <Icon name="chevron-right" size={16} />
+        </Link>
       )}
+    </div>
+  );
+}
+
+function Section({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      {children}
     </section>
   );
 }
 
-export function HomePage() {
+/** The banner shows the newest films that have poster art. */
+function bannerFilms(events: EventSummary[]): EventSummary[] {
+  return events
+    .filter((e) => e.posterUrl)
+    .toSorted((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''))
+    .slice(0, BANNER_SIZE);
+}
+
+function PosterTile({ event }: { event: EventSummary }) {
   return (
-    <>
-      <section className="mx-auto flex w-full max-w-5xl flex-col items-center px-6 pt-10 pb-16 text-center">
-        <title>Theatre Buddy – Find your seat. Feel your view. Enjoy the show.</title>
-        <AuditoriumIllustration className="w-full max-w-3xl" />
-        <h1 className="mt-6 max-w-3xl font-display text-4xl font-extrabold tracking-[0.01em] text-balance sm:text-5xl">
-          See the screen from your seat before you book.
-        </h1>
-        <p className="mt-5 max-w-xl text-lg text-pretty text-projector-muted">
-          Theatre Buddy shows you the view from any seat in 3D, finds seats together for your whole
-          group, and holds them while you pay.
+    <Link to={`/movies/${event.slug}`} className="group flex flex-col gap-2.5 rounded-md">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-md border border-line bg-sunk">
+        {event.posterUrl ? (
+          <img
+            src={event.posterUrl}
+            alt=""
+            width={400}
+            height={600}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-[220ms] ease-out group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="flex h-full items-end p-3">
+            <span className="font-display text-2xl leading-none text-ink-muted">{event.title}</span>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-1">
+        <p className="leading-snug font-semibold text-ink group-hover:underline">{event.title}</p>
+        <p className="text-sm text-ink-muted">
+          {[event.certification, event.language].filter(Boolean).join(' · ')}
         </p>
-        <p className="mt-6 max-w-md text-sm text-projector-muted">
-          Browse movies, theatres and show times now. Seat selection and booking arrive in the next
-          releases.
+      </div>
+    </Link>
+  );
+}
+
+function PosterRowSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex gap-4 overflow-hidden">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="w-36 shrink-0 sm:w-44">
+          <Skeleton className="aspect-[2/3] w-full" />
+          <Skeleton className="mt-3 h-4 w-3/4" />
+          <Skeleton className="mt-2 h-3 w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function NowShowing({
+  cityName,
+  query,
+}: {
+  cityName: string | null;
+  query: ReturnType<typeof useEventsQuery>;
+}) {
+  const [language, setLanguage] = useState<string | null>(null);
+  const events = useMemo(() => query.data?.items ?? [], [query.data]);
+  const languages = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of events) counts.set(e.language, (counts.get(e.language) ?? 0) + 1);
+    return [...counts.entries()].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [events]);
+  const shown = language ? events.filter((e) => e.language === language) : events;
+
+  return (
+    <Section id="now-showing">
+      <SectionHeading
+        id="now-showing"
+        title={cityName ? `Now showing in ${cityName}` : 'Now showing'}
+        link={{ to: '/movies', label: 'All movies' }}
+      />
+      {query.isPending ? (
+        <PosterRowSkeleton label="Loading movies" />
+      ) : query.isError ? (
+        <QueryError error={query.error} onRetry={() => void query.refetch()} />
+      ) : events.length === 0 ? (
+        <EmptyState title="No movies are on sale here yet">
+          Pick another city from the top bar.
+        </EmptyState>
+      ) : (
+        <>
+          {languages.length > 1 && (
+            <div
+              role="group"
+              aria-label="Filter by language"
+              className="scrollbar-none -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+            >
+              <Chip selected={language === null} onClick={() => setLanguage(null)}>
+                All languages
+              </Chip>
+              {languages.map(([name]) => (
+                <Chip
+                  key={name}
+                  selected={language === name}
+                  onClick={() => setLanguage(language === name ? null : name)}
+                >
+                  {name}
+                </Chip>
+              ))}
+            </div>
+          )}
+          <Rail
+            key={language ?? 'all'}
+            label={language ? `${language} movies now showing` : 'Movies now showing'}
+            arrowTop="38%"
+          >
+            {shown.map((event) => (
+              <li key={event.id} className="w-36 shrink-0 snap-start sm:w-44 lg:w-48">
+                <PosterTile event={event} />
+              </li>
+            ))}
+          </Rail>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function venueArea(venue: VenueSummary): string {
+  // Names read "Chain Site, Area"; the part after the last comma is the neighbourhood.
+  const comma = venue.name.lastIndexOf(',');
+  return comma > 0 ? venue.name.slice(comma + 1).trim() : venue.address.line1;
+}
+
+function venueTitle(venue: VenueSummary): string {
+  const comma = venue.name.lastIndexOf(',');
+  return comma > 0 ? venue.name.slice(0, comma).trim() : venue.name;
+}
+
+function CinemaTile({ venue }: { venue: VenueSummary }) {
+  const formats = [...new Set(venue.halls.flatMap((h) => h.formats))];
+  const screens = venue.halls.length;
+  return (
+    <Link
+      to={`/theatres/${venue.slug}`}
+      className="group flex h-full flex-col gap-3 rounded-lg border border-line bg-paper p-4 transition-colors duration-[120ms] hover:border-ink"
+    >
+      <div>
+        <p className="leading-snug font-semibold text-ink group-hover:underline">
+          {venueTitle(venue)}
         </p>
-      </section>
-      <NowShowing />
-    </>
+        <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
+          <Icon name="pin" size={14} />
+          {venueArea(venue)}
+        </p>
+      </div>
+      {formats.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Formats">
+          {formats.map((f) => (
+            <li key={f}>
+              <Tag>{f}</Tag>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-3 text-sm text-ink-muted">
+        <span>
+          {screens} {screens === 1 ? 'screen' : 'screens'}
+        </span>
+        {venue.priceFrom && (
+          <span className="tabular text-ink">From {formatMoney(venue.priceFrom)}</span>
+        )}
+      </p>
+    </Link>
+  );
+}
+
+function Cinemas({
+  cityId,
+  cityLoading,
+  cityName,
+}: {
+  cityId: string | undefined;
+  cityLoading: boolean;
+  cityName: string | null;
+}) {
+  const filters = { cityId };
+  const query = useQuery({
+    queryKey: catalogKeys.venues(filters),
+    queryFn: ({ signal }) => fetchVenues(filters, { signal }),
+    enabled: !cityLoading,
+  });
+  const venues = query.data?.items ?? [];
+  const experiences = EXPERIENCES.filter((a) => venues.some((v) => v.amenities.includes(a)));
+
+  return (
+    <Section id="cinemas">
+      <SectionHeading
+        id="cinemas"
+        title={cityName ? `Cinemas in ${cityName}` : 'Cinemas'}
+        link={{ to: '/theatres', label: 'All cinemas' }}
+      />
+      {query.isPending ? (
+        <div role="status" aria-label="Loading cinemas" className="flex gap-4 overflow-hidden">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-40 w-72 shrink-0" />
+          ))}
+        </div>
+      ) : query.isError ? (
+        <QueryError error={query.error} onRetry={() => void query.refetch()} />
+      ) : venues.length === 0 ? (
+        <EmptyState title="No cinemas here yet">Pick another city from the top bar.</EmptyState>
+      ) : (
+        <>
+          {experiences.length > 0 && (
+            <nav
+              aria-label="Find cinemas by experience"
+              className="scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+            >
+              <ul className="flex gap-2 sm:flex-wrap">
+                {experiences.map((a) => (
+                  <li key={a}>
+                    <ChipLink to={`/theatres?amenities=${a}`}>{AMENITY_LABELS[a]}</ChipLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          <Rail label={`Cinemas${cityName ? ` in ${cityName}` : ''}`}>
+            {venues.map((venue) => (
+              <li key={venue.id} className="w-72 shrink-0 snap-start sm:w-80">
+                <CinemaTile venue={venue} />
+              </li>
+            ))}
+          </Rail>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** The product's promise, told on a piece of the black stage. */
+function StageTeaser() {
+  return (
+    <Section id="how-it-works">
+      <div className="focus-on-dark grid overflow-hidden rounded-lg bg-stage text-bone lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="flex flex-col justify-center gap-5 p-6 sm:p-10">
+          <h2 id="how-it-works" className="font-display text-4xl text-balance sm:text-5xl">
+            See the screen from your seat before you book.
+          </h2>
+          <ol className="flex flex-col gap-3 text-bone-muted">
+            {[
+              ['Pick a show', 'by film, cinema, date and time.'],
+              ['Find seats together', 'for your whole group, side by side where the room allows.'],
+              ['Look from any seat in 3D', 'and hold the seats while you pay.'],
+            ].map(([lead, rest], i) => (
+              <li key={lead} className="flex gap-3">
+                <span className="tabular mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-stage-line text-xs font-semibold text-bone">
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="font-semibold text-bone">{lead}</span> {rest}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div>
+            <ButtonLink to="/movies">Browse movies</ButtonLink>
+          </div>
+        </div>
+        <div className="flex items-center justify-center border-t border-stage-line bg-stage-raised px-4 py-8 lg:border-t-0 lg:border-l">
+          <AuditoriumIllustration className="w-full max-w-xl" />
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function useEventsQuery(cityId: string | undefined, cityLoading: boolean) {
+  const filters = { cityId };
+  return useQuery({
+    queryKey: catalogKeys.events(filters),
+    queryFn: ({ signal }) => fetchEvents(filters, { signal }),
+    enabled: !cityLoading,
+  });
+}
+
+/**
+ * Home: a banner of films now showing, the poster row with language filters, the cinemas in
+ * the visitor's city, and how seat preview works. Each section loads and fails on its own.
+ */
+export function HomePage() {
+  const { city, isLoading: cityLoading } = useCity();
+  const cityName = city?.name ?? null;
+  const events = useEventsQuery(city?.id, cityLoading);
+  const banner = useMemo(() => bannerFilms(events.data?.items ?? []), [events.data]);
+
+  return (
+    <div className="flex flex-col gap-14 pt-4 pb-4 sm:pt-6 sm:gap-16">
+      <title>Theatre Buddy – Find your seat. Feel your view. Enjoy the show.</title>
+      <h1 className="sr-only">
+        {cityName ? `Movies and cinemas in ${cityName}` : 'Movies and cinemas'}
+      </h1>
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        {events.isPending ? (
+          <Skeleton className="h-[26rem] w-full rounded-lg sm:h-[24rem]" />
+        ) : banner.length > 0 ? (
+          <BannerCarousel events={banner} />
+        ) : null}
+      </div>
+      <NowShowing cityName={cityName} query={events} />
+      <Cinemas cityId={city?.id} cityLoading={cityLoading} cityName={cityName} />
+      <StageTeaser />
+    </div>
   );
 }

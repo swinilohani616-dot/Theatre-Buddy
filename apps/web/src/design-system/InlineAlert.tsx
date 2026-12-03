@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 type Tone = 'success' | 'danger' | 'neutral';
 
 const tones: Record<Tone, string> = {
-  success: 'border-success/60',
-  danger: 'border-danger/70',
-  neutral: 'border-house-600',
+  success: 'border-l-success',
+  danger: 'border-l-danger',
+  neutral: 'border-l-ink',
 };
 
 interface InlineAlertProps {
@@ -24,10 +24,10 @@ export function InlineAlert({ tone = 'neutral', title, children, action }: Inlin
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={`rounded-lg border-l-4 bg-house-900 p-4 ${tones[tone]}`}
+      className={`rounded-md border border-l-4 border-line bg-paper p-4 ${tones[tone]}`}
     >
-      <p className="font-semibold text-projector">{title}</p>
-      {children && <div className="mt-1 text-sm text-projector-muted">{children}</div>}
+      <p className="font-semibold text-ink">{title}</p>
+      {children && <div className="mt-1 text-sm text-ink-muted">{children}</div>}
       {action && <div className="mt-3">{action}</div>}
     </div>
   );

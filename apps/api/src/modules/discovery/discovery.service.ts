@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  Amenity,
   City,
   EventDetail,
   EventListQuery,
@@ -17,7 +18,7 @@ import type {
   VenueSummary,
 } from '@theatre-buddy/contracts';
 import { DomainError } from '../../platform/http/domain-error.js';
-import { DiscoveryRepository, type ShowRow } from './discovery.repository.js';
+import { DiscoveryRepository, parsePgArray, type ShowRow } from './discovery.repository.js';
 import { decodeCursor, encodeCursor, isUuid } from './search-query.js';
 
 /** Today's calendar date (YYYY-MM-DD) in an IANA time zone. */
@@ -42,6 +43,8 @@ function toShowtime(row: ShowRow): Showtime {
       row.price_from === null
         ? null
         : { amountMinor: Number(row.price_from), currency: row.currency },
+    seatsAvailable: Number(row.seats_available),
+    seatsTotal: Number(row.seats_total),
   };
 }
 
@@ -135,6 +138,12 @@ export class DiscoveryService {
             slug: row.venue_slug,
             name: row.venue_name,
             timezone: row.venue_timezone,
+            address: {
+              line1: row.venue_address_line1,
+              line2: row.venue_address_line2,
+              postalCode: row.venue_postal_code,
+            },
+            amenities: parsePgArray(row.venue_amenities) as Amenity[],
             city: { id: row.city_id, name: row.city_name },
           },
           shows: [],

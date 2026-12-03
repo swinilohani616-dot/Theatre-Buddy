@@ -10,6 +10,7 @@ import {
   venueShowsResponseSchema,
   venueSummarySchema,
 } from '@theatre-buddy/contracts';
+import pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp } from '../helpers/app.js';
@@ -20,6 +21,7 @@ import {
   publishSimpleLayout,
   userWithRole,
 } from '../helpers/catalog-fixtures.js';
+import { holdSeatsDirectly } from '../helpers/reservations.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -285,6 +287,10 @@ describe('movies', () => {
         .body,
     );
     expect(onD.venues.map((v) => v.venue.name)).toEqual(['Galaxy Central']);
+    expect(onD.venues[0]?.venue).toMatchObject({
+      address: { line1: '12 MG Road', postalCode: '411001' },
+      amenities: ['RECLINERS', 'DOLBY_ATMOS'],
+    });
     // 00:30 the next morning in India is still "D" in UTC, but belongs to D+1 locally.
     expect(onD.venues[0]?.shows.map((s) => s.id)).toEqual([ids.lateShow]);
 
@@ -304,6 +310,41 @@ describe('movies', () => {
       'Galaxy Central',
       'Thames Picture House',
     ]);
+  });
+});
+
+describe('show-time availability', () => {
+  it('counts sellable and free seats per show from the seat inventory', async () => {
+    const shows = async () =>
+      eventShowsResponseSchema.parse(
+        (await get(`/events/the-midnight-projector/shows?date=${D}&cityId=${ids.pune}`).expect(200))
+          .body,
+      ).venues[0]!.shows[0]!;
+    // The simple layout has 4 rows of 16 seats, all free once sales open.
+    expect(await shows()).toMatchObject({ id: ids.lateShow, seatsAvailable: 64, seatsTotal: 64 });
+
+    const client = new pg.Client({ connectionString: db.url });
+    await client.connect();
+    try {
+      const { rows } = await client.query<{ seat_id: string }>(
+        'SELECT seat_id FROM show_seats WHERE show_id = $1 ORDER BY seat_id LIMIT 3',
+        [ids.lateShow],
+      );
+      // Two seats held by someone else, one blocked by the theatre (no longer sellable).
+      await holdSeatsDirectly(client, ids.lateShow!, [rows[0]!.seat_id, rows[1]!.seat_id]);
+      await client.query(
+        `UPDATE show_seats SET status = 'BLOCKED' WHERE show_id = $1 AND seat_id = $2`,
+        [ids.lateShow, rows[2]!.seat_id],
+      );
+    } finally {
+      await client.end();
+    }
+    expect(await shows()).toMatchObject({ seatsAvailable: 61, seatsTotal: 63 });
+
+    const venue = venueShowsResponseSchema.parse(
+      (await get(`/venues/galaxy-central-pune/shows?date=${D}`).expect(200)).body,
+    );
+    expect(venue.events[0]?.shows[0]).toMatchObject({ seatsAvailable: 61, seatsTotal: 63 });
   });
 });
 

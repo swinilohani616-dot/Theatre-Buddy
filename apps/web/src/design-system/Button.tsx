@@ -1,43 +1,110 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+/**
+ * - `primary`: signal fill, ink text (5.9:1). One per view: the next step in the flow.
+ * - `secondary`: ink outline on paper.
+ * - `quiet` (alias `ghost`): text only, sunk on hover.
+ * - `danger`: danger outline, for destructive actions.
+ * - `stage`: bone outline for secondary actions inside the black stage box.
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'ghost' | 'danger' | 'stage';
+/** `md` is 44 px tall (the touch-target minimum); `sm` is for dense desktop tables only. */
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold ' +
-  'transition-colors duration-[120ms] ease-out disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap ' +
+  'transition-colors duration-[120ms] ease-out disabled:cursor-not-allowed disabled:opacity-45 ' +
+  'aria-disabled:cursor-not-allowed aria-disabled:opacity-45';
 
-const variants: Record<Variant, string> = {
-  // Dark text on amber: 8.7:1 contrast (docs/11 §2).
-  primary: 'bg-aisle text-house-950 hover:bg-aisle/90 active:bg-aisle-deep',
-  secondary:
-    'bg-house-800 text-projector hover:bg-house-800/70 border border-house-600 active:bg-house-900',
-  ghost: 'text-projector-muted hover:text-projector hover:bg-house-800',
+const sizes: Record<ButtonSize, string> = {
+  sm: 'min-h-9 px-3 py-1.5 text-sm',
+  md: 'min-h-11 px-4 py-2.5 text-sm',
+  lg: 'min-h-12 px-6 py-3 text-base',
 };
 
-export function buttonClasses(variant: Variant = 'primary', extra = ''): string {
-  return `${base} ${variants[variant]} ${extra}`.trim();
+const quiet = 'text-ink hover:bg-sunk active:bg-line';
+
+const variants: Record<ButtonVariant, string> = {
+  // Ink on signal is 5.9:1. Hover adds an ink inset ring rather than darkening the fill,
+  // because ink on signal-deep is only 4.3:1; signal-deep is the momentary pressed state.
+  primary:
+    'bg-signal text-ink hover:shadow-[inset_0_0_0_2px_var(--color-ink)] active:bg-signal-deep',
+  secondary: 'border border-ink bg-paper text-ink hover:bg-sunk active:bg-line',
+  quiet,
+  ghost: quiet,
+  danger: 'border border-danger bg-paper text-danger hover:bg-danger hover:text-paper',
+  stage: 'focus-on-dark border border-bone-muted text-bone hover:border-bone hover:bg-stage-raised',
+};
+
+export function buttonClasses(
+  variant: ButtonVariant = 'primary',
+  extra = '',
+  size: ButtonSize = 'md',
+): string {
+  return `${base} ${sizes[size]} ${variants[variant]} ${extra}`.trim();
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   children: ReactNode;
 }
 
 export function Button({
   variant = 'primary',
+  size = 'md',
   className = '',
   type = 'button',
   ...props
 }: ButtonProps) {
-  return <button type={type} className={buttonClasses(variant, className)} {...props} />;
+  return <button type={type} className={buttonClasses(variant, className, size)} {...props} />;
 }
 
 interface ButtonLinkProps extends LinkProps {
-  variant?: Variant;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
 }
 
 /** A link styled as a button, for navigation actions. */
-export function ButtonLink({ variant = 'primary', className = '', ...props }: ButtonLinkProps) {
-  return <Link className={buttonClasses(variant, className)} {...props} />;
+export function ButtonLink({
+  variant = 'primary',
+  size = 'md',
+  className = '',
+  ...props
+}: ButtonLinkProps) {
+  return <Link className={buttonClasses(variant, className, size)} {...props} />;
+}
+
+interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
+  /** Required: the button has no visible text. */
+  label: string;
+  /** `paper`: outlined on the light page. `ink`: on the ink top bar. `stage`: on the black stage. */
+  tone?: 'paper' | 'ink' | 'stage';
+  children: ReactNode;
+}
+
+const iconTones = {
+  paper: 'border border-line bg-paper text-ink hover:border-ink',
+  ink: 'focus-on-dark text-bone hover:bg-ink-soft',
+  stage: 'focus-on-dark border border-stage-line text-bone hover:border-bone',
+};
+
+/** A 44 × 44 px square button with an icon and an accessible name. */
+export function IconButton({
+  label,
+  tone = 'paper',
+  className = '',
+  type = 'button',
+  ...props
+}: IconButtonProps) {
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      title={label}
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-[120ms] disabled:cursor-not-allowed disabled:opacity-40 ${iconTones[tone]} ${className}`}
+      {...props}
+    />
+  );
 }

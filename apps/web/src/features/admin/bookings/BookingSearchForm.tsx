@@ -72,7 +72,7 @@ export function BookingSearchForm({ initial, venues, onSearch }: Props) {
             Only bookings for one show.{' '}
             <button
               type="button"
-              className="text-aisle hover:underline"
+              className="text-signal-text hover:underline"
               onClick={() => set({ showId: '' })}
             >
               Remove

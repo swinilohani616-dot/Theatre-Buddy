@@ -33,7 +33,7 @@ const ROWS: Row[] = [
 ];
 
 const CATEGORY_CLASS: Record<Category, string> = {
-  regular: 'fill-transparent stroke-projector-muted',
+  regular: 'fill-transparent stroke-bone-muted',
   premium: 'fill-transparent stroke-velvet',
   recliner: 'fill-transparent stroke-lagoon',
 };
@@ -72,9 +72,9 @@ function layoutSeats(): PlacedSeat[] {
         y: CURVE_CENTER_Y + radius * Math.cos(angle),
         rotation: (-angle * 180) / Math.PI,
         className: mine
-          ? 'fill-aisle stroke-aisle'
+          ? 'fill-signal stroke-signal'
           : isBooked(rowIndex, seat)
-            ? 'fill-house-800 stroke-house-800'
+            ? 'fill-stage-line stroke-stage-line'
             : CATEGORY_CLASS[row.category],
       });
     }
@@ -95,8 +95,8 @@ export function AuditoriumIllustration({ className = '' }: { className?: string 
       <defs>
         {/* Brightest at the screen, fading to nothing at the ellipse edge (r = 50% of its box). */}
         <radialGradient id="screen-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--color-projector)" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="var(--color-projector)" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--color-bone)" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="var(--color-bone)" stopOpacity="0" />
         </radialGradient>
         {/* Light only falls forward from the screen, never above it. */}
         <clipPath id="below-screen">
@@ -115,7 +115,7 @@ export function AuditoriumIllustration({ className = '' }: { className?: string 
       {/* The screen: a gently curved band. */}
       <path
         d={`M${CENTER_X - 210} ${SCREEN_Y} Q ${CENTER_X} ${SCREEN_Y - 18} ${CENTER_X + 210} ${SCREEN_Y}`}
-        className="fill-none stroke-projector"
+        className="fill-none stroke-bone"
         strokeWidth="5"
         strokeLinecap="round"
       />

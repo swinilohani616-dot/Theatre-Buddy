@@ -72,7 +72,7 @@ const TONES: Record<Tone, string> = {
   neutral: 'border-house-600 text-projector-muted',
   good: 'border-success/60 text-success',
   bad: 'border-danger/70 text-danger',
-  accent: 'border-aisle/70 text-aisle',
+  accent: 'border-aisle/70 text-signal-text',
 };
 
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
