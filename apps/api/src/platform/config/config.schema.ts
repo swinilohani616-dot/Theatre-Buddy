@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 const LOG_LEVELS = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent'] as const;
 
+/** Optional secret: blank means unset; literal "\\n" sequences become newlines (one-line PEMs). */
+const optionalSecret = z
+  .string()
+  .optional()
+  .transform((value) => value?.replaceAll('\\n', '\n').trim() || undefined);
+
 /**
  * Every environment variable the backend reads, validated once at startup.
  * The process refuses to start with invalid configuration (docs/02 §8).
@@ -48,6 +54,67 @@ export const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     /** Port of the worker's status endpoint (GET /health); 0 disables it. */
     WORKER_STATUS_PORT: z.coerce.number().int().min(0).max(65_535).default(0),
+
+    // --- Payments (docs/07 §7, ADR-015) ---
+    /** FAKE is for development and automated tests; it is refused in production. */
+    PAYMENT_PROVIDER: z.enum(['FAKE', 'STRIPE']).default('FAKE'),
+    STRIPE_SECRET_KEY: optionalSecret.pipe(
+      z
+        .string()
+        .regex(/^(sk|rk)_(test|live)_\w+$/, 'STRIPE_SECRET_KEY must look like sk_test_…')
+        .optional(),
+    ),
+    STRIPE_PUBLISHABLE_KEY: optionalSecret.pipe(
+      z
+        .string()
+        .regex(/^pk_(test|live)_\w+$/, 'STRIPE_PUBLISHABLE_KEY must look like pk_test_…')
+        .optional(),
+    ),
+    STRIPE_WEBHOOK_SECRET: optionalSecret.pipe(
+      z
+        .string()
+        .regex(/^whsec_\w+$/, 'STRIPE_WEBHOOK_SECRET must look like whsec_…')
+        .optional(),
+    ),
+    /** HMAC secret for the FAKE provider's signed webhook events. */
+    PAYMENT_FAKE_WEBHOOK_SECRET: z.string().min(16).default('fake-webhook-secret-for-development'),
+
+    // --- Tickets (docs/08 §5) ---
+    /** Ed25519 PKCS#8 PEM that signs ticket QR tokens. Required in production. */
+    TICKET_SIGNING_PRIVATE_KEY: optionalSecret.refine(
+      (value) => value === undefined || value.startsWith('-----BEGIN PRIVATE KEY-----'),
+      {
+        message: 'TICKET_SIGNING_PRIVATE_KEY must be a PKCS#8 PEM ("-----BEGIN PRIVATE KEY-----")',
+      },
+    ),
+    /**
+     * Comma-separated SPKI PEM public keys of retired ticket keys that must still verify
+     * (key rotation). The current key's public key is always accepted.
+     */
+    TICKET_VERIFY_PUBLIC_KEYS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .replaceAll('\\n', '\n')
+          .split(',')
+          .map((pem) => pem.trim())
+          .filter(Boolean),
+      )
+      .pipe(
+        z.array(
+          z.string().startsWith('-----BEGIN PUBLIC KEY-----', {
+            error: 'TICKET_VERIFY_PUBLIC_KEYS must be comma-separated SPKI PEM public keys',
+          }),
+        ),
+      ),
+
+    // --- Email (docs/02, Mailpit in development) ---
+    SMTP_URL: z
+      .string()
+      .regex(/^smtps?:\/\//, 'SMTP_URL must be an smtp:// or smtps:// URL')
+      .optional(),
+    EMAIL_FROM: z.string().min(3).default('Theatre Buddy <tickets@theatrebuddy.local>'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.AUTH_JWT_PRIVATE_KEY) {
@@ -56,6 +123,44 @@ export const envSchema = z
         path: ['AUTH_JWT_PRIVATE_KEY'],
         message: 'AUTH_JWT_PRIVATE_KEY is required in production (run `pnpm auth:keygen`)',
       });
+    }
+    if (env.PAYMENT_PROVIDER === 'STRIPE') {
+      for (const key of [
+        'STRIPE_SECRET_KEY',
+        'STRIPE_PUBLISHABLE_KEY',
+        'STRIPE_WEBHOOK_SECRET',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} is required when PAYMENT_PROVIDER=STRIPE`,
+          });
+        }
+      }
+    }
+    if (env.NODE_ENV === 'production') {
+      if (env.PAYMENT_PROVIDER === 'FAKE') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['PAYMENT_PROVIDER'],
+          message: 'PAYMENT_PROVIDER=FAKE is not allowed in production (it issues free tickets)',
+        });
+      }
+      if (!env.TICKET_SIGNING_PRIVATE_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['TICKET_SIGNING_PRIVATE_KEY'],
+          message: 'TICKET_SIGNING_PRIVATE_KEY is required in production (run `pnpm auth:keygen`)',
+        });
+      }
+      if (!env.SMTP_URL) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['SMTP_URL'],
+          message: 'SMTP_URL is required in production',
+        });
+      }
     }
   });
 
@@ -79,4 +184,17 @@ export interface AppConfig {
   rateLimit: { enabled: boolean };
   trustProxyHops: number;
   worker: { statusPort: number };
+  payments: {
+    provider: Env['PAYMENT_PROVIDER'];
+    /** Present only when provider = STRIPE (validated). */
+    stripe: { secretKey: string; publishableKey: string; webhookSecret: string } | undefined;
+    fakeWebhookSecret: string;
+  };
+  tickets: {
+    /** undefined → ephemeral key (development and test only). */
+    signingPrivateKeyPem: string | undefined;
+    /** Retired keys that still verify. */
+    verifyPublicKeyPems: string[];
+  };
+  email: { smtpUrl: string; from: string };
 }

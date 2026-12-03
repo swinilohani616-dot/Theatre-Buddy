@@ -14,6 +14,9 @@ import { ConfigModule } from './platform/config/config.module.js';
 import { DatabaseModule } from './platform/database/database.module.js';
 import { HealthModule } from './platform/health/health.module.js';
 import { LoggingModule } from './platform/logging/logging.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
+import { TicketingModule } from './modules/ticketing/ticketing.module.js';
 
 /**
  * Root module of the API process. Business modules (identity, catalog, shows, …)
@@ -39,6 +42,9 @@ export class AppModule {
         DiscoveryModule,
         ReservationsModule,
         RealtimeModule,
+        PaymentsModule,
+        TicketingModule,
+        NotificationsModule,
       ],
     };
   }

@@ -10,3 +10,4 @@ export * from './layout.js';
 export * from './group-seating.js';
 export * from './holds.js';
 export * from './realtime.js';
+export * from './checkout.js';
