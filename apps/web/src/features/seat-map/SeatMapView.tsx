@@ -28,6 +28,11 @@ interface SeatMapViewProps {
   onFocusSeat?: (seat: MapSeat) => void;
   /** Focus ring and scroll to this seat, e.g. the seat being viewed in 3D. */
   revealSeatId?: string | null;
+  /**
+   * Every seat can be activated, whatever its state (the admin seat monitor inspects held,
+   * booked and blocked seats). Customers can only pick available seats (default).
+   */
+  inspectAll?: boolean;
 }
 
 function fullView(model: SeatModel): ViewBox {
@@ -61,6 +66,7 @@ export function SeatMapView({
   onHover,
   onFocusSeat,
   revealSeatId = null,
+  inspectAll = false,
 }: SeatMapViewProps) {
   const full = useMemo(() => fullView(model), [model]);
   const [view, setView] = useState<ViewBox>(full);
@@ -356,6 +362,7 @@ export function SeatMapView({
                 tabbable={seat.id === tabbableId}
                 showNumber={zoom >= NUMBERS_FROM_ZOOM}
                 label={describeSeat(seat, isSelected, formatMoney)}
+                inspectable={inspectAll}
                 onActivate={activate}
                 onKeyDown={onSeatKeyDown}
                 onHover={onHover}

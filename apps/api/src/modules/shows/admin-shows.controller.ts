@@ -73,9 +73,12 @@ export class AdminShowsController {
     return this.shows.openSales(actor, showId);
   }
 
-  @Post('shows/:showId/cancel')
+  @Post('shows/:showId/close-sales')
   @HttpCode(200)
-  cancel(@Actor() actor: Actor, @id('showId') showId: string) {
-    return this.shows.cancelShow(actor, showId);
+  closeSales(@Actor() actor: Actor, @id('showId') showId: string) {
+    return this.shows.closeSales(actor, showId);
   }
+
+  // POST shows/:showId/cancel moved to AdminShowOperationsController (Phase 8B): it now
+  // starts a mass refund and returns its progress.
 }

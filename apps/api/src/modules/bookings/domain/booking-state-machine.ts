@@ -28,6 +28,8 @@ export const BOOKING_EVENTS = [
   'CUSTOMER_CANCELLED',
   /** The show was cancelled by the theatre. */
   'SHOW_CANCELLED',
+  /** An admin refunds a confirmed booking (Phase 8B, docs/04 §11). */
+  'ADMIN_REFUNDED',
   /** refund.succeeded from the provider. */
   'REFUND_SUCCEEDED',
 ] as const;
@@ -52,6 +54,7 @@ export const BOOKING_TRANSITIONS: TransitionTable = {
   CONFIRMED: {
     CUSTOMER_CANCELLED: 'REFUND_PENDING',
     SHOW_CANCELLED: 'REFUND_PENDING',
+    ADMIN_REFUNDED: 'REFUND_PENDING',
   },
   REFUND_PENDING: {
     REFUND_SUCCEEDED: 'REFUNDED',

@@ -24,13 +24,13 @@ describe('FAKE webhook loopback', () => {
       returnUrl: 'http://x.test/r',
       expiresAt: new Date(),
     });
-    provider.complete(created.providerPaymentId, 'DECLINE');
+    await provider.complete(created.providerPaymentId, 'DECLINE');
     expect(received).toEqual([]); // not synchronous: the provider call returns first
     await loopback.settled();
     expect(received).toEqual(['payment.failed']);
 
     loopback.pause();
-    provider.complete(created.providerPaymentId, 'SUCCEED');
+    await provider.complete(created.providerPaymentId, 'SUCCEED');
     await loopback.settled();
     expect(received).toEqual(['payment.failed']);
     expect(provider.deliveries().map((d) => d.type)).toEqual([

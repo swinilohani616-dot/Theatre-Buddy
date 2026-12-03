@@ -16,6 +16,7 @@ import {
   PAYMENT_WEBHOOKS_CHANNEL,
 } from './modules/payments/application/webhooks.js';
 import { LIVE_EVENTS_CHANNEL } from './modules/realtime/live-message.js';
+import { processShowCancellations } from './modules/admin-operations/application/show-cancellation.js';
 import {
   findInvariantViolations,
   sweepExpiredHolds,
@@ -46,6 +47,8 @@ export interface WorkerIntervals {
   refundsMs: number;
   /** Confirmation email queue poll; outbox notifications also wake it. */
   emailPollMs: number;
+  /** Phase 8B: mass refunds of cancelled shows, in batches. */
+  showCancellationMs: number;
 }
 
 export const DEFAULT_INTERVALS: WorkerIntervals = {
@@ -59,6 +62,7 @@ export const DEFAULT_INTERVALS: WorkerIntervals = {
   reconcileMs: 5 * 60_000,
   refundsMs: 60_000,
   emailPollMs: 5_000,
+  showCancellationMs: 2_000,
 };
 
 /** Checkout jobs (Phase 7b). Optional so the worker can run without payments configured. */
@@ -201,6 +205,21 @@ export class WorkerRuntime {
           onError('refunds'),
         ),
         email,
+        // Phase 8B: cancelled shows are drained in batches (holds released, bookings refunded).
+        new JobLoop(
+          'show-cancellations',
+          intervals.showCancellationMs,
+          async () => {
+            const result = await processShowCancellations(checkout.payments);
+            if (result.holdsReleased + result.bookingsRefunded > 0) {
+              this.logger.info(result, 'Show cancellations progressed');
+              this.relay.trigger();
+              email.trigger();
+            }
+            return result;
+          },
+          onError('show-cancellations'),
+        ),
       );
       this.webhookListener = new PgListener({
         url: options.databaseUrl,

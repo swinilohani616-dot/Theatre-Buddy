@@ -78,6 +78,13 @@
       "when": 1796323404017,
       "tag": "0010_booking_triggers_and_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796329935858,
+      "tag": "0011_admin_operations",
+      "breakpoints": true
     }
   ]
 }

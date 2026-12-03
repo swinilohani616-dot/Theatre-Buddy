@@ -13,3 +13,4 @@ export * from './realtime.js';
 export * from './checkout.js';
 export * from './admin-people.js';
 export * from './admin-venues.js';
+export * from './admin-operations.js';

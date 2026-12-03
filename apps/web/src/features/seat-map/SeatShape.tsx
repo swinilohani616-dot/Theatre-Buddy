@@ -15,6 +15,8 @@ interface SeatShapeProps {
   tabbable: boolean;
   showNumber: boolean;
   label: string;
+  /** Activatable in every state (admin seat monitor). */
+  inspectable?: boolean;
   onActivate: (seat: MapSeat) => void;
   onKeyDown: (seat: MapSeat, event: KeyboardEvent<SVGGElement>) => void;
   onHover: (seat: MapSeat | null) => void;
@@ -36,6 +38,7 @@ export const SeatShape = memo(function SeatShape({
   tabbable,
   showNumber,
   label,
+  inspectable = false,
   onActivate,
   onKeyDown,
   onHover,
@@ -43,7 +46,7 @@ export const SeatShape = memo(function SeatShape({
 }: SeatShapeProps) {
   const size = seat.widthM * GLYPH_FILL;
   const scale = size / 24;
-  const interactive = seat.state === 'A' || selected;
+  const interactive = inspectable || seat.state === 'A' || selected;
 
   let fill = 'transparent';
   let stroke = seat.colorHex;

@@ -26,6 +26,8 @@ export {
   type CheckoutHold,
 } from './application/hold-lifecycle.js';
 export { inReservationTransaction, isoSql, type TxClient } from './infrastructure/transaction.js';
+// Admin seat blocking (Phase 8B): run inside `inReservationTransaction`.
+export { blockSeats, unblockSeats, type SeatBlockChange } from './application/seat-blocks.js';
 // Idempotency-Key storage, shared with the booking endpoints (docs/04 §1).
 export {
   abandonIdempotent,

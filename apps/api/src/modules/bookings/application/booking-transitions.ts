@@ -142,18 +142,20 @@ export async function markLatePaymentSeatsGone(
 }
 
 /**
- * CONFIRMED → REFUND_PENDING by the customer (policy checked by the caller): seats back on
- * sale, tickets void, coupon released.
+ * CONFIRMED → REFUND_PENDING (policy checked by the caller): seats back on sale, tickets
+ * void, coupon released. By the customer by default; Phase 8B adds the show's cancellation
+ * (SHOW_CANCELLED) and an admin refund (ADMIN_REFUNDED), which do exactly the same.
  */
 export async function cancelConfirmedBooking(
   client: TxClient,
   booking: BookingRow,
+  event: 'CUSTOMER_CANCELLED' | 'SHOW_CANCELLED' | 'ADMIN_REFUNDED' = 'CUSTOMER_CANCELLED',
 ): Promise<BookingRow> {
   await releaseBookedSeats(client, { showId: booking.showId, bookingId: booking.id });
   await setBookingSeatsStatus(client, booking.id, 'RELEASED');
   await voidTicketsInTx(client, booking.id);
   await setCouponRedemption(client, booking.id, 'RELEASED');
-  const pending = await transitionBooking(client, booking, 'CUSTOMER_CANCELLED');
+  const pending = await transitionBooking(client, booking, event);
   await publishBookingStatus(client, pending, 'booking.refund_pending');
   return pending;
 }

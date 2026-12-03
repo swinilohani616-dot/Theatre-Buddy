@@ -13,6 +13,7 @@ import {
   events,
   halls,
   seatCategories,
+  showCancellations,
   showCategoryPrices,
   shows,
   venues,
@@ -29,8 +30,10 @@ type Created = { id: string };
 type CategoryPrice = { categoryId: string; amountMinor: number };
 
 /** Allowed show status transitions (docs/03 §5). Anything else is INVALID_STATE_TRANSITION. */
-const TRANSITIONS: Record<'openSales' | 'cancel', ShowStatus[]> = {
-  openSales: ['SCHEDULED'],
+const TRANSITIONS: Record<'openSales' | 'closeSales' | 'cancel', ShowStatus[]> = {
+  // Phase 8B: sales can be reopened after closing them.
+  openSales: ['SCHEDULED', 'SALES_CLOSED'],
+  closeSales: ['ON_SALE'],
   cancel: ['SCHEDULED', 'ON_SALE', 'SALES_CLOSED'],
 };
 
@@ -271,11 +274,46 @@ export class ShowsService {
     });
   }
 
-  async cancelShow(actor: Actor, showId: string): Promise<Created> {
+  /**
+   * Stops sales (ON_SALE → SALES_CLOSED). Live holds and bookings are untouched: customers
+   * already paying can finish, nobody can start (holds need ON_SALE).
+   */
+  async closeSales(actor: Actor, showId: string): Promise<Created & { status: ShowStatus }> {
     const { show } = await this.loadShowForManager(actor, showId);
+    this.assertTransition(show.status, 'closeSales');
+    await this.transition(actor, show, 'SALES_CLOSED', 'show.close_sales');
+    return { id: showId, status: 'SALES_CLOSED' };
+  }
+
+  /**
+   * Cancels the show (Phase 8B). The status flips to CANCELLED at once, so nothing more can be
+   * held or sold, and a `show_cancellations` row is written in the same transaction. The worker
+   * then releases the show's holds and refunds its confirmed bookings in batches (see
+   * `admin-operations/application/show-cancellation.ts`). Cancelling a cancelled show again is
+   * a no-op, so retries are safe.
+   */
+  async cancelShow(
+    actor: Actor,
+    showId: string,
+    options: { reason: string; notifyCustomers: boolean },
+  ): Promise<Created> {
+    const { show } = await this.loadShowForManager(actor, showId);
+    if (show.status === 'CANCELLED') return { id: showId };
     this.assertTransition(show.status, 'cancel');
-    // Phase 7 extends this to release holds and refund bookings in the same transaction.
-    return this.transition(actor, show, 'CANCELLED', 'show.cancel');
+    return this.transition(actor, show, 'CANCELLED', 'show.cancel', {
+      then: async (tx) => {
+        await tx
+          .insert(showCancellations)
+          .values({
+            showId,
+            reason: options.reason,
+            notifyCustomers: options.notifyCustomers,
+            requestedBy: actor.user.id,
+          })
+          .onConflictDoNothing();
+      },
+      audit: { reason: options.reason, notifyCustomers: options.notifyCustomers },
+    });
   }
 
   // Helpers ---------------------------------------------------------------------------------
@@ -297,6 +335,8 @@ export class ShowsService {
     extra: {
       set?: Partial<typeof shows.$inferInsert>;
       then?: (tx: DbOrTx) => Promise<void>;
+      /** Extra details for the audit record's `after`. */
+      audit?: Record<string, unknown>;
     } = {},
   ): Promise<Created> {
     return this.write(async (tx) => {
@@ -315,7 +355,7 @@ export class ShowsService {
         entityType: 'show',
         entityId: show.id,
         before: { status: show.status },
-        after: { status: to },
+        after: { status: to, ...extra.audit },
       });
       return { id: show.id };
     });

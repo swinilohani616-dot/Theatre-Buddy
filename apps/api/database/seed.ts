@@ -297,6 +297,13 @@ export async function runSeed(
                   houseSeats.map((label) => sql`${label}`),
                   sql`, `,
                 )})`);
+            // Phase 8B: a blocked seat carries its reason (shown in the admin seat monitor).
+            await tx.execute(sql`
+              INSERT INTO show_seat_blocks (show_id, seat_id, reason, note)
+              SELECT ss.show_id, ss.seat_id, 'HOUSE_SEAT', 'Held back by the theatre'
+              FROM show_seats ss
+              WHERE ss.show_id = ${show.id} AND ss.status = 'BLOCKED'
+              ON CONFLICT DO NOTHING`);
           }
         }
       }

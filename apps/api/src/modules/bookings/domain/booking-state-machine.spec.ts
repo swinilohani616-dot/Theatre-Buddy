@@ -21,6 +21,8 @@ const ALLOWED: Array<[BookingStatus, BookingEvent, BookingStatus]> = [
   ['EXPIRED', 'LATE_PAYMENT_SEATS_GONE', 'REFUND_PENDING'],
   ['CONFIRMED', 'CUSTOMER_CANCELLED', 'REFUND_PENDING'],
   ['CONFIRMED', 'SHOW_CANCELLED', 'REFUND_PENDING'],
+  // Phase 8B: an admin refunds a confirmed booking (docs/04 §11).
+  ['CONFIRMED', 'ADMIN_REFUNDED', 'REFUND_PENDING'],
   ['REFUND_PENDING', 'REFUND_SUCCEEDED', 'REFUNDED'],
 ];
 
@@ -34,7 +36,7 @@ const FORBIDDEN = BOOKING_STATUSES.flatMap((from) =>
 describe('booking state machine', () => {
   it('covers the full status × event matrix', () => {
     expect(ALLOWED.length + FORBIDDEN.length).toBe(BOOKING_STATUSES.length * BOOKING_EVENTS.length);
-    expect(FORBIDDEN.length).toBe(7 * 9 - 9);
+    expect(FORBIDDEN.length).toBe(7 * 10 - 10);
   });
 
   it.each(ALLOWED)('%s --%s--> %s', (from, event, to) => {

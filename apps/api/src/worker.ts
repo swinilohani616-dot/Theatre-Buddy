@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
 
   // Checkout jobs: the same provider, ticket key and SMTP settings as the API process.
   const loopback = new FakeWebhookLoopback();
-  const provider = createPaymentProvider(config, loopback);
+  const provider = createPaymentProvider(config, loopback, pool);
   loopback.attach((delivery) => ingestWebhook(pool, provider, delivery.rawBody, delivery.headers));
   const signer = createTicketSigner(config);
   const sender = new SmtpEmailSender(config.email);
