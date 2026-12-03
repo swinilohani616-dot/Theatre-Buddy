@@ -140,7 +140,7 @@ Built in three parallel parts on top of a shared admin shell (lazy `/admin/*` bu
 - [x] 8B Operations: shows (schedule with recurrence, pricing grid, open/close sales, cancel with mass refund), bookings (search, detail, refund), live seat monitor and seat blocking, FAKE payments stored in the database
 - [x] 8C People and control: users (search, role, suspend), audit log viewer, coupons
 
-- [ ] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
+- [x] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
 
 ## Phase 9
 
@@ -676,3 +676,13 @@ Decided by the owner (2026-12-04): ticket prices are **GST-inclusive** (as India
    - Without a date filter, the show list hides shows that ended more than a day ago.
    - Seats blocked before 8B (the seed's house seats on old databases) show "No reason was recorded".
    - `show:status_changed` is still not pushed: open customer pages learn of a cancellation on their next action.
+
+### Phase 8 report: admin dashboard (2026-12-04, merged)
+
+1. **What was implemented?** A lazily loaded admin area (`/admin`) for platform admins and theatre staff, built in three parallel parts (8A venues, 8B operations, 8C people and control; their reports are above) on a shared shell. Operators can now run theatres without engineering help: overview of today's shows, occupancy and sales; theatres, halls, seat categories and the layout editor with 2D/3D preview and publishing; scheduling with recurrence, bulk pricing, opening/closing sales, cancelling a show with mass refunds; booking search, detail and refunds; a live seat monitor with seat blocking; users (roles, staff assignments, suspension), the audit log viewer and coupons.
+2. **Merge fixes:** live (Socket.IO) connections now check account status like the HTTP guard, so a suspended user cannot join a private hold room with an old token (new realtime integration test); booking links on the admin user page open the admin booking page (new web test). The FAKE payment provider now keeps its state in PostgreSQL, so the worker can reconcile and refund payments created by the API (Phase 7 known issue closed).
+3. **Database:** migration `0011_admin_operations` (show cancellations, seat block records, FAKE provider tables; invariant checker extended). Applied to the local database without a reset.
+4. **Tests on the merged code:** unit 787 (contracts 46, group-seating 22, venue-geometry 23, API 420, web 276); integration 245 in 27 files, including an authorization matrix for every admin endpoint (anonymous, customer, other-theatre staff, box office, manager, admin) and audit-completeness checks. Lint, typecheck, format and build pass.
+5. **Decision recorded:** prices are GST-inclusive with a ₹35.40 booking fee.
+6. **Known issues:** the overview's "today" includes finished shows; 403 pages offer a pointless "Try again"; refunds are full only; `show:status_changed` is not pushed to customers; the cancellation job polls every 2 s; no Playwright admin journeys yet (Phase 9).
+7. **Next phase:** Phase 9, testing and deployment, after approval.
