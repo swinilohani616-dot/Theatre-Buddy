@@ -11,7 +11,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 2. Authentication and theatre discovery | ✅ Complete, approved              |
 | 3. 2D seat selection                    | ✅ Complete, approved              |
 | 4. Intelligent group seating            | ✅ Complete, **awaiting approval** |
-| 5. 3D theatre experience                | Pending                            |
+| 5. 3D theatre experience                | ✅ Complete, awaiting approval     |
 | 6. Real-time reservation engine         | ✅ Complete, awaiting approval     |
 | 7. Payment and tickets                  | Pending                            |
 | 8. Admin dashboard                      | Pending                            |
@@ -83,13 +83,14 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Tests: 22 algorithm (including 1,000-run property tests and a 3,000-seat performance guard), 6 API integration, 7 web; checked on real seeded halls
 - [x] Phase 4 completion report
 
-## Phase 5: 3D theatre experience (pending approval)
+## Phase 5: 3D theatre experience
 
-- [ ] React Three Fiber scene generated from the layout (hall, risers, screen, seats, elements, lighting)
-- [ ] Orbit and seat-view cameras, transitions, reset, fullscreen, previous/next seat
-- [ ] View metrics panel; 2D ↔ 3D selection sync; `?view=` deep link
-- [ ] Quality tiers, loading states and WebGL fallback
-- [ ] Tests and completion report
+- [x] React Three Fiber scene generated from the layout (hall, risers, screen, seats, elements, lighting)
+- [x] Orbit and seat-view cameras, transitions, reset, fullscreen, previous/next seat
+- [x] View metrics panel; 2D ↔ 3D selection sync; `?view=` deep link
+- [x] Quality tiers, loading states and WebGL fallback
+- [x] Tests: 44 new web tests (scene builders, cameras, metrics, fallback, viewer flows); 3D chunk 258 KB gzip; headless Chrome screenshots of canonical seats
+- [x] Phase 5 completion report
 
 ## Phase 6: Real-time reservation engine
 
@@ -354,6 +355,68 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - The finder has no category or budget controls in the UI, though the API supports both.
    - Suggestions don't refresh automatically. Instead the panel says when the seat map has changed since the search.
 10. **Next phase:** Phase 5, the 3D theatre experience, after approval.
+
+### Phase 5 report (2026-12-03)
+
+1. **What was implemented?** Every show page now has a 3D view of the hall. From the seat map, "View from B7" (or a `?view=B7` link) opens the view from that seat, drawn from the same coordinates as the 2D map and the view metrics.
+   - **Seat view:** the camera sits at the seat's eye position, looks at the middle of the screen with a fixed 50° field of view, and can only turn (70° left or right, 25° down, 45° up).
+   - **Overview:** orbit the whole hall and click any seat to view from it.
+   - **Transitions:** a 900 ms camera flight while the page dims ("house lights down"); a direct cut for people who prefer reduced motion.
+   - **Controls:** previous and next seat (also the arrow keys), reset camera, fit screen (clearly labelled as wider than the eye sees), show audience (the heads the obstruction figure assumes), and full screen with a fixed-overlay fallback.
+   - **Metrics panel:** distance, distance in screen widths, horizontal viewing angle, off-centre angle, angle up to the top, share that could be hidden, and view score, each rated good, fair or poor with a plain sentence.
+   - **2D sync:** picking a seat in 3D moves the 2D map's focus to it; "Select B7" in the viewer uses the 2D selection rules; one back press closes the viewer.
+   - **Robustness:** without WebGL (or if the renderer fails) a to-scale side view and plan with the sightlines replace the canvas, with the same metrics. A lost WebGL context pauses with a restart button. Seats whose geometry would put the camera at NaN, outside the hall or behind the screen get a clear message instead of a view.
+2. **Files created:**
+   - **Web, `apps/web/src/features/seat-view-3d/`:**
+     - viewer shell: `SeatViewer`, `ViewerToolbar`, `ViewerSkeleton`, `ViewerErrorBoundary`, `ViewFromSeatButton`;
+     - hooks and loading: `useSeatViewParam`, `useFullscreen`, `useReducedMotion`, `loadCanvas`;
+     - lazy chunk: `AuditoriumCanvas`, `camera/CameraRig`, `interaction/useLookAround`, and `scene/` components (`Hall`, `Risers`, `Screen`, `SeatInstances`, `Elements`, `AudienceHeads`, `ViewedSeatMarker`, `Lighting`, `seat-models`);
+     - pure logic: `scene/{seat-instances,riser-steps,screen-geometry,scene-data}.ts`, `camera/{seatCamera,constraints,transition}.ts`, `overlays/metric-explanations.ts`, `quality/quality.ts`, `fallback/sightline.ts`;
+     - DOM panels: `overlays/ViewMetricsPanel.tsx`, `fallback/SightlineDiagram.tsx`;
+     - tests: `scene/scene-builders.test.ts`, `camera/camera.test.ts`, `viewer-logic.test.ts`, `seat-view.test.tsx`, `seat-view-canvas.test.tsx`.
+3. **Files modified:**
+   - **Web:** `features/seat-map/ShowSeatSelection.tsx` (renders the viewer, the "View from" entry and chunk prefetch; additive) and `features/seat-map/SeatMapView.tsx` (two optional props: `onFocusSeat`, `revealSeatId`); `apps/web/package.json`, `pnpm-lock.yaml`.
+   - **Docs:** `docs/05` §13 implementation notes.
+   - **Not touched:** `SelectionPanel.tsx`, `model.ts`, the API, contracts, `packages/venue-geometry`.
+4. **How does it work?**
+   - **Scene:** pure builders turn the layout payload into instance transforms, stepped floors, the screen band and element boxes. React Three Fiber renders them on demand (only when the camera moves), in at most 10 draw calls: one `InstancedMesh` per seat model, merged risers and elements.
+   - **Seat colours:** they come from the same seat model as the 2D map, so live state changes show in both.
+   - **Camera:** eye and target come from `seatEye` and `screenCentre` in `venue-geometry`, and are validated first. drei `CameraControls` handles the overview orbit with limits. A small rig flies between poses (eased position, quaternion slerp) and pins the camera at the eye in seat view.
+   - **URL:** the viewed seat lives in the URL, so links can be shared and the back button works.
+   - **Code splitting:** everything that imports Three.js sits behind one dynamic import, prefetched when the browser is idle.
+5. **Dependencies introduced:**
+   - **`three` 0.187:** the WebGL renderer, scene graph, maths and geometry.
+   - **`@react-three/fiber` 9.8:** React renderer for Three.js. The scene is declared as components, shares React state with the booking UI, and renders on demand.
+   - **`@react-three/drei` 10.7:** only `CameraControls` (orbit with polar, distance and boundary limits), which pulls in `camera-controls`. drei is tree-shaken (`sideEffects: false`).
+   - **`@types/three`** (dev).
+   - None needs a build script, so `allowBuilds` is unchanged.
+6. **Database changes:** none. No API or contract changes either.
+7. **Tests performed:**
+   - **Automated, 234 in the gate plus 81 API integration tests:**
+     - contracts (25), group seating (22), venue geometry (23), API unit (47);
+     - web (117, of which 44 are new):
+       - scene builders: instance transforms equal seat positions and rotations; one mesh per model; 3D positions projected top-down equal the 2D map's; invalid seats rejected; colours; risers per row, curved steps, balcony slabs, outward triangles; flat and curved screen geometry; element boxes; invalid hall;
+       - cameras: golden eye and target values; NaN, outside the hall, behind the screen; curved screen depth; yaw and pitch clamping, including steep balconies; drag direction; heading convention; fit-screen FOV fits every corner; overview inside orbit limits; transition kinds and easing;
+       - logic: metric explanations and thresholds, quality tiers and the DPR clamp, sightline diagram;
+       - viewer without WebGL: opens via `?view=` with the diagrams and the exact metrics, opens from the 2D map, back closes, previous and next seat (buttons and arrow keys) change the metrics, close returns to the map with the seat focused, select and deselect sync to 2D, booked seats can't be selected, unknown seat, invalid geometry;
+       - viewer with a stand-in canvas: loading progress steps, camera controls reach the scene, a 3D pick moves the view and the 2D focus, then selects through the 2D rules, house lights dim during a flight, context loss and restart, renderer failure fallback, fixed-overlay full screen with Esc.
+   - **Bundle:** `vite build` emits `AuditoriumCanvas-*.js` at 979 KB, 258 KB gzip (budget 300 KB). Three.js does not appear in the main bundle (170.6 KB gzip).
+   - **Visual check:** headless Chrome (SwiftShader) against the seeded database on ports 3105 and 5175. Orbit Screens "Screen 2": A1 (front left), E8 (centre), J16 (back right), D3 (behind the pillar), the overview, fit screen, show audience, and 500 px mobile. Also the balcony hall (P11, M12 under the balcony), the IMAX curved screen (H5 and overview), the no-WebGL fallback (`--disable-3d-apis`), and the dimmed mid-flight state.
+8. **Did all tests pass?** Yes: lint, typecheck, format, all unit and component tests, the build, and the integration tests. The visual check found and fixed two real defects:
+   - **Screen flicker:** the screen z-fought with the front wall, so it rendered as a dotted pattern. The wall now stands 0.3 m behind the picture.
+   - **Viewed-seat marker hidden:** the seats around it covered the ring in the overview. It is now a halo drawn on top.
+
+   It also found the hall too dark to read, so the lighting was tuned. Writing the tests also exposed that the "View from" entry forgot a seat opened by deep link once the viewer closed; that is fixed and tested.
+
+9. **Known issues:**
+   - **Picking only views:** picking a seat in 3D does not select it. Selection is an explicit "Select B7" in the viewer, as in docs/05 §8, so comparing seats by clicking doesn't fill the selection.
+   - **Portrait framing:** on portrait phones the default overview crops the hall's sides (the user can orbit), and seat view shows less of a wide screen. That is honest at a 50° vertical FOV, and "Fit screen" shows the whole picture.
+   - **No Playwright screenshot diffs:** screenshots are manual, because Playwright isn't in the toolchain yet (Phase 9).
+   - **Not checked on a real phone:** checks covered a desktop, SwiftShader and a 500 px headless viewport only.
+   - **Build warning:** Vite warns that the 3D chunk and the main bundle exceed 500 KB minified. The 3D chunk is within its 300 KB gzip budget, and the warning was left as is.
+   - **R3F deprecation warning:** R3F 9.8 logs a three.js `Clock` deprecation in the console. It is harmless and comes from the library.
+   - **Plain screen:** the screen shows a plain warm-white picture; a poster or trailer texture is a docs/05 §11 extension.
+10. **Next phase:** Phase 6, the real-time reservation engine, after approval.
 
 ### Phase 6 report (2026-12-03)
 

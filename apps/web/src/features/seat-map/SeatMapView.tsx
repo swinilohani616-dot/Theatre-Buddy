@@ -24,6 +24,10 @@ interface SeatMapViewProps {
   highlighted: ReadonlySet<string>;
   onToggle: (seat: MapSeat) => void;
   onHover: (seat: MapSeat | null) => void;
+  /** Called when the user clicks a seat or moves to it with the keyboard. */
+  onFocusSeat?: (seat: MapSeat) => void;
+  /** Focus ring and scroll to this seat, e.g. the seat being viewed in 3D. */
+  revealSeatId?: string | null;
 }
 
 function fullView(model: SeatModel): ViewBox {
@@ -49,10 +53,29 @@ const ARROWS: Record<string, 'left' | 'right' | 'up' | 'down'> = {
  * hall coordinate system (x across, z away from the screen). Supports zoom (buttons,
  * ctrl/⌘ + wheel, pinch), drag to pan, and full keyboard use (arrow keys + Enter/Space).
  */
-export function SeatMapView({ model, selected, highlighted, onToggle, onHover }: SeatMapViewProps) {
+export function SeatMapView({
+  model,
+  selected,
+  highlighted,
+  onToggle,
+  onHover,
+  onFocusSeat,
+  revealSeatId = null,
+}: SeatMapViewProps) {
   const full = useMemo(() => fullView(model), [model]);
   const [view, setView] = useState<ViewBox>(full);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+
+  // Follow a seat chosen elsewhere (the 3D view): adjust state while rendering, not in an effect.
+  const [revealed, setRevealed] = useState<string | null>(null);
+  if (revealSeatId !== revealed) {
+    setRevealed(revealSeatId);
+    const seat = revealSeatId ? model.byId.get(revealSeatId) : undefined;
+    if (seat) {
+      setFocusedId(seat.id);
+      setView((current) => ensureVisible(current, full, { x: seat.x, y: seat.planZ }, 1.2));
+    }
+  }
   const svgRef = useRef<SVGSVGElement>(null);
   const seatRefs = useRef(new Map<string, SVGGElement>());
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -105,9 +128,10 @@ export function SeatMapView({ model, selected, highlighted, onToggle, onHover }:
     (seat: MapSeat) => {
       if (drag.current.moved) return; // the pointer was dragging the map, not clicking
       setFocusedId(seat.id);
+      onFocusSeat?.(seat);
       onToggle(seat);
     },
-    [onToggle],
+    [onToggle, onFocusSeat],
   );
 
   const onSeatKeyDown = useCallback(
@@ -118,14 +142,16 @@ export function SeatMapView({ model, selected, highlighted, onToggle, onHover }:
         const next = neighbour(model, seat, direction);
         if (!next) return;
         setFocusedId(next.id);
+        onFocusSeat?.(next);
         setView((current) => ensureVisible(current, full, { x: next.x, y: next.planZ }, 1.2));
         seatRefs.current.get(next.id)?.focus();
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
+        onFocusSeat?.(seat);
         onToggle(seat);
       }
     },
-    [model, full, onToggle],
+    [model, full, onToggle, onFocusSeat],
   );
 
   function onPointerDown(event: ReactPointerEvent<SVGSVGElement>) {
