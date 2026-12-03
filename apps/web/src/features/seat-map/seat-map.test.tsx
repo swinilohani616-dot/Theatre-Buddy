@@ -83,7 +83,10 @@ describe('seat map', () => {
     start.focus();
     fireEvent.keyDown(start, { key: 'ArrowRight' });
     expect(document.activeElement).toBe(seat('A3'));
+    // The screen is drawn at the bottom: up moves to the row behind (B), down back to A.
     fireEvent.keyDown(seat('A3'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(seat('A3'));
+    fireEvent.keyDown(seat('A3'), { key: 'ArrowUp' });
     expect((document.activeElement as SVGGElement).dataset.seat).toMatch(/^B/);
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     expect((document.activeElement as SVGGElement).getAttribute('aria-pressed')).toBe('true');

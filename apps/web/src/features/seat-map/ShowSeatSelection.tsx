@@ -1,5 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Recommendation, SeatMap, ShowDetail } from '@theatre-buddy/contracts';
+import {
+  MAX_SEATS_PER_BOOKING,
+  type Recommendation,
+  type SeatMap,
+  type ShowDetail,
+} from '@theatre-buddy/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { fetchLayout, fetchSeatMap, seatingKeys } from '../../api/seating';
@@ -7,8 +12,11 @@ import { Button } from '../../design-system/Button';
 import { InlineAlert } from '../../design-system/InlineAlert';
 import { Skeleton } from '../../design-system/Skeleton';
 import { QueryError } from '../../design-system/States';
-import { buildSeatModel, type MapSeat } from './model';
-import { SeatInfo, SelectionPanel } from './SelectionPanel';
+import { buildSeatModel, PRICE_CLASS_GAP_M, type MapSeat } from './model';
+import { PayBar, SelectionBar } from './PayBar';
+import { readSeatCount, useSeatCount } from './seat-count';
+import { SeatCountSheet } from './SeatCountSheet';
+import { SeatInfo, seatsText, SelectionPanel } from './SelectionPanel';
 import { GroupFinder } from '../group-seating/GroupFinder';
 import { SeatLegend } from './SeatLegend';
 import { SeatMapView } from './SeatMapView';
@@ -33,6 +41,10 @@ import { ViewFromSeatButton } from '../seat-view-3d/ViewFromSeatButton';
 export const SEAT_MAP_REFRESH_MS = 15_000;
 
 const EMPTY: ReadonlySet<string> = new Set();
+
+/** Wide enough to show the 3D view beside the map, so selecting a seat can open it. */
+const wideScreen = () =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 80rem)').matches;
 
 /**
  * Seat selection for one show: the layout (cached forever), live seat states (pushed over
@@ -61,7 +73,12 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
   const heldSeatIds = reservation.current?.hold.seatIds;
   const mine = useMemo(() => (heldSeatIds ? new Set(heldSeatIds) : EMPTY), [heldSeatIds]);
   const model = useMemo(
-    () => (layout.data ? buildSeatModel(layout.data, seatMap.data, show.prices, mine) : null),
+    () =>
+      layout.data
+        ? buildSeatModel(layout.data, seatMap.data, show.prices, mine, {
+            priceClassGapM: PRICE_CLASS_GAP_M,
+          })
+        : null,
     [layout.data, seatMap.data, show.prices, mine],
   );
 
@@ -81,6 +98,28 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
   useEffect(() => {
     selectedRef.current = selected;
   }, [selected]);
+
+  // "How many seats?": asked before the map unless the customer already answered in this tab,
+  // is coming back to a kept selection, or opened a seat view link.
+  const [seatCount, setSeatCount] = useSeatCount();
+  const [sheetOpen, setSheetOpen] = useState(
+    () =>
+      readSeatCount() === null &&
+      readPendingSelection(show.id).length === 0 &&
+      !new URLSearchParams(location.search).has('view'),
+  );
+  const [groupSearch, setGroupSearch] = useState(0);
+  const finderRef = useRef<HTMLDivElement>(null);
+  const limitRef = useRef(seatCount ?? MAX_SEATS_PER_BOOKING);
+  useEffect(() => {
+    limitRef.current = seatCount ?? MAX_SEATS_PER_BOOKING;
+  }, [seatCount]);
+  if (holding && sheetOpen) setSheetOpen(false);
+
+  // Selecting a seat with the pointer shows the view from it (beside the map on wide screens;
+  // when the 3D view is already open, any newly selected seat is shown there).
+  const pointerSelect = useRef(false);
+  const showSeatRef = useRef<(seat: MapSeat, open: boolean) => void>(() => {});
 
   // When fresh states arrive, drop any selected seat that someone else has taken.
   useEffect(() => {
@@ -106,12 +145,23 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
       setNotice('Your seats are reserved. Choose “Change seats” to pick different ones.');
       return;
     }
-    const result = toggleSeat(selectedRef.current, seat);
-    setNotice(result.ok ? null : result.message);
+    const limit = limitRef.current;
+    const result = toggleSeat(selectedRef.current, seat, limit);
+    const byPointer = pointerSelect.current;
+    pointerSelect.current = false;
+    setNotice(
+      result.ok
+        ? null
+        : result.reason === 'LIMIT' && limit < MAX_SEATS_PER_BOOKING
+          ? `You asked for ${seatsText(limit)}. Change the number of seats to pick more.`
+          : result.message,
+    );
     if (result.ok) {
+      const added = result.selected.length > selectedRef.current.length;
       selectedRef.current = result.selected; // rapid clicks see the latest selection
       setSelected(result.selected);
       setLost([]);
+      if (added) showSeatRef.current(seat, byPointer);
     }
   }, []);
 
@@ -148,6 +198,35 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
     [changeViewSeat],
   );
   const onFocusSeat = useCallback((seat: MapSeat) => setActiveId(seat.id), []);
+  const { label: viewLabel, open: openSeatView } = seatView;
+  useEffect(() => {
+    showSeatRef.current = (seat, byPointer) => {
+      if (viewLabel) {
+        if (viewLabel !== seat.label) onViewSeatChange(seat);
+      } else if (byPointer && wideScreen()) {
+        setActiveId(seat.id);
+        openSeatView(seat.label);
+      }
+    };
+  }, [viewLabel, openSeatView, onViewSeatChange]);
+
+  const onChooseCount = useCallback(
+    (count: number, together: boolean) => {
+      setSeatCount(count);
+      setSheetOpen(false);
+      if (together) {
+        setGroupSearch((n) => n + 1);
+        const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        requestAnimationFrame(() =>
+          finderRef.current?.scrollIntoView?.({
+            block: 'nearest',
+            behavior: reduce ? 'auto' : 'smooth',
+          }),
+        );
+      }
+    },
+    [setSeatCount],
+  );
 
   const selectedSet = useMemo(() => (holding ? EMPTY : new Set(selected)), [selected, holding]);
   const summary = useMemo(() => (model ? summarize(selected, model) : null), [selected, model]);
@@ -231,130 +310,200 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
     (lastSelected && model.byId.get(lastSelected)) ||
     null;
 
+  const viewerOpen = Boolean(seatView.label && layout.data);
+  const count = seatCount;
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex flex-col gap-4">
-        {live === 'paused' && (
-          <p
-            role="status"
-            className="self-start rounded-full border border-house-600 px-3 py-1 text-xs text-projector-muted"
-          >
-            Live updates paused. Seat states refresh every {SEAT_MAP_REFRESH_MS / 1000} seconds.
-          </p>
-        )}
-        {reservation.expired && !holding && (
-          <InlineAlert
-            tone="danger"
-            title="Your reservation expired"
-            action={
-              <Button variant="secondary" onClick={reservation.dismissExpired}>
-                OK
-              </Button>
-            }
-          >
-            The seats were released. Select seats and reserve them again.
-          </InlineAlert>
-        )}
-        {seatView.label && layout.data && (
-          <SeatViewer
-            layout={layout.data}
-            model={model}
-            label={seatView.label}
-            selected={selectedSet}
-            notice={notice}
-            onChangeSeat={onViewSeatChange}
-            onToggleSelect={onToggle}
-            onClose={seatView.close}
-          />
-        )}
-        {lost.length > 0 && (
-          <InlineAlert
-            tone="danger"
-            title={`${lost.join(', ')} ${lost.length === 1 ? 'was' : 'were'} just taken`}
-          >
-            Someone else is booking {lost.length === 1 ? 'that seat' : 'those seats'}. Pick another
-            seat nearby.
-          </InlineAlert>
-        )}
-        <SeatMapView
-          key={show.layoutId}
-          model={model}
-          highlighted={highlighted}
-          selected={selectedSet}
-          onToggle={onToggle}
-          onHover={setHovered}
-          onFocusSeat={onFocusSeat}
-          revealSeatId={viewed?.id ?? null}
-        />
-        <p role="status" aria-live="polite" className="min-h-5 text-sm text-danger">
-          {notice}
+    <div className="flex flex-col gap-4">
+      {live === 'paused' && (
+        <p
+          role="status"
+          className="self-start rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-muted"
+        >
+          Live updates paused. Seat states refresh every {SEAT_MAP_REFRESH_MS / 1000} seconds.
         </p>
-        <SeatLegend prices={show.prices} />
+      )}
+      {reservation.expired && !holding && (
+        <InlineAlert
+          tone="danger"
+          title="Your reservation expired"
+          action={
+            <Button variant="secondary" onClick={reservation.dismissExpired}>
+              OK
+            </Button>
+          }
+        >
+          The seats were released. Select seats and reserve them again.
+        </InlineAlert>
+      )}
+      {lost.length > 0 && (
+        <InlineAlert
+          tone="danger"
+          title={`${lost.join(', ')} ${lost.length === 1 ? 'was' : 'were'} just taken`}
+        >
+          Someone else is booking {lost.length === 1 ? 'that seat' : 'those seats'}. Pick another
+          seat nearby.
+        </InlineAlert>
+      )}
+
+      {/* With the 3D view open the stage takes the full width (map and view side by side on
+          wide screens) and the selection panels move below it. */}
+      <div className={`grid gap-6 ${viewerOpen ? '' : 'lg:grid-cols-[minmax(0,1fr)_21rem]'}`}>
+        {/* The stage: the black auditorium box with the seat map and the 3D view. */}
+        <div className="flex min-w-0 flex-col gap-4 rounded-lg bg-stage p-3 text-bone sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl text-bone">Choose your seats</h2>
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              disabled={holding}
+              aria-label={
+                count ? `Number of seats: ${count}. Change` : 'Choose the number of seats'
+              }
+              className="flex min-h-11 items-center gap-2 rounded-md border border-stage-line bg-stage-raised px-3 text-sm text-bone hover:border-bone-muted disabled:opacity-50"
+            >
+              <span className="font-semibold">{count ? seatsText(count) : 'How many seats?'}</span>
+              <span className="text-bone-muted underline underline-offset-2">Change</span>
+            </button>
+          </div>
+
+          <div className={`grid gap-4 ${viewerOpen ? 'xl:grid-cols-2' : ''}`}>
+            {viewerOpen && layout.data && seatView.label && (
+              <div className="min-w-0 xl:order-last">
+                <SeatViewer
+                  layout={layout.data}
+                  model={model}
+                  label={seatView.label}
+                  selected={selectedSet}
+                  notice={notice}
+                  onChangeSeat={onViewSeatChange}
+                  onToggleSelect={onToggle}
+                  onClose={seatView.close}
+                />
+              </div>
+            )}
+            <div
+              className={`flex min-w-0 flex-col gap-2 ${viewerOpen ? 'xl:sticky xl:top-4 xl:self-start' : ''}`}
+              onPointerDownCapture={() => {
+                pointerSelect.current = true;
+              }}
+              onKeyDownCapture={() => {
+                pointerSelect.current = false;
+              }}
+            >
+              <SeatMapView
+                key={show.layoutId}
+                model={model}
+                highlighted={highlighted}
+                selected={selectedSet}
+                onToggle={onToggle}
+                onHover={setHovered}
+                onFocusSeat={onFocusSeat}
+                revealSeatId={viewed?.id ?? null}
+                priceHeadings
+              />
+              <p
+                role="status"
+                aria-live="polite"
+                className={`min-h-5 text-sm text-bone ${notice ? 'border-l-2 border-signal pl-2' : ''}`}
+              >
+                {notice}
+              </p>
+            </div>
+          </div>
+          <SeatLegend prices={show.prices} />
+        </div>
+
+        <div
+          className={`flex flex-col gap-4 lg:self-start ${viewerOpen ? 'lg:grid lg:grid-cols-2 lg:items-start' : ''}`}
+        >
+          <aside
+            aria-label="Your selection"
+            className="flex flex-col gap-5 rounded-lg border border-line bg-paper p-5"
+          >
+            {reservation.current && heldSummary ? (
+              <div>
+                <p className="font-semibold">Your seats are reserved</p>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {heldSummary.groups.map(groupLabel).join(', ')}. Complete your booking from the
+                  bar at the bottom of the page.
+                </p>
+              </div>
+            ) : (
+              <SelectionPanel
+                summary={summary}
+                target={count}
+                onClear={() => {
+                  selectedRef.current = [];
+                  setSelected([]);
+                  setNotice(null);
+                  setReserveError(null);
+                }}
+              />
+            )}
+            <div className="border-t border-line pt-4">
+              <ViewFromSeatButton
+                seat={entrySeat}
+                open={viewed !== null && viewed.id === entrySeat?.id}
+                onOpen={(seat) =>
+                  seatView.label ? onViewSeatChange(seat) : seatView.open(seat.label)
+                }
+              />
+            </div>
+            <div className="hidden border-t border-line pt-4 lg:block">
+              <SeatInfo seat={hovered} />
+            </div>
+          </aside>
+          <div ref={finderRef} className="scroll-mt-4 rounded-lg border border-line bg-paper p-5">
+            <GroupFinder
+              showId={show.id}
+              seatMapVersion={seatMap.data?.version}
+              onHighlight={onHighlight}
+              onChoose={onChooseSuggestion}
+              size={count ?? undefined}
+              onSizeChange={setSeatCount}
+              searchRequest={groupSearch}
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-4 lg:self-start">
-        <div className="rounded-lg bg-house-900 p-5">
-          <GroupFinder
-            showId={show.id}
-            seatMapVersion={seatMap.data?.version}
-            onHighlight={onHighlight}
-            onChoose={onChooseSuggestion}
+      {reservation.current && heldSummary ? (
+        <PayBar>
+          <HoldPanel
+            timedHold={reservation.current}
+            timeZone={show.venue.timezone}
+            seatSummary={`${seatsText(heldSummary.seats.length)}: ${heldSummary.groups.map(groupLabel).join(', ')}`}
+            total={heldSummary.total}
+            expiringSoon={reservation.expiringSoon}
+            onExtend={reservation.extend}
+            extending={reservation.extending}
+            extendError={reservation.extendError}
+            onChangeSeats={() => void onChangeSeats()}
+            releasing={reservation.releasing}
+            releaseError={reservation.releaseError}
           />
-        </div>
-        <aside
-          aria-label="Your selection"
-          className="sticky bottom-0 z-10 flex flex-col gap-5 rounded-t-[var(--radius-sheet)] border-t border-house-800 bg-house-900 p-5 lg:static lg:self-start lg:rounded-lg lg:border-t-0"
-        >
-          {reservation.current && heldSummary ? (
-            <HoldPanel
-              timedHold={reservation.current}
-              timeZone={show.venue.timezone}
-              seatSummary={`${heldSummary.seats.length} ${heldSummary.seats.length === 1 ? 'seat' : 'seats'}: ${heldSummary.groups.map(groupLabel).join(', ')}`}
-              total={heldSummary.total}
-              expiringSoon={reservation.expiringSoon}
-              onExtend={reservation.extend}
-              extending={reservation.extending}
-              extendError={reservation.extendError}
-              onChangeSeats={() => void onChangeSeats()}
-              releasing={reservation.releasing}
-              releaseError={reservation.releaseError}
-            />
-          ) : (
-            <SelectionPanel
-              summary={summary}
-              onClear={() => {
-                selectedRef.current = [];
-                setSelected([]);
-                setNotice(null);
-                setReserveError(null);
-              }}
-              action={
-                <div className="flex flex-col gap-2">
-                  {reserveError && <InlineAlert tone="danger" title={reserveError} />}
-                  <Button
-                    onClick={() => void onReserve()}
-                    disabled={reservation.reserving || reservation.loading}
-                  >
-                    {reservation.reserving ? 'Reserving…' : 'Reserve seats'}
-                  </Button>
-                </div>
-              }
-            />
-          )}
-          <div className="border-t border-house-800 pt-4">
-            <ViewFromSeatButton
-              seat={entrySeat}
-              open={viewed !== null && viewed.id === entrySeat?.id}
-              onOpen={(seat) =>
-                seatView.label ? onViewSeatChange(seat) : seatView.open(seat.label)
-              }
-            />
-          </div>
-          <div className="hidden border-t border-house-800 pt-4 lg:block">
-            <SeatInfo seat={hovered} />
-          </div>
-        </aside>
-      </div>
+        </PayBar>
+      ) : summary.seats.length > 0 ? (
+        <PayBar>
+          <SelectionBar
+            summary={summary}
+            target={count}
+            busy={reservation.reserving || reservation.loading}
+            reserving={reservation.reserving}
+            error={reserveError}
+            onPay={() => void onReserve()}
+          />
+        </PayBar>
+      ) : null}
+
+      {sheetOpen && (
+        <SeatCountSheet
+          initial={count ?? 2}
+          onChoose={onChooseCount}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </div>
   );
 }

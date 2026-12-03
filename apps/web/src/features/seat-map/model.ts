@@ -78,10 +78,50 @@ export interface FloorBand {
 /** Space left between floors on the plan, in metres. */
 export const FLOOR_GAP_M = 2.2;
 
+/** One seat category within a price-class band. */
+export interface PriceClass {
+  categoryId: string;
+  name: string;
+  colorHex: string;
+  price: Money | null;
+  /** Seats of this category in the band. */
+  seats: number;
+}
+
+/**
+ * A run of consecutive rows (front to back, same floor) whose seats are mostly one category:
+ * the seat page draws a price heading such as "₹350 Premium" over each band (booking-site
+ * convention). Rows that mix categories list every category in the band.
+ */
+export interface PriceClassBand {
+  /** Categories in the band, the dominant one first. */
+  classes: PriceClass[];
+  rowIds: string[];
+  floorLevel: number;
+  /** Horizontal extent of the band's seats (metres). */
+  minX: number;
+  maxX: number;
+  /** Plan z of the band's heading, just behind its back row. */
+  headingZ: number;
+}
+
+/** Extra plan space between price-class bands, so each heading has room (seat page only). */
+export const PRICE_CLASS_GAP_M = 1;
+
+export interface SeatModelOptions {
+  /**
+   * Open a gap of this many metres between price-class bands on the 2D plan. Only `planZ`
+   * moves; the real geometry (`z`, the 3D view, view metrics) is untouched. Default 0.
+   */
+  priceClassGapM?: number;
+}
+
 export interface SeatModel {
   seats: MapSeat[];
   elements: PlanElement[];
   floorBands: FloorBand[];
+  /** Price-class bands, front to back. */
+  priceClasses: PriceClassBand[];
   byId: Map<string, MapSeat>;
   rows: MapRow[];
   /** Plan bounds in metres, including the screen. */
@@ -96,6 +136,7 @@ export function buildSeatModel(
   prices: ShowDetail['prices'],
   /** Seats held by the customer's own hold: shown as `M` instead of `H`. */
   mine: ReadonlySet<string> = NO_SEATS,
+  options: SeatModelOptions = {},
 ): SeatModel {
   const states = new Map(seatMap?.seats ?? []);
   const categories = new Map(layout.categories.map((c) => [c.id, c]));
@@ -192,13 +233,22 @@ export function buildSeatModel(
     };
   });
 
+  const priceClasses = priceClassBands(rows, priceByCategory, options.priceClassGapM ?? 0, {
+    elements,
+    floorBands,
+  });
+
   const halfScreen = layout.screen.widthM / 2;
   const xs = seats.flatMap((seat) => [seat.x - seat.widthM / 2, seat.x + seat.widthM / 2]);
   const zs = [...seats.map((seat) => seat.planZ), ...elements.map((e) => e.planZ + e.d / 2)];
+  if ((options.priceClassGapM ?? 0) > 0) {
+    zs.push(...priceClasses.map((band) => band.headingZ + 0.2));
+  }
   return {
     seats,
     elements,
     floorBands,
+    priceClasses,
     byId: new Map(seats.map((seat) => [seat.id, seat])),
     rows,
     bounds: {
@@ -210,6 +260,95 @@ export function buildSeatModel(
     screenWidthM: layout.screen.widthM,
     screenCurvatureRadiusM: layout.screen.curvatureRadiusM,
   };
+}
+
+const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+
+/**
+ * Groups rows into price-class bands and, when `gapM` > 0, pushes each band back by `gapM`
+ * per band in front of it (seats, plan elements and floor labels alike), leaving room for a
+ * heading behind every band. Mutates `planZ` of the seats and the given extras.
+ */
+function priceClassBands(
+  rows: MapRow[],
+  priceByCategory: Map<string, Money>,
+  gapM: number,
+  extras: { elements: PlanElement[]; floorBands: FloorBand[] },
+): PriceClassBand[] {
+  const ordered = rows
+    .map((row) => ({ row, z: average(row.seats.map((seat) => seat.planZ)) }))
+    .sort((a, b) => a.z - b.z);
+
+  const dominant = (row: MapRow) => {
+    const counts = new Map<string, number>();
+    for (const seat of row.seats)
+      counts.set(seat.categoryId, (counts.get(seat.categoryId) ?? 0) + 1);
+    return [...counts.entries()].sort(
+      ([a, countA], [b, countB]) =>
+        countB - countA ||
+        (priceByCategory.get(b)?.amountMinor ?? 0) - (priceByCategory.get(a)?.amountMinor ?? 0) ||
+        a.localeCompare(b),
+    )[0]![0];
+  };
+
+  const groups: { rows: MapRow[]; key: string; floorLevel: number }[] = [];
+  for (const { row } of ordered) {
+    const key = dominant(row);
+    const floorLevel = row.seats[0]!.floorLevel;
+    const last = groups[groups.length - 1];
+    if (last && last.key === key && last.floorLevel === floorLevel) last.rows.push(row);
+    else groups.push({ rows: [row], key, floorLevel });
+  }
+
+  // Boundaries between bands, in plan z before any shift.
+  const extent = (group: (typeof groups)[number]) => {
+    const zs = group.rows.flatMap((row) => row.seats.map((seat) => seat.planZ));
+    return { front: Math.min(...zs), back: Math.max(...zs) };
+  };
+  const extents = groups.map(extent);
+  const boundaries = extents.slice(1).map((e, i) => (extents[i]!.back + e.front) / 2);
+  const shiftAt = (z: number) => gapM * boundaries.filter((b) => b < z).length;
+
+  if (gapM > 0) {
+    for (const element of extras.elements) element.planZ += shiftAt(element.planZ);
+    // A floor label sits just in front of its floor's first band: it moves with that band.
+    for (const band of extras.floorBands) {
+      const first = groups.findIndex((group) => group.floorLevel === band.floorLevel);
+      band.planZ += gapM * Math.max(0, first);
+    }
+    groups.forEach((group, i) => {
+      for (const row of group.rows) for (const seat of row.seats) seat.planZ += gapM * i;
+    });
+  }
+
+  return groups.map((group, i) => {
+    const seats = group.rows.flatMap((row) => row.seats);
+    const classes = new Map<string, PriceClass>();
+    for (const seat of seats) {
+      const entry = classes.get(seat.categoryId) ?? {
+        categoryId: seat.categoryId,
+        name: seat.categoryName,
+        colorHex: seat.colorHex,
+        price: seat.price,
+        seats: 0,
+      };
+      entry.seats += 1;
+      classes.set(seat.categoryId, entry);
+    }
+    const back = extents[i]!.back + (gapM > 0 ? gapM * i : 0);
+    return {
+      classes: [...classes.values()].sort(
+        (a, b) =>
+          Number(b.categoryId === group.key) - Number(a.categoryId === group.key) ||
+          b.seats - a.seats,
+      ),
+      rowIds: group.rows.map((row) => row.id),
+      floorLevel: group.floorLevel,
+      minX: Math.min(...seats.map((seat) => seat.x - seat.widthM / 2)),
+      maxX: Math.max(...seats.map((seat) => seat.x + seat.widthM / 2)),
+      headingZ: back + 0.45 + gapM / 2,
+    };
+  });
 }
 
 /** Screen-reader description of a seat, e.g. "Row B, seat 7, Premium, ₹350.00, available". */

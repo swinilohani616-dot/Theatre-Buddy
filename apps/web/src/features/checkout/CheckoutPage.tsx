@@ -125,53 +125,90 @@ export function CheckoutPage() {
   const free = data?.total.amountMinor === 0;
 
   return (
-    <CheckoutFrame title="Checkout">
-      <Link to={backToShow} className="text-sm text-projector-muted underline">
+    <CheckoutFrame title="Checkout" wide>
+      <Link to={backToShow} className="text-sm text-ink-muted underline">
         Back to seats
       </Link>
-      <h1 className="mt-2 font-display text-3xl font-bold">Checkout</h1>
-      {show.data && (
-        <p className="mt-2 text-projector-muted">
-          {show.data.event.title} · {formatDateTime(show.data.startsAt, show.data.venue.timezone)} ·{' '}
-          {show.data.venue.name}, {show.data.hall.name}
-        </p>
-      )}
-      <div className="mt-3">
-        <DeadlineCountdown
-          deadline={timedHold.hold.expiresAt}
-          offsetMs={timedHold.offsetMs}
-          suffix="left to complete your booking."
-        />
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-4xl">Checkout</h1>
+        <div className="rounded-md border border-line bg-paper px-3 py-2">
+          <DeadlineCountdown
+            deadline={timedHold.hold.expiresAt}
+            offsetMs={timedHold.offsetMs}
+            suffix="left to complete your booking."
+          />
+        </div>
       </div>
 
-      <div className="mt-8 flex flex-col gap-6 rounded-lg bg-house-900 p-5">
-        {quote.isPending ? (
+      {quote.isPending ? (
+        <div className="mt-6">
           <PageSkeleton label="Pricing your seats" />
-        ) : quote.isError && !data ? (
+        </div>
+      ) : quote.isError && !data ? (
+        <div className="mt-6">
           <QueryError error={quote.error} onRetry={() => void quote.refetch()} />
-        ) : data ? (
-          <>
-            <div>
-              <h2 className="font-display text-xl font-bold">Your seats</h2>
-              <ul className="mt-3 flex flex-col gap-1">
+        </div>
+      ) : data ? (
+        <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex flex-col gap-6">
+            <section
+              aria-labelledby="checkout-show"
+              className="rounded-lg border border-line bg-paper p-5"
+            >
+              {show.data ? (
+                <>
+                  <h2 id="checkout-show" className="font-display text-2xl">
+                    {show.data.event.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {show.data.event.certification ? `${show.data.event.certification} · ` : ''}
+                    {show.data.format} · {show.data.event.language}
+                  </p>
+                  <p className="mt-3 font-mono text-sm">
+                    {formatDateTime(show.data.startsAt, show.data.venue.timezone)}
+                  </p>
+                  <p className="text-sm">
+                    {show.data.venue.name}, {show.data.hall.name}
+                  </p>
+                </>
+              ) : (
+                <h2 id="checkout-show" className="font-display text-2xl">
+                  Your show
+                </h2>
+              )}
+              <h3 className="mt-5 text-sm font-semibold text-ink-muted">
+                {data.lines.length === 1 ? '1 seat' : `${data.lines.length} seats`}
+              </h3>
+              <ul className="mt-2 flex flex-col divide-y divide-line border-y border-line">
                 {data.lines.map((line) => (
-                  <li key={line.seatId} className="flex justify-between gap-4 text-sm">
+                  <li key={line.seatId} className="flex justify-between gap-4 py-2 text-sm">
                     <span>
-                      <span className="font-semibold">{line.label}</span>{' '}
-                      <span className="text-projector-muted">{line.category}</span>
+                      <span className="font-mono font-semibold">{line.label}</span>{' '}
+                      <span className="text-ink-muted">{line.category}</span>
                     </span>
                     <span className="tabular">{formatMoney(line.price)}</span>
                   </li>
                 ))}
               </ul>
-            </div>
-            <CouponField
-              applied={checkout.couponCode}
-              outcome={data.coupon}
-              checking={quote.isFetching}
-              onApply={checkout.applyCoupon}
-              onRemove={checkout.removeCoupon}
-            />
+            </section>
+            <section className="rounded-lg border border-line bg-paper p-5">
+              <CouponField
+                applied={checkout.couponCode}
+                outcome={data.coupon}
+                checking={quote.isFetching}
+                onApply={checkout.applyCoupon}
+                onRemove={checkout.removeCoupon}
+              />
+            </section>
+          </div>
+
+          <section
+            aria-labelledby="order-summary"
+            className="flex flex-col gap-5 rounded-lg border border-line bg-paper p-5 md:sticky md:top-4"
+          >
+            <h2 id="order-summary" className="font-display text-xl">
+              Order summary
+            </h2>
             <PriceBreakdown
               price={data}
               couponCode={data.coupon?.applied ? data.coupon.code : null}
@@ -192,14 +229,14 @@ export function CheckoutPage() {
                   ? 'Confirm booking'
                   : `Pay ${formatMoney(data.total)}`}
             </Button>
-            <p className="text-xs text-projector-muted">
+            <p className="text-xs text-ink-muted">
               {free
                 ? 'Nothing to pay: your tickets are issued straight away.'
                 : 'Prices include taxes. You will pay on the next step.'}
             </p>
-          </>
-        ) : null}
-      </div>
+          </section>
+        </div>
+      ) : null}
     </CheckoutFrame>
   );
 }

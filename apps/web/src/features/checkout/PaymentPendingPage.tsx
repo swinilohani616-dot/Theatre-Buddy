@@ -170,12 +170,12 @@ export function PaymentPendingPage() {
           <div role="status" className="flex flex-col items-center gap-4 py-10 text-center">
             <span
               aria-hidden="true"
-              className="size-10 animate-spin rounded-full border-4 border-house-600 border-t-aisle motion-reduce:animate-none"
+              className="size-10 animate-spin rounded-full border-4 border-line border-t-signal motion-reduce:animate-none"
             />
             <p className="font-semibold">
               Confirming your payment of {formatMoney(status.amount)}…
             </p>
-            <p className="text-sm text-projector-muted">
+            <p className="text-sm text-ink-muted">
               This usually takes a few seconds. Please don't close this page.
             </p>
           </div>
@@ -185,7 +185,7 @@ export function PaymentPendingPage() {
 
   return (
     <CheckoutFrame title="Confirming payment">
-      <h1 className="font-display text-3xl font-bold">Confirming your payment</h1>
+      <h1 className="font-display text-4xl">Confirming your payment</h1>
       <div className="mt-6" aria-live="polite">
         {body}
       </div>
