@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import type { Layout } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
 import { useEffect, useMemo, useRef } from 'react';
 import type { MapSeat } from '../seat-map/model';
@@ -6,17 +7,19 @@ import { CameraRig, type ViewMode } from './camera/CameraRig';
 import { SEAT_FOV_DEG } from './camera/constraints';
 import { overviewPose } from './camera/seatCamera';
 import type { QualitySettings } from './quality/quality';
-import { AudienceHeads } from './scene/AudienceHeads';
+import { Audience } from './scene/Audience';
+import { audienceSeats } from './scene/audience-seats';
 import { Elements } from './scene/Elements';
 import { Hall } from './scene/Hall';
 import { Lighting } from './scene/Lighting';
+import { categoryTones, STAGE } from './scene/palette';
 import { Risers } from './scene/Risers';
 import type { SceneData } from './scene/scene-data';
 import { Screen } from './scene/Screen';
-import { SCENE_COLOURS, seatTransform } from './scene/seat-instances';
+import { SeatHalos } from './scene/SeatHalos';
+import { seatTransform } from './scene/seat-instances';
 import { SeatInstances } from './scene/SeatInstances';
 import { ViewedSeatMarker } from './scene/ViewedSeatMarker';
-import type { Layout } from '@theatre-buddy/contracts';
 
 /**
  * The lazily loaded 3D view (docs/05 §5): everything that needs Three.js lives behind this
@@ -37,6 +40,12 @@ export interface AuditoriumCanvasProps {
   quality: QualitySettings;
   reducedMotion: boolean;
   label: string;
+  /** The film on the screen: its poster (a TMDB URL) and title. Optional; glow without. */
+  poster?: { url: string | null | undefined; title: string | undefined } | null;
+  /** Seats to fill with audience silhouettes; computed from the seat states when omitted. */
+  audienceSeatIds?: readonly string[];
+  /** Keyboard "+" / "−" from a seat turn "Fit screen" off / on. */
+  onFitScreen?: (on: boolean) => void;
   onPick: (seatId: string) => void;
   onTransition: (state: { active: boolean; dim: boolean }) => void;
   onReady: () => void;
@@ -44,14 +53,54 @@ export interface AuditoriumCanvasProps {
   onContextRestored: () => void;
 }
 
+/** Halls with more seats than this draw the simpler seat model on every tier. */
+const DETAILED_SEAT_LIMIT = 2500;
+
 export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
   const { layout, scene, quality } = props;
+  const keyTarget = useRef<HTMLDivElement>(null);
   const overview = useMemo(() => overviewPose(layout), [layout]);
   const viewed = layout.seats.find((s) => s.id === props.viewSeatId);
   const marker = useMemo(() => (viewed ? seatTransform(viewed) : null), [viewed]);
+  const tones = useMemo(() => categoryTones(props.seats.values()), [props.seats]);
+  const seatIds = useMemo(() => scene.seats.groups.flatMap((g) => g.seatIds), [scene]);
+  const audience = useMemo(() => {
+    if (!props.showAudience) return [];
+    if (props.audienceSeatIds) return props.audienceSeatIds;
+    return audienceSeats({
+      seatIds,
+      stateOf: (id) => props.seats.get(id)?.state,
+      selected: props.selected,
+      viewSeatId: props.viewSeatId,
+    }).seatIds;
+  }, [
+    props.showAudience,
+    props.audienceSeatIds,
+    seatIds,
+    props.seats,
+    props.selected,
+    props.viewSeatId,
+  ]);
+  const mine = useMemo(
+    () =>
+      layout.seats
+        .filter((s) => props.seats.get(s.id)?.state === 'M' && scene.seats.index.has(s.id))
+        .map(seatTransform),
+    [layout, props.seats, scene],
+  );
+  const detail =
+    quality.seatDetail === 'high' && seatIds.length <= DETAILED_SEAT_LIMIT ? 'high' : 'low';
+  const lit: ViewMode = props.mode === 'seat' && props.seatPose ? 'seat' : 'overview';
 
   return (
-    <div className="absolute inset-0 touch-none" role="img" aria-label={props.label}>
+    <div
+      ref={keyTarget}
+      className="absolute inset-0 touch-none outline-none focus-visible:ring-2 focus-visible:ring-bone focus-visible:ring-inset"
+      role="application"
+      aria-roledescription="3D view"
+      aria-label={props.label}
+      tabIndex={0}
+    >
       <Canvas
         frameloop="demand"
         dpr={quality.dpr}
@@ -64,38 +113,45 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
           position: [overview.position.x, overview.position.y, overview.position.z],
         }}
       >
-        <color attach="background" args={[SCENE_COLOURS.house950]} />
+        <color attach="background" args={[STAGE.stage]} />
         <ContextWatch onLost={props.onContextLost} onRestored={props.onContextRestored} />
         <FirstFrame onReady={props.onReady} />
-        <Lighting />
-        <Hall hall={scene.hall} />
+        <Lighting mode={lit} reducedMotion={props.reducedMotion} />
+        <Hall hall={scene.hall} dressing={scene.dressing} washes={quality.atmosphere} />
         <Risers steps={scene.steps} />
-        <Screen screen={scene.screen} columns={quality.curvedScreenColumns} />
+        <Screen
+          screen={scene.screen}
+          hall={scene.hall}
+          columns={quality.curvedScreenColumns}
+          poster={props.poster ?? null}
+          textureWidth={quality.screenTextureWidth}
+        />
         <Elements elements={scene.elements} />
         <SeatInstances
           groups={scene.seats.groups}
           seats={props.seats}
           selected={props.selected}
+          tones={tones}
+          detail={detail}
           onPick={props.onPick}
         />
+        <SeatHalos transforms={mine} />
         <ViewedSeatMarker transform={props.mode === 'overview' ? marker : null} />
-        {props.showAudience && (
-          <AudienceHeads
-            heads={scene.heads}
-            excludeSeatId={props.viewSeatId}
-            segments={quality.headSegments}
-          />
+        {props.showAudience && scene.people && (
+          <Audience people={scene.people} seatIds={audience} segments={quality.headSegments} />
         )}
         <CameraRig
           mode={props.mode}
           seatId={props.viewSeatId}
           seatPose={props.seatPose}
-          overview={overview}
+          layout={layout}
           hall={scene.hall}
           screen={scene.screen}
           resetToken={props.resetToken}
           fitScreen={props.fitScreen}
           reducedMotion={props.reducedMotion}
+          keyTarget={keyTarget}
+          {...(props.onFitScreen ? { onFitScreen: props.onFitScreen } : {})}
           onTransition={props.onTransition}
         />
       </Canvas>

@@ -1,6 +1,7 @@
 import type { Layout } from '@theatre-buddy/contracts';
 import { HEAD_ABOVE_EYE_M, seatEye, type Vec3 } from '@theatre-buddy/venue-geometry';
 import { layoutProblem } from '../camera/seatCamera';
+import { buildDressing, type Dressing } from './hall-dressing';
 import { buildRiserSteps, type RiserStep } from './riser-steps';
 import { buildSeatInstances, type SeatInstances } from './seat-instances';
 
@@ -22,8 +23,12 @@ export interface SceneData {
   steps: RiserStep[];
   seats: SeatInstances;
   elements: ElementBox[];
-  /** Head of a seated person at each drawable seat (for the optional audience preview). */
+  /** Head of a seated person at each drawable seat (the obstruction measure's spheres). */
   heads: { seatId: string; centre: Vec3 }[];
+  /** Where a seated person would be in each drawable seat (for the audience silhouettes). */
+  people: { seatId: string; floor: Vec3; rotationY: number; eyeHeight: number }[];
+  /** Acoustic panels, sconces, step lights and exit signs. */
+  dressing: Dressing;
 }
 
 export type SceneResult = { ok: true; data: SceneData } | { ok: false; reason: string };
@@ -46,18 +51,26 @@ export function buildSceneData(layout: Layout): SceneResult {
     return { ok: false, reason: "None of this hall's seats has a usable position." };
   }
   const drawable = layout.seats.filter((s) => seats.index.has(s.id));
+  const steps = buildRiserSteps({ ...layout, seats: drawable });
   return {
     ok: true,
     data: {
       hall: layout.hall,
       screen: layout.screen,
-      steps: buildRiserSteps({ ...layout, seats: drawable }),
+      steps,
       seats,
       elements: elementBoxes(layout),
       heads: drawable.map((seat) => {
         const eye = seatEye(seat);
         return { seatId: seat.id, centre: { ...eye, y: eye.y + HEAD_ABOVE_EYE_M } };
       }),
+      people: drawable.map((seat) => ({
+        seatId: seat.id,
+        floor: { ...seat.position },
+        rotationY: (seat.rotationYDeg * Math.PI) / 180,
+        eyeHeight: seat.eyeHeightM,
+      })),
+      dressing: buildDressing({ ...layout, seats: drawable }, steps),
     },
   };
 }

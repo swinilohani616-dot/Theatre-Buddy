@@ -6,7 +6,8 @@ import { buildSeatModel } from '../../seat-map/model';
 import { buildRiserSteps, riserTriangles, SLAB_THICKNESS_M } from './riser-steps';
 import { buildSceneData, elementBoxes } from './scene-data';
 import { screenMesh } from './screen-geometry';
-import { buildSeatInstances, seatColour, SEAT_WIDTH_FILL } from './seat-instances';
+import { seatColour, seatGlow, STAGE } from './palette';
+import { buildSeatInstances, SEAT_WIDTH_FILL } from './seat-instances';
 
 /** A curved, raked hall with a curved screen, a recliner row, a pillar and a balcony. */
 const CURVED_HALL: LayoutSpecInput = {
@@ -132,17 +133,23 @@ describe('seat instances', () => {
     expect(instances.index.size).toBe(small.seats.length - 4);
   });
 
-  it('colours seats from the same states as the 2D map', () => {
-    expect(seatColour('A', '#B4485F', false)).toBe('#B4485F');
-    expect(seatColour('A', '#B4485F', true)).toBe('#E9A23B');
-    expect(seatColour('H', '#B4485F', false)).toBe('#7A7294');
-    // Seats reserved by this customer are amber, like a selection.
-    expect(seatColour('M', '#B4485F', false)).toBe('#E9A23B');
-    // Booked and unsellable seats are the category colour dimmed towards house-800.
-    const dimmed = seatColour('B', '#B4485F', false);
-    expect(dimmed).toBe(seatColour('X', '#B4485F', false));
-    expect(dimmed).not.toBe('#B4485F');
-    expect(Number.parseInt(dimmed.slice(1, 3), 16)).toBeLessThan(0x60);
+  it('colours seats from the same states as the 2D map, in the stage palette', () => {
+    expect(seatColour('A', STAGE.velvet, false)).toBe(STAGE.velvet);
+    // Your seats (selected, or reserved for you) are signal orange and glow.
+    expect(seatColour('A', STAGE.velvet, true)).toBe(STAGE.signal);
+    expect(seatColour('M', STAGE.velvet, false)).toBe(STAGE.signal);
+    expect(seatGlow('M', false)).toBeGreaterThan(seatGlow('A', true));
+    expect(seatGlow('A', true)).toBeGreaterThan(0);
+    expect(seatGlow('A', false)).toBe(0);
+    expect(seatGlow('B', false)).toBe(0);
+    // Held seats are half-dimmed; booked and unsellable seats fade further into the dark.
+    const held = seatColour('H', STAGE.velvet, false);
+    const dimmed = seatColour('B', STAGE.velvet, false);
+    expect(dimmed).toBe(seatColour('X', STAGE.velvet, false));
+    const red = (hex: string) => Number.parseInt(hex.slice(1, 3), 16);
+    expect(red(held)).toBeLessThan(red(STAGE.velvet));
+    expect(red(dimmed)).toBeLessThan(red(held));
+    expect(red(dimmed)).toBeLessThan(0x60);
   });
 });
 

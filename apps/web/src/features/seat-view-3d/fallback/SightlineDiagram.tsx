@@ -12,16 +12,16 @@ export function SightlineDiagram({ layout, seat }: { layout: Layout; seat: Layou
   const diagram = useMemo(() => buildSightlineDiagram(layout, seat), [layout, seat]);
   return (
     <div className="grid items-start gap-4 md:grid-cols-2">
-      <figure className="rounded-md bg-house-950 p-3">
+      <figure className="rounded-md border border-stage-line bg-stage-raised p-3">
         <SideView side={diagram.side} label={seat.label} />
-        <figcaption className="mt-2 text-sm text-projector-muted">
+        <figcaption className="mt-2 text-sm text-bone-muted">
           From the side: your eyes, the people in front of you, and the lines to the top and bottom
           of the picture.
         </figcaption>
       </figure>
-      <figure className="rounded-md bg-house-950 p-3">
+      <figure className="rounded-md border border-stage-line bg-stage-raised p-3">
         <TopView top={diagram.top} label={seat.label} />
-        <figcaption className="mt-2 text-sm text-projector-muted">
+        <figcaption className="mt-2 text-sm text-bone-muted">
           From above: the shaded wedge is how much of your view the screen fills.
         </figcaption>
       </figure>
@@ -45,7 +45,7 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
         width={side.depth}
         height={side.height}
         fill="none"
-        stroke="var(--color-house-600)"
+        stroke="var(--color-stage-line)"
         strokeWidth={0.06}
       />
       {side.steps.map((step, i) => (
@@ -55,7 +55,7 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
           y={flip(step.top)}
           width={Math.abs(step.back - step.front)}
           height={step.top - step.bottom}
-          fill="var(--color-house-800)"
+          fill="#2c2b27"
         />
       ))}
       {side.elements.map((element, i) => (
@@ -65,7 +65,7 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
           y={flip(element.y + element.h)}
           width={element.d}
           height={element.h}
-          fill="var(--color-house-500)"
+          fill="#55534c"
         />
       ))}
       <line
@@ -73,7 +73,7 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
         y1={flip(side.screen.bottom)}
         x2={side.screen.z}
         y2={flip(side.screen.top)}
-        stroke="var(--color-projector)"
+        stroke="var(--color-bone)"
         strokeWidth={0.25}
       />
       {[side.screen.top, side.screen.bottom].map((y) => (
@@ -83,7 +83,7 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
           y1={flip(side.eye.y)}
           x2={side.screen.z}
           y2={flip(y)}
-          stroke="var(--color-aisle)"
+          stroke="var(--color-signal)"
           strokeWidth={0.05}
           strokeDasharray="0.25 0.15"
         />
@@ -94,15 +94,15 @@ function SideView({ side, label }: { side: SideElevation; label: string }) {
           cx={head.z}
           cy={flip(head.y)}
           r={head.r * 1.6}
-          fill="var(--color-projector-muted)"
+          fill="var(--color-bone-muted)"
         />
       ))}
-      <circle cx={side.eye.z} cy={flip(side.eye.y)} r={0.22} fill="var(--color-aisle)" />
+      <circle cx={side.eye.z} cy={flip(side.eye.y)} r={0.22} fill="var(--color-signal)" />
       <text
         x={side.screen.z + 0.35}
         y={flip(side.screen.top) - 0.3}
         fontSize={0.6}
-        className="fill-projector-muted"
+        className="fill-bone-muted"
       >
         Screen
       </text>
@@ -126,10 +126,10 @@ function TopView({ top, label }: { top: TopPlan; label: string }) {
         width={top.width}
         height={top.depth}
         fill="none"
-        stroke="var(--color-house-600)"
+        stroke="var(--color-stage-line)"
         strokeWidth={0.06}
       />
-      <polygon points={points(top.wedge)} fill="var(--color-aisle)" fillOpacity={0.16} />
+      <polygon points={points(top.wedge)} fill="var(--color-signal)" fillOpacity={0.16} />
       {top.elements.map((element, i) => (
         <rect
           key={i}
@@ -137,22 +137,22 @@ function TopView({ top, label }: { top: TopPlan; label: string }) {
           y={element.z - element.d / 2}
           width={element.w}
           height={element.d}
-          fill="var(--color-house-500)"
+          fill="#55534c"
         />
       ))}
       {top.seats.map((seat) =>
         seat.viewed ? null : (
-          <circle key={seat.id} cx={seat.x} cy={seat.z} r={0.16} fill="var(--color-house-600)" />
+          <circle key={seat.id} cx={seat.x} cy={seat.z} r={0.16} fill="var(--color-stage-line)" />
         ),
       )}
       <polyline
         points={points(top.screen)}
         fill="none"
-        stroke="var(--color-projector)"
+        stroke="var(--color-bone)"
         strokeWidth={0.2}
         strokeLinecap="round"
       />
-      <circle cx={top.eye.x} cy={top.eye.z} r={0.3} fill="var(--color-aisle)" />
+      <circle cx={top.eye.x} cy={top.eye.z} r={0.3} fill="var(--color-signal)" />
     </svg>
   );
 }

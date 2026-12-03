@@ -1,4 +1,5 @@
-import { formatMoney, type Layout } from '@theatre-buddy/contracts';
+import { useQueryClient } from '@tanstack/react-query';
+import { formatMoney, type Layout, type ShowDetail } from '@theatre-buddy/contracts';
 import {
   lazy,
   Suspense,
@@ -9,8 +10,8 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
-import { Button } from '../../design-system/Button';
-import { InlineAlert } from '../../design-system/InlineAlert';
+import { useParams } from 'react-router';
+import { catalogKeys } from '../../api/catalog';
 import type { MapSeat, SeatModel } from '../seat-map/model';
 import { neighbour } from '../seat-map/selection';
 import type { ViewMode } from './camera/CameraRig';
@@ -19,7 +20,10 @@ import { SightlineDiagram } from './fallback/SightlineDiagram';
 import { loadAuditoriumCanvas } from './loadCanvas';
 import { ViewMetricsPanel } from './overlays/ViewMetricsPanel';
 import { detectQuality, probeWebGL, qualitySettings } from './quality/quality';
+import { audienceCaption, audienceSeats } from './scene/audience-seats';
 import { buildSceneData } from './scene/scene-data';
+import { Button } from '../../design-system/Button';
+import { StageAlert } from './stage-ui';
 import { useFullscreen } from './useFullscreen';
 import { useReducedMotion } from './useReducedMotion';
 import { ViewerErrorBoundary } from './ViewerErrorBoundary';
@@ -36,20 +40,39 @@ interface SeatViewerProps {
   selected: ReadonlySet<string>;
   /** Last message from the selection rules, e.g. "B6 is not available." */
   notice: string | null;
+  /**
+   * The film's poster (TMDB URL), shown on the 3D screen. Optional: when left out, the
+   * viewer looks up the show of the current `/shows/:showId` route in the query cache;
+   * `null` means "no poster" (the screen glows).
+   */
+  posterUrl?: string | null;
+  /** The film's title, written on the screen beside the poster. */
+  filmTitle?: string;
   onChangeSeat: (seat: MapSeat) => void;
   onToggleSelect: (seat: MapSeat) => void;
   onClose: () => void;
 }
 
+/** The show of the current route, if the page has already loaded it. */
+function useCachedShow(): ShowDetail | undefined {
+  const { showId } = useParams();
+  const client = useQueryClient();
+  return showId ? client.getQueryData<ShowDetail>(catalogKeys.show(showId)) : undefined;
+}
+
 /**
- * The 3D seat view (docs/05): toolbar, the lazily loaded canvas (or the diagram fallback
- * without WebGL), and the metrics panel. Owns the viewer state; the 2D container owns the
- * seat and the selection, so both views always agree.
+ * The 3D seat view (docs/05), on the black stage (docs/13 §2): toolbar, the lazily loaded
+ * canvas (or the diagram fallback without WebGL), and the metrics panel. Owns the viewer
+ * state; the 2D container owns the seat and the selection, so both views always agree.
  */
 export function SeatViewer(props: SeatViewerProps) {
   const { layout, model, label } = props;
   const seat = model.seats.find((s) => s.label === label) ?? null;
   const layoutSeat = seat ? layout.seats.find((s) => s.id === seat.id) : undefined;
+  const cachedShow = useCachedShow();
+  const posterUrl = props.posterUrl !== undefined ? props.posterUrl : cachedShow?.event.posterUrl;
+  const filmTitle = props.filmTitle ?? cachedShow?.event.title;
+  const poster = useMemo(() => ({ url: posterUrl, title: filmTitle }), [posterUrl, filmTitle]);
 
   const scene = useMemo(() => buildSceneData(layout), [layout]);
   const pose = useMemo(
@@ -90,22 +113,39 @@ export function SeatViewer(props: SeatViewerProps) {
     },
     [model, onChangeSeat],
   );
-  const onTransition = useCallback((state: { active: boolean; dim: boolean }) => {
-    setDimmed(state.active && state.dim);
-  }, []);
-  const onReady = useCallback(() => setReady(true), []);
-  const onContextLost = useCallback(() => setContextLost(true), []);
+  const onTransition = useCallback(
+    (state: { active: boolean; dim: boolean }) => {
+      setDimmed(state.active && state.dim);
+    },
+    [setDimmed],
+  );
+  const onReady = useCallback(() => setReady(true), [setReady]);
+  const onContextLost = useCallback(() => setContextLost(true), [setContextLost]);
   const restart = useCallback(() => {
     setContextLost(false);
     setReady(false);
     setCanvasKey((key) => key + 1);
-  }, []);
+  }, [setContextLost, setReady, setCanvasKey]);
 
+  const audience = useMemo(() => {
+    if (!showAudience || !scene.ok) return null;
+    return audienceSeats({
+      seatIds: scene.data.seats.groups.flatMap((g) => g.seatIds),
+      stateOf: (id) => model.byId.get(id)?.state,
+      selected: props.selected,
+      viewSeatId: seat?.id ?? null,
+    });
+  }, [showAudience, scene, model, props.selected, seat]);
+
+  // Arrow keys step through the row (Page Up / Page Down too); inside the 3D view the
+  // arrows turn the camera instead (the canvas handles and stops them).
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const back = event.key === 'ArrowLeft' || event.key === 'PageUp';
+    const forward = event.key === 'ArrowRight' || event.key === 'PageDown';
+    if (!back && !forward) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select')) return;
-    const to = event.key === 'ArrowLeft' ? previous : next;
+    const to = back ? previous : next;
     event.preventDefault();
     if (to) onChangeSeat(to);
   }
@@ -116,13 +156,17 @@ export function SeatViewer(props: SeatViewerProps) {
   const chrome = `transition-opacity ease-in-out motion-reduce:transition-none ${
     dimmed ? 'opacity-15 duration-[900ms]' : 'opacity-100 duration-[600ms]'
   }`;
+  const hint =
+    viewMode === 'seat'
+      ? 'Drag or use the arrow keys to look around · Page Up / Page Down change seat'
+      : 'Drag to orbit, pinch or + / − to zoom · select a seat to view from it';
 
   return (
     <>
       {/* House lights down: the page around the viewer fades while the camera flies. */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-30 bg-house-950 transition-opacity ease-in-out motion-reduce:transition-none ${
+        className={`pointer-events-none fixed inset-0 z-30 bg-stage transition-opacity ease-in-out motion-reduce:transition-none ${
           dimmed ? 'opacity-85 duration-[900ms]' : 'opacity-0 duration-[600ms]'
         }`}
       />
@@ -130,7 +174,7 @@ export function SeatViewer(props: SeatViewerProps) {
         ref={root}
         aria-labelledby="seat-view-title"
         onKeyDown={onKeyDown}
-        className={`z-40 flex scroll-mt-4 flex-col gap-4 bg-house-900 p-4 ${
+        className={`focus-on-dark @container z-40 flex scroll-mt-4 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
           fullscreen.overlay ? 'fixed inset-0 overflow-auto' : 'relative rounded-lg'
         } ${fullscreen.active ? 'h-full' : ''}`}
       >
@@ -140,14 +184,17 @@ export function SeatViewer(props: SeatViewerProps) {
               id="seat-view-title"
               ref={heading}
               tabIndex={-1}
-              className="font-display text-2xl font-bold outline-none"
+              className="font-display text-3xl text-bone outline-none"
             >
               {seat ? `View from ${seat.label}` : `View from ${label}`}
             </h2>
             {seat && (
-              <p className="text-sm text-projector-muted">
+              <p className="mt-1 text-sm text-bone-muted">
                 Row {seat.rowLabel}, seat {seat.number}, {seat.categoryName}
-                {seat.price && seat.state === 'A' ? `, ${formatMoney(seat.price)}` : ''}
+                {seat.price && seat.state === 'A' ? ', ' : ''}
+                {seat.price && seat.state === 'A' ? (
+                  <span className="font-mono text-bone">{formatMoney(seat.price)}</span>
+                ) : null}
                 {seat.state === 'M' ? ', reserved for you' : ''}
                 {seat.state !== 'A' && seat.state !== 'M' && !props.selected.has(seat.id)
                   ? ', not available'
@@ -155,15 +202,15 @@ export function SeatViewer(props: SeatViewerProps) {
               </p>
             )}
           </div>
-          <Button variant="secondary" onClick={props.onClose}>
+          <Button variant="stage" onClick={props.onClose}>
             Back to the seat map
           </Button>
         </header>
 
         {!seat || !layoutSeat ? (
-          <InlineAlert tone="danger" title={`There is no seat ${label} in this hall`}>
+          <StageAlert tone="danger" title={`There is no seat ${label} in this hall`}>
             Go back to the seat map and choose a seat to see the view from it.
-          </InlineAlert>
+          </StageAlert>
         ) : (
           <>
             <div className={chrome}>
@@ -191,62 +238,77 @@ export function SeatViewer(props: SeatViewerProps) {
             </div>
 
             {pose && !pose.ok && (
-              <InlineAlert tone="danger" title="Seat view isn't available for this seat">
+              <StageAlert tone="danger" title="Seat view isn't available for this seat">
                 {pose.reason} The overview still shows where it is.
-              </InlineAlert>
+              </StageAlert>
             )}
 
             {threeD && scene.ok ? (
-              <div
-                className={`relative w-full overflow-hidden rounded-md bg-house-950 ${
-                  fullscreen.active ? 'min-h-[50dvh] flex-1' : 'h-[min(62dvh,560px)] min-h-72'
-                }`}
-              >
-                <ViewerErrorBoundary key={canvasKey} onError={() => setCrashed(true)}>
-                  <Suspense fallback={<ViewerSkeleton layout={layout} step="code" />}>
-                    <AuditoriumCanvas
-                      key={canvasKey}
-                      layout={layout}
-                      scene={scene.data}
-                      seats={model.byId}
-                      selected={props.selected}
-                      viewSeatId={seat.id}
-                      mode={viewMode}
-                      seatPose={pose?.ok ? { eye: pose.eye, target: pose.target } : null}
-                      resetToken={resetToken}
-                      fitScreen={fitScreen && viewMode === 'seat'}
-                      showAudience={showAudience}
-                      quality={quality}
-                      reducedMotion={reducedMotion}
-                      label={`3D view ${viewMode === 'seat' ? `from ${seat.label}` : 'of the hall'}. Drag to ${viewMode === 'seat' ? 'look around' : 'orbit'}; select a seat to view from it.`}
-                      onPick={onPick}
-                      onTransition={onTransition}
-                      onReady={onReady}
-                      onContextLost={onContextLost}
-                      onContextRestored={restart}
-                    />
-                    {!ready && <ViewerSkeleton layout={layout} step="scene" />}
-                  </Suspense>
-                </ViewerErrorBoundary>
-                {fitScreen && viewMode === 'seat' && (
-                  <p className="absolute top-3 left-3 rounded-sm bg-house-950/80 px-2 py-1 text-xs text-projector">
-                    Fit screen: wider than your eyes see, to show the whole picture
-                  </p>
-                )}
-                {contextLost && (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-house-950/95 p-6 text-center">
-                    <p className="font-semibold">The 3D view was paused</p>
-                    <p className="max-w-sm text-sm text-projector-muted">
-                      The browser took back the graphics memory, which often happens when a tab is
-                      in the background.
-                    </p>
-                    <Button onClick={restart}>Restart the 3D view</Button>
+              <div className="flex flex-col gap-2">
+                <div
+                  className={`relative w-full overflow-hidden rounded-md border border-stage-line bg-stage ${
+                    fullscreen.active ? 'min-h-[50dvh] flex-1' : 'h-[min(66dvh,600px)] min-h-80'
+                  }`}
+                >
+                  <ViewerErrorBoundary key={canvasKey} onError={() => setCrashed(true)}>
+                    <Suspense fallback={<ViewerSkeleton layout={layout} step="code" />}>
+                      <AuditoriumCanvas
+                        key={canvasKey}
+                        layout={layout}
+                        scene={scene.data}
+                        seats={model.byId}
+                        selected={props.selected}
+                        viewSeatId={seat.id}
+                        mode={viewMode}
+                        seatPose={pose?.ok ? { eye: pose.eye, target: pose.target } : null}
+                        resetToken={resetToken}
+                        fitScreen={fitScreen && viewMode === 'seat'}
+                        showAudience={showAudience}
+                        quality={quality}
+                        reducedMotion={reducedMotion}
+                        poster={poster}
+                        {...(audience ? { audienceSeatIds: audience.seatIds } : {})}
+                        onFitScreen={setFitScreen}
+                        label={`3D view ${viewMode === 'seat' ? `from ${seat.label}` : 'of the hall'}. ${hint}.`}
+                        onPick={onPick}
+                        onTransition={onTransition}
+                        onReady={onReady}
+                        onContextLost={onContextLost}
+                        onContextRestored={restart}
+                      />
+                      {!ready && <ViewerSkeleton layout={layout} step="scene" />}
+                    </Suspense>
+                  </ViewerErrorBoundary>
+                  <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-1.5">
+                    {fitScreen && viewMode === 'seat' && (
+                      <p className="rounded-sm bg-stage/85 px-2 py-1 text-xs text-bone">
+                        Fit screen: wider than your eyes see, to show the whole picture
+                      </p>
+                    )}
+                    {audience && (
+                      <p className="rounded-sm bg-stage/85 px-2 py-1 text-xs text-bone">
+                        {audienceCaption(audience)}
+                      </p>
+                    )}
                   </div>
-                )}
+                  {contextLost && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-stage/95 p-6 text-center">
+                      <p className="font-semibold text-bone">The 3D view was paused</p>
+                      <p className="max-w-sm text-sm text-bone-muted">
+                        The browser took back the graphics memory, which often happens when a tab is
+                        in the background.
+                      </p>
+                      <Button variant="primary" onClick={restart}>
+                        Restart the 3D view
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <p className={`text-xs text-bone-muted ${chrome}`}>{hint}</p>
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <p className="text-sm text-projector-muted">
+                <p className="text-sm text-bone-muted">
                   {!scene.ok
                     ? `${scene.reason} Here is what we can show from the seat's position.`
                     : crashed
@@ -263,7 +325,7 @@ export function SeatViewer(props: SeatViewerProps) {
                 selected={props.selected.has(seat.id)}
                 onToggle={props.onToggleSelect}
               />
-              <p role="status" aria-live="polite" className="text-sm text-danger">
+              <p role="status" aria-live="polite" className="text-sm text-signal">
                 {props.notice}
               </p>
             </div>
@@ -272,7 +334,7 @@ export function SeatViewer(props: SeatViewerProps) {
               {pose?.ok ? (
                 <ViewMetricsPanel seat={layoutSeat} />
               ) : (
-                <p className="text-sm text-projector-muted">
+                <p className="text-sm text-bone-muted">
                   View measurements aren't shown because this seat's position is invalid.
                 </p>
               )}
@@ -295,16 +357,21 @@ function SelectButton({
 }) {
   if (selected) {
     return (
-      <Button variant="secondary" onClick={() => onToggle(seat)}>
+      <Button variant="stage" onClick={() => onToggle(seat)}>
         Remove {seat.label} from your selection
       </Button>
     );
   }
   if (seat.state === 'M') {
-    return <p className="text-sm text-aisle">{seat.label} is reserved for you.</p>;
+    return (
+      <p className="flex items-center gap-2 text-sm font-semibold text-bone">
+        <span aria-hidden="true" className="size-2.5 rounded-full bg-signal" />
+        {seat.label} is reserved for you.
+      </p>
+    );
   }
   return (
-    <Button disabled={seat.state !== 'A'} onClick={() => onToggle(seat)}>
+    <Button variant="primary" disabled={seat.state !== 'A'} onClick={() => onToggle(seat)}>
       Select {seat.label}
     </Button>
   );

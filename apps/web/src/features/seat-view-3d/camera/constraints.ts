@@ -45,13 +45,19 @@ export function headingPitch(direction: Vec3): { heading: number; pitch: number 
   };
 }
 
-/** Unit direction for a heading and pitch: the inverse of `headingPitch`. */
-export function lookDirection(heading: number, pitch: number): Vec3 {
-  return {
-    x: -Math.sin(heading) * Math.cos(pitch),
-    y: Math.sin(pitch),
-    z: -Math.cos(heading) * Math.cos(pitch),
-  };
+/**
+ * Unit direction for a heading and pitch: the inverse of `headingPitch`. Writes into `out`
+ * when given, so the per-frame camera update allocates nothing.
+ */
+export function lookDirection(
+  heading: number,
+  pitch: number,
+  out: Vec3 = { x: 0, y: 0, z: 0 },
+): Vec3 {
+  out.x = -Math.sin(heading) * Math.cos(pitch);
+  out.y = Math.sin(pitch);
+  out.z = -Math.cos(heading) * Math.cos(pitch);
+  return out;
 }
 
 /**

@@ -2,17 +2,20 @@ import { CameraControls, type CameraControlsImpl } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { Layout } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Box3, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { keyAction } from '../interaction/keyboard';
 import { useLookAround } from '../interaction/useLookAround';
 import {
+  clampLook,
   headingPitch,
   lookDirection,
   OVERVIEW_LIMITS,
   SEAT_FOV_DEG,
   type Look,
 } from './constraints';
-import { fitScreenFov, type OrbitPose } from './seatCamera';
+import { arcPoint } from './framing';
+import { fitScreenFov, overviewMaxDistance, overviewPose, type OrbitPose } from './seatCamera';
 import {
   easeInOutCubic,
   transitionDuration,
@@ -27,12 +30,16 @@ interface CameraRigProps {
   seatId: string | null;
   /** Validated seat pose; null when the seat can't be viewed (the rig stays in overview). */
   seatPose: { eye: Vec3; target: Vec3 } | null;
-  overview: OrbitPose;
+  /** The layout the overview frames (hall, screen and seats). */
+  layout: Pick<Layout, 'hall' | 'screen' | 'seats'>;
   hall: Layout['hall'];
   screen: Layout['screen'];
   resetToken: number;
   fitScreen: boolean;
   reducedMotion: boolean;
+  /** The focusable element that receives the keyboard controls. */
+  keyTarget: RefObject<HTMLElement | null>;
+  onFitScreen?: (on: boolean) => void;
   onTransition: (state: { active: boolean; dim: boolean }) => void;
 }
 
@@ -46,6 +53,8 @@ interface Flight {
   from: Pose;
   to: Pose;
   duration: number;
+  /** Metres the path bows upwards at its middle (0 for a straight hop). */
+  lift: number;
   start: number | null;
 }
 
@@ -60,27 +69,32 @@ function poseLookingAt(eye: Vec3, target: Vec3): Pose {
 
 /**
  * Camera modes (docs/05 §6). Overview: orbit with drei CameraControls inside polar,
- * distance and target limits. Seat view: the camera is pinned at the seat's eye and can
- * only turn (yaw ±70°, pitch −25…+45°). Between them the rig flies the camera itself:
- * position eased linearly, orientation by quaternion slerp, 900 ms, or a cut when the user
- * prefers reduced motion.
+ * distance and target limits, framed to fit the viewport. Seat view: the camera is pinned
+ * at the seat's eye and can only turn (yaw ±70°, pitch −25…+45°). Between them the rig
+ * flies the camera itself on a gentle arc (eased, orientation by quaternion slerp), 900 ms,
+ * or cuts when the user prefers reduced motion. Nothing is allocated per frame.
  */
 export function CameraRig({
   mode,
   seatId,
   seatPose,
-  overview,
+  layout,
   hall,
   screen,
   resetToken,
   fitScreen,
   reducedMotion,
+  keyTarget,
+  onFitScreen,
   onTransition,
 }: CameraRigProps) {
   // Cameras are mutable Three.js objects: read them through get() inside effects and frames.
   const get = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
   const aspect = useThree((state) => state.size.width / Math.max(1, state.size.height));
+  // Re-frame only when the shape of the viewport really changes (rotation, full screen).
+  const aspectBucket = Math.round(aspect * 10) / 10;
+  const overview = useMemo(() => overviewPose(layout, aspectBucket), [layout, aspectBucket]);
 
   const effective: ViewMode = mode === 'seat' && seatPose ? 'seat' : 'overview';
   const destination = effective === 'seat' ? `seat:${seatId}` : 'overview';
@@ -96,6 +110,8 @@ export function CameraRig({
     : { heading: 0, pitch: 0 };
   const look = useRef<Look>({ yaw: 0, pitch: base.pitch });
   const settledInSeat = effective === 'seat' && arrived === destination;
+  // Scratch objects reused every frame.
+  const scratch = useRef({ point: { x: 0, y: 0, z: 0 }, from: { x: 0, y: 0, z: 0 } });
 
   // The camera starts at the overview pose.
   useLayoutEffect(() => {
@@ -126,11 +142,13 @@ export function CameraRig({
     const { camera } = get();
     cameraMode.current = effective;
     look.current = { yaw: 0, pitch: base.pitch };
+    const distance = camera.position.distanceTo(to.position);
     flight.current = {
       key: destination,
       from: { position: camera.position.clone(), quaternion: camera.quaternion.clone() },
       to,
       duration: transitionDuration(kind),
+      lift: kind === 'flight' ? Math.min(4, distance * 0.12) : 0,
       start: null,
     };
     onTransition({ active: kind !== 'cut', dim: kind === 'flight' && effective === 'seat' });
@@ -149,9 +167,16 @@ export function CameraRig({
       }
       const t = current.duration === 0 ? 1 : (now - current.start) / current.duration;
       const eased = easeInOutCubic(t);
-      camera.position.lerpVectors(current.from.position, current.to.position, eased);
+      const { point, from } = scratch.current;
+      from.x = current.from.position.x;
+      from.y = current.from.position.y;
+      from.z = current.from.position.z;
+      arcPoint(from, current.to.position, eased, current.lift, point);
+      camera.position.set(point.x, point.y, point.z);
       camera.quaternion.slerpQuaternions(current.from.quaternion, current.to.quaternion, eased);
       if (t >= 1) {
+        camera.position.copy(current.to.position);
+        camera.quaternion.copy(current.to.quaternion);
         flight.current = null;
         setArrived(current.key);
         onTransition({ active: false, dim: false });
@@ -161,13 +186,10 @@ export function CameraRig({
     }
     if (settledInSeat && seatPose) {
       // Pinned at the eye: only the direction changes.
-      const direction = lookDirection(base.heading + look.current.yaw, look.current.pitch);
-      camera.position.copy(vec(seatPose.eye));
-      camera.lookAt(
-        seatPose.eye.x + direction.x,
-        seatPose.eye.y + direction.y,
-        seatPose.eye.z + direction.z,
-      );
+      const { point } = scratch.current;
+      lookDirection(base.heading + look.current.yaw, look.current.pitch, point);
+      camera.position.set(seatPose.eye.x, seatPose.eye.y, seatPose.eye.z);
+      camera.lookAt(seatPose.eye.x + point.x, seatPose.eye.y + point.y, seatPose.eye.z + point.z);
     }
   });
 
@@ -206,6 +228,36 @@ export function CameraRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetToken]);
 
+  // Keyboard: arrows look around (seat) or orbit (overview); + and − zoom or fit the screen.
+  useEffect(() => {
+    const element = keyTarget.current;
+    if (!element) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const action = keyAction(event.key, effective);
+      if (!action) return;
+      event.preventDefault();
+      event.stopPropagation(); // arrows here turn the camera instead of changing seat
+      if (action.kind === 'look') {
+        if (!settledInSeat) return;
+        look.current = clampLook(
+          { yaw: look.current.yaw + action.yaw, pitch: look.current.pitch + action.pitch },
+          base.pitch,
+        );
+        invalidate();
+      } else if (action.kind === 'orbit') {
+        void controls.current?.rotate(action.azimuth, action.polar, !reducedMotion);
+      } else if (action.kind === 'zoom') {
+        const step = action.direction * 3;
+        void controls.current?.dolly(step, !reducedMotion);
+      } else if (action.kind === 'fit') {
+        onFitScreen?.(action.on);
+      }
+    };
+    element.addEventListener('keydown', onKey);
+    return () => element.removeEventListener('keydown', onKey);
+  }, [keyTarget, effective, settledInSeat, base.pitch, invalidate, reducedMotion, onFitScreen]);
+
   const orbiting = effective === 'overview' && arrived === 'overview';
   return orbiting ? (
     <OverviewControls
@@ -230,6 +282,8 @@ function OverviewControls({
   reducedMotion: boolean;
 }) {
   const camera = useThree((state) => state.camera);
+  const touched = useRef(false);
+  const framed = useRef(overview);
   useLayoutEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -240,24 +294,32 @@ function OverviewControls({
         new Vector3(hall.widthM / 2, hall.heightM, hall.depthM),
       ),
     );
-    const { target: t } = overview;
-    void controls.setLookAt(
-      camera.position.x,
-      camera.position.y,
-      camera.position.z,
-      t.x,
-      t.y,
-      t.z,
-      false,
-    );
-  }, [controlsRef, overview, hall, camera]);
+    const onStart = () => {
+      touched.current = true;
+    };
+    controls.addEventListener('controlstart', onStart);
+    return () => controls.removeEventListener('controlstart', onStart);
+  }, [controlsRef, hall]);
+
+  useLayoutEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const { target: t, position: p } = overview;
+    const reframe = framed.current !== overview && !touched.current;
+    framed.current = overview;
+    // On arrival keep where the flight landed; when the viewport changes shape and the
+    // user hasn't moved the camera, re-frame the whole hall.
+    const from = reframe ? p : camera.position;
+    void controls.setLookAt(from.x, from.y, from.z, t.x, t.y, t.z, reframe && !reducedMotion);
+  }, [controlsRef, overview, camera, reducedMotion]);
+
   return (
     <CameraControls
       ref={controlsRef}
       minPolarAngle={OVERVIEW_LIMITS.minPolar}
       maxPolarAngle={OVERVIEW_LIMITS.maxPolar}
       minDistance={OVERVIEW_LIMITS.minDistance}
-      maxDistance={OVERVIEW_LIMITS.maxDistance}
+      maxDistance={overviewMaxDistance(overview)}
       smoothTime={reducedMotion ? 0 : 0.25}
       draggingSmoothTime={reducedMotion ? 0 : 0.1}
     />

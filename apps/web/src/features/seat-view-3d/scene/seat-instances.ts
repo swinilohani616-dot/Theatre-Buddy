@@ -1,6 +1,5 @@
 import type { Layout, LayoutSeat, SeatType } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
-import type { MapSeatState } from '../../seat-map/model';
 
 /**
  * Seat instances for the 3D scene (docs/05 §5, §9). One InstancedMesh per seat model;
@@ -97,38 +96,4 @@ export function buildSeatInstances(layout: Pick<Layout, 'hall' | 'seats'>): Seat
     group.transforms.push(seatTransform(seat));
   }
   return { groups: [...groups.values()].filter((g) => g.seatIds.length > 0), index, rejected };
-}
-
-/** Palette (docs/11 §2) as used in the 3D scene. */
-export const SCENE_COLOURS = {
-  aisle: '#E9A23B',
-  house500: '#7A7294',
-  house800: '#252033',
-  house900: '#1A1624',
-  house950: '#120F1A',
-  projector: '#F3ECDF',
-};
-
-function mix(hexA: string, hexB: string, amountOfB: number): string {
-  const parse = (hex: string) => {
-    const value = Number.parseInt(hex.replace('#', ''), 16);
-    return [(value >> 16) & 255, (value >> 8) & 255, value & 255] as const;
-  };
-  const a = parse(hexA);
-  const b = parse(hexB);
-  const channel = (i: 0 | 1 | 2) => Math.round(a[i] + (b[i] - a[i]) * amountOfB);
-  return `#${((channel(0) << 16) | (channel(1) << 8) | channel(2)).toString(16).padStart(6, '0')}`;
-}
-
-/**
- * Seat colour in 3D, from the same seat state the 2D map uses: selected seats are amber,
- * available seats show their category colour, seats being booked by someone else are
- * grey-violet, and booked or unsellable seats are the category colour dimmed into the dark.
- */
-export function seatColour(state: MapSeatState, categoryHex: string, selected: boolean): string {
-  // Seats you have reserved look like selected ones, as on the 2D map.
-  if (selected || state === 'M') return SCENE_COLOURS.aisle;
-  if (state === 'A') return categoryHex;
-  if (state === 'H') return SCENE_COLOURS.house500;
-  return mix(categoryHex, SCENE_COLOURS.house800, 0.75);
 }
