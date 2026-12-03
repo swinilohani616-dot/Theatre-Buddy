@@ -157,7 +157,10 @@ function OverviewBody({ data }: { data: AdminOverview }) {
                       <span className="text-xs text-projector-muted">{show.format}</span>
                     </td>
                     <td className="px-4 py-2">
-                      <Link to={`/admin/theatres/${show.venue.id}`} className="hover:text-aisle">
+                      <Link
+                        to={`/admin/theatres/${show.venue.id}`}
+                        className="hover:text-signal-text"
+                      >
                         {show.venue.name}
                       </Link>
                       <span className="text-projector-muted"> · {show.hall.name}</span>

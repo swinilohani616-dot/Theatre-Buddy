@@ -85,11 +85,14 @@ function BookingDetail({ booking }: { booking: AdminBookingDetail }) {
         <p>{formatDateTime(booking.show.startsAt, tz)}</p>
         <p className="text-sm text-projector-muted">
           {booking.show.venueName}, {booking.show.hallName} ·{' '}
-          <Link to={`/admin/shows/${booking.show.id}`} className="text-aisle hover:underline">
+          <Link to={`/admin/shows/${booking.show.id}`} className="text-signal-text hover:underline">
             Show details
           </Link>{' '}
           ·{' '}
-          <Link to={`/admin/shows/${booking.show.id}/seats`} className="text-aisle hover:underline">
+          <Link
+            to={`/admin/shows/${booking.show.id}/seats`}
+            className="text-signal-text hover:underline"
+          >
             Seat monitor
           </Link>
         </p>

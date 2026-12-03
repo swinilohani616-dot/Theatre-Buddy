@@ -74,7 +74,7 @@ function DiffView({ entry }: { entry: AuditDetail }) {
       {same > 0 && (
         <button
           type="button"
-          className="self-start text-sm text-aisle underline-offset-2 hover:underline"
+          className="self-start text-sm text-signal-text underline-offset-2 hover:underline"
           onClick={() => setShowSame((v) => !v)}
           aria-expanded={showSame}
         >
@@ -163,7 +163,7 @@ export function AuditDrawer({ id, onClose }: { id: string; onClose: () => void }
                 <dd className="break-all">
                   {entry.data.entityType} ·{' '}
                   {href ? (
-                    <Link to={href} className="font-mono text-aisle hover:underline">
+                    <Link to={href} className="font-mono text-signal-text hover:underline">
                       {entry.data.entityId}
                     </Link>
                   ) : (

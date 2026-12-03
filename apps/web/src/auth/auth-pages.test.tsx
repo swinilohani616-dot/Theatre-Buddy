@@ -48,7 +48,7 @@ describe('LoginPage', () => {
     fill('Password', 'velvet-curtain-42');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
-    expect(await screen.findByRole('link', { name: 'Asha' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Account menu for Asha/ })).toBeTruthy();
     const login = requests.find((r) => r.path === '/api/v1/auth/login');
     expect(login?.body).toEqual({ email: 'asha@example.com', password: 'velvet-curtain-42' });
   });

@@ -20,16 +20,19 @@ export function RouteErrorPage() {
   return (
     <section
       role="alert"
-      className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center px-6 text-center"
+      className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center bg-canvas px-6 text-ink"
     >
       <title>Something went wrong – Theatre Buddy</title>
-      <h1 className="font-display text-3xl font-bold">This page failed to load</h1>
-      <p className="mt-3 text-projector-muted">
+      <h1 className="font-display text-4xl">This page failed to load</h1>
+      <p className="mt-3 text-ink-muted">
         Reload to try again. If it keeps happening, check the service status page.
       </p>
       <div className="mt-8 flex gap-3">
         <Button onClick={() => window.location.reload()}>Reload page</Button>
-        <a href="/status" className="self-center text-sm text-projector-muted underline">
+        <a
+          href="/status"
+          className="self-center rounded-sm text-sm text-ink underline underline-offset-2"
+        >
           Service status
         </a>
       </div>

@@ -252,8 +252,9 @@ describe('layout editor', () => {
     expect(await screen.findByText('Add seat categories first')).toBeTruthy();
   });
 
-  it('offers a retry when the hall cannot be loaded', async () => {
+  it('explains a hall the staff member cannot open, without a pointless retry', async () => {
     setup({ routes: { [`GET /api/v1/admin/halls/${HALL}`]: problem(403, 'FORBIDDEN') } });
-    expect(await screen.findByText("This couldn't be loaded")).toBeTruthy();
+    expect(await screen.findByText("You don't have access to this")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });

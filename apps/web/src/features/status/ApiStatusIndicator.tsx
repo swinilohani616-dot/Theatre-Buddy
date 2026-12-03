@@ -6,7 +6,7 @@ export function ApiStatusIndicator() {
   const { data, isPending, isError } = useReadiness();
 
   const state = isPending
-    ? { label: 'Checking service', dot: 'bg-house-500' }
+    ? { label: 'Checking service', dot: 'bg-ink-faint' }
     : isError
       ? { label: 'Service offline', dot: 'bg-danger' }
       : data.status === 'ok'
@@ -16,7 +16,7 @@ export function ApiStatusIndicator() {
   return (
     <Link
       to="/status"
-      className="inline-flex items-center gap-2 rounded-sm text-sm text-projector-muted hover:text-projector"
+      className="inline-flex items-center gap-2 rounded-sm text-sm text-ink-muted hover:text-ink"
     >
       <span aria-hidden="true" className={`size-2 rounded-full ${state.dot}`} />
       {state.label}

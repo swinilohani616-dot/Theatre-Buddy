@@ -106,14 +106,14 @@ export function ShowsTable({ shows, categoryName, selected, onToggle, onToggleAl
                 <td className="p-3 whitespace-nowrap">
                   <Link
                     to={`/admin/shows/${show.id}`}
-                    className="text-aisle hover:underline"
+                    className="text-signal-text hover:underline"
                     aria-label={`Details of ${show.event.title}, ${when}`}
                   >
                     Details
                   </Link>
                   <Link
                     to={`/admin/shows/${show.id}/seats`}
-                    className="ml-3 text-aisle hover:underline"
+                    className="ml-3 text-signal-text hover:underline"
                     aria-label={`Seats of ${show.event.title}, ${when}`}
                   >
                     Seats

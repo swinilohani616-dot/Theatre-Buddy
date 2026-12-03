@@ -21,10 +21,10 @@
   --color-line: #cfccc2; /* borders and dividers */
   --color-ink: #0d0d0d; /* primary text, top bar */
   --color-ink-soft: #222220; /* raised dark surfaces */
-  --color-ink-muted: #484640; /* secondary text (8.6:1 on canvas) */
+  --color-ink-muted: #484640; /* secondary text (8.0:1 on canvas) */
   --color-ink-faint: #8a877d; /* disabled text, placeholders (graphics only) */
 
-  /* Actions. Ink text on signal (6.5:1); signal is never used for small text on bone. */
+  /* Actions. Ink text on signal (5.9:1); signal is never used for small text on bone. */
   --color-signal: #ff4f1f;
   --color-signal-deep: #d93d12; /* pressed */
   --color-signal-text: #b8330c; /* signal as text on bone (5.1:1) */
@@ -114,9 +114,12 @@
     letter-spacing: -0.01em;
   }
 
-  /* One visible focus style everywhere: 2px ink ring with 2px offset (docs/11 §4). */
+  /*
+   * One visible focus style everywhere: a 2px ring with 2px offset, ink on the light page.
+   * Dark surfaces (top bar, stage) add `focus-on-dark` so the ring turns bone.
+   */
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--focus-ring, var(--color-ink));
     outline-offset: 2px;
   }
 
@@ -133,4 +136,41 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* The wordmark: Archivo at its widest and heaviest. Used nowhere else. */
+@utility font-wordmark {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+/* Hide scrollbars on horizontal rails that have their own arrow buttons (still scrollable). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Focus ring colour for a subtree: bone on ink / stage surfaces, ink back on paper inside them. */
+@utility focus-on-dark {
+  --focus-ring: var(--color-bone);
+}
+@utility focus-on-light {
+  --focus-ring: var(--color-ink);
 }

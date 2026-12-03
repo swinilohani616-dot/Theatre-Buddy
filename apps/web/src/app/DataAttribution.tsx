@@ -32,11 +32,11 @@ export function DataAttribution() {
   const usesTmdb = useSyncExternalStore(subscribe, () => cacheHasTmdbData(cache.getAll()));
 
   return (
-    <div className="flex flex-col gap-1 text-xs text-projector-muted">
+    <div className="flex flex-col gap-1 text-xs text-ink-muted">
       <p>
         <a
           href="https://www.openstreetmap.org/copyright"
-          className="underline-offset-2 hover:text-projector hover:underline"
+          className="underline-offset-2 hover:text-ink hover:underline"
           rel="noreferrer"
           target="_blank"
         >
@@ -47,7 +47,7 @@ export function DataAttribution() {
         <p>
           <a
             href="https://www.themoviedb.org/"
-            className="underline-offset-2 hover:text-projector hover:underline"
+            className="underline-offset-2 hover:text-ink hover:underline"
             rel="noreferrer"
             target="_blank"
           >

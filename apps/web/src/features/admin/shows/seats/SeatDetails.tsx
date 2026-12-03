@@ -57,7 +57,7 @@ function OccupiedDetails({
               Booking{' '}
               <Link
                 to={`/admin/bookings/${detail.bookingId}`}
-                className="text-aisle hover:underline"
+                className="text-signal-text hover:underline"
               >
                 {detail.bookingRef}
               </Link>
@@ -70,7 +70,10 @@ function OccupiedDetails({
         <>
           <p>
             Booked:{' '}
-            <Link to={`/admin/bookings/${detail.bookingId}`} className="text-aisle hover:underline">
+            <Link
+              to={`/admin/bookings/${detail.bookingId}`}
+              className="text-signal-text hover:underline"
+            >
               {detail.bookingRef}
             </Link>
           </p>
