@@ -1,9 +1,10 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Layout } from '@theatre-buddy/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PUNE, SHOW, SHOW_ID } from '../../test/fixtures';
+import { PUNE, SHOW, SHOW_ID, USER } from '../../test/fixtures';
 import { makeLayout, makeSeatMap, PRICES } from '../../test/layout-fixture';
-import { mockApi, renderRoute } from '../../test/render';
+import { applyAuthResponse } from '../../auth/session';
+import { mockApi, problem, renderRoute } from '../../test/render';
 import { resetWebGLProbeForTests } from './quality/quality';
 
 /**
@@ -149,5 +150,39 @@ describe('3D seat view without WebGL', () => {
     ).toBeTruthy();
     expect(within(viewer()).queryByRole('img', { name: /Side view/ })).toBeNull();
     expect(within(viewer()).queryByText('View score')).toBeNull();
+  });
+});
+
+describe('3D seat view with a reservation (Phase 6)', () => {
+  it('shows a seat you have reserved as yours, not as unavailable', async () => {
+    applyAuthResponse({ user: USER, accessToken: 'access-token', expiresIn: 900 });
+    const now = Date.now();
+    mockApi({
+      'GET /api/v1/cities': { body: [PUNE] },
+      [`GET /api/v1/shows/${SHOW_ID}`]: { body: show },
+      [`GET /api/v1/layouts/${layout.id}`]: { body: layout },
+      [`GET /api/v1/shows/${SHOW_ID}/seat-map`]: { body: makeSeatMap(layout, { B9: 'H' }) },
+      [`GET /api/v1/shows/${SHOW_ID}/my-hold`]: {
+        body: {
+          hold: {
+            holdId: '0190f0a0-0000-7000-8000-000000000h01',
+            status: 'ACTIVE',
+            showId: SHOW_ID,
+            seatIds: ['seat-B9'],
+            expiresAt: new Date(now + 8 * 60_000).toISOString(),
+            serverTime: new Date(now).toISOString(),
+            availabilityVersion: 1,
+            extensionsRemaining: 1,
+          },
+        },
+      },
+      'POST /api/v1/auth/refresh': problem(401, 'REFRESH_INVALID'),
+    });
+    renderRoute(`/shows/${SHOW_ID}?view=B9`);
+    await screen.findByRole('heading', { name: 'View from B9' });
+    expect(await within(viewer()).findByText(/, reserved for you/)).toBeTruthy();
+    expect(within(viewer()).queryByText(/not available/)).toBeNull();
+    expect(within(viewer()).getByText('B9 is reserved for you.')).toBeTruthy();
+    expect(within(viewer()).queryByRole('button', { name: 'Select B9' })).toBeNull();
   });
 });

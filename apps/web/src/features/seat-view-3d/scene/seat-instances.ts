@@ -1,5 +1,6 @@
 import type { Layout, LayoutSeat, SeatType } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
+import type { MapSeatState } from '../../seat-map/model';
 
 /**
  * Seat instances for the 3D scene (docs/05 §5, §9). One InstancedMesh per seat model;
@@ -124,12 +125,9 @@ function mix(hexA: string, hexB: string, amountOfB: number): string {
  * available seats show their category colour, seats being booked by someone else are
  * grey-violet, and booked or unsellable seats are the category colour dimmed into the dark.
  */
-export function seatColour(
-  state: 'A' | 'H' | 'B' | 'X',
-  categoryHex: string,
-  selected: boolean,
-): string {
-  if (selected) return SCENE_COLOURS.aisle;
+export function seatColour(state: MapSeatState, categoryHex: string, selected: boolean): string {
+  // Seats you have reserved look like selected ones, as on the 2D map.
+  if (selected || state === 'M') return SCENE_COLOURS.aisle;
   if (state === 'A') return categoryHex;
   if (state === 'H') return SCENE_COLOURS.house500;
   return mix(categoryHex, SCENE_COLOURS.house800, 0.75);

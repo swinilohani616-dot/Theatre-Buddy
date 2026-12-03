@@ -136,6 +136,8 @@ describe('seat instances', () => {
     expect(seatColour('A', '#B4485F', false)).toBe('#B4485F');
     expect(seatColour('A', '#B4485F', true)).toBe('#E9A23B');
     expect(seatColour('H', '#B4485F', false)).toBe('#7A7294');
+    // Seats reserved by this customer are amber, like a selection.
+    expect(seatColour('M', '#B4485F', false)).toBe('#E9A23B');
     // Booked and unsellable seats are the category colour dimmed towards house-800.
     const dimmed = seatColour('B', '#B4485F', false);
     expect(dimmed).toBe(seatColour('X', '#B4485F', false));

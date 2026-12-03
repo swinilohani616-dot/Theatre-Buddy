@@ -148,7 +148,10 @@ export function SeatViewer(props: SeatViewerProps) {
               <p className="text-sm text-projector-muted">
                 Row {seat.rowLabel}, seat {seat.number}, {seat.categoryName}
                 {seat.price && seat.state === 'A' ? `, ${formatMoney(seat.price)}` : ''}
-                {seat.state !== 'A' && !props.selected.has(seat.id) ? ', not available' : ''}
+                {seat.state === 'M' ? ', reserved for you' : ''}
+                {seat.state !== 'A' && seat.state !== 'M' && !props.selected.has(seat.id)
+                  ? ', not available'
+                  : ''}
               </p>
             )}
           </div>
@@ -296,6 +299,9 @@ function SelectButton({
         Remove {seat.label} from your selection
       </Button>
     );
+  }
+  if (seat.state === 'M') {
+    return <p className="text-sm text-aisle">{seat.label} is reserved for you.</p>;
   }
   return (
     <Button disabled={seat.state !== 'A'} onClick={() => onToggle(seat)}>
