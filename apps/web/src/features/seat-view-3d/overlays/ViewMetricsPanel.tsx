@@ -48,7 +48,7 @@ export function ViewMetricsPanel({ seat }: { seat: LayoutSeat }) {
   return (
     <section
       aria-label={`View from ${seat.label} in numbers`}
-      className="grid items-start gap-3 md:grid-cols-[minmax(14rem,1fr)_2fr]"
+      className="grid items-start gap-3 @3xl:grid-cols-[minmax(14rem,1fr)_2fr]"
     >
       <dl className="rounded-md border border-stage-line bg-stage-raised p-4">
         <div data-metric="score">

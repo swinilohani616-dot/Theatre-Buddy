@@ -61,7 +61,10 @@ export function ViewerSkeleton({ layout, step }: { layout: Layout; step: Loading
           aria-valuetext={`Step ${value} of 3: ${text.toLowerCase()}`}
           className="h-1 overflow-hidden rounded-full bg-stage-raised"
         >
-          <div className="h-full bg-signal transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(value / 3) * 100}%` }} />
+          <div
+            className="h-full bg-signal transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${(value / 3) * 100}%` }}
+          />
         </div>
       </div>
     </div>

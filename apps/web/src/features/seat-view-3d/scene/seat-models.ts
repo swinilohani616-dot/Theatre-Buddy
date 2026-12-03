@@ -156,7 +156,10 @@ export function silhouetteGeometry(headSegments: number): BufferGeometry {
   head.scale(0.85, 1.15, 0.95).translate(0, eye + 0.08, back);
   const neck = new CylinderGeometry(0.05, 0.055, 0.12, 6).translate(0, eye - 0.06, back + 0.02);
   const shoulders = new CylinderGeometry(0.11, 0.11, 0.42, 8);
-  shoulders.rotateZ(Math.PI / 2).scale(1, 1, 0.85).translate(0, eye - 0.17, back + 0.04);
+  shoulders
+    .rotateZ(Math.PI / 2)
+    .scale(1, 1, 0.85)
+    .translate(0, eye - 0.17, back + 0.04);
   const torso = new BoxGeometry(0.36, 0.46, 0.2).translate(0, eye - 0.45, back + 0.05);
   const parts = [head, neck, shoulders, torso].map((p) => p.toNonIndexed());
   const merged = mergeGeometries(parts);

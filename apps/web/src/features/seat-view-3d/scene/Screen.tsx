@@ -147,7 +147,6 @@ function usePicture(
     if (!url) return;
     let cancelled = false;
     let made: Texture | null = null;
-    setState((s) => ({ ...s, url, status: 'loading' }));
     const image = new Image();
     image.crossOrigin = 'anonymous'; // TMDB sends CORS headers; without them the load fails
     image.decoding = 'async';
@@ -155,7 +154,7 @@ function usePicture(
       void drawPoster(image, title, aspect, textureWidth).then((result) => {
         if (cancelled) return;
         if (!result) {
-          setState((s) => ({ ...s, status: 'failed' }));
+          setState((s) => ({ ...s, url, status: 'failed' }));
           return;
         }
         made = result.texture;
@@ -164,7 +163,7 @@ function usePicture(
       });
     };
     image.onerror = () => {
-      if (!cancelled) setState((s) => ({ ...s, status: 'failed' }));
+      if (!cancelled) setState((s) => ({ ...s, url, status: 'failed' }));
     };
     image.src = url;
     return () => {
@@ -175,7 +174,8 @@ function usePicture(
     };
   }, [url, title, aspect, textureWidth, invalidate]);
 
-  const showing = state.url === url ? screenPicture(url, state.status) : 'glow';
+  // Until this URL has loaded (or failed), the state belongs to an earlier one: still loading.
+  const showing = screenPicture(url, state.url === url ? state.status : 'loading');
   return showing === 'poster' && state.texture
     ? { texture: state.texture, tint: state.tint }
     : { texture: null, tint: new Color(ROOM.glow) };
@@ -240,8 +240,9 @@ async function drawPoster(
       bl += pixel[i + 2]!;
     }
     const n = pixel.length / 4;
-    const tint = new Color(`rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(bl / n)})`)
-      .lerp(new Color(ROOM.glow), 0.55);
+    const tint = new Color(
+      `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(bl / n)})`,
+    ).lerp(new Color(ROOM.glow), 0.55);
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = 4;
@@ -268,7 +269,7 @@ function curtainGeometry(screen: SceneData['screen'], hall: SceneData['hall']): 
         const column = Math.round(((position.getX(i) / (outer - inner) + 0.5) * folds * 2) % 2);
         position.setZ(i, column ? 0.07 : -0.07);
       }
-      plane.translate(side * (inner + outer) / 2, top / 2, Math.max(0.12, edge.z - 0.05));
+      plane.translate((side * (inner + outer)) / 2, top / 2, Math.max(0.12, edge.z - 0.05));
       parts.push(plane);
     }
   }

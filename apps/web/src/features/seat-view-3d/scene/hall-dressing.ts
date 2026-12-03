@@ -41,12 +41,8 @@ const SCONCE_EVERY = 3;
 export const MIN_AISLE_M = 0.6;
 const WALL_INSET_M = 0.02;
 
-type Row = Layout['rows'][number];
-
 /** Floor height of the stalls (floor level 0) at depth z: the row whose step covers z. */
-export function stallsFloorAt(
-  layout: Pick<Layout, 'rows' | 'sections'>,
-): (z: number) => number {
+export function stallsFloorAt(layout: Pick<Layout, 'rows' | 'sections'>): (z: number) => number {
   const ground = new Set(layout.sections.filter((s) => s.floorLevel === 0).map((s) => s.id));
   const rows = layout.rows
     .filter((r) => ground.has(r.sectionId) && Number.isFinite(r.zM))
@@ -143,7 +139,8 @@ export function rowAisles(
   const leftEdge = first.position.x - first.widthM / 2;
   const rightEdge = last.position.x + last.widthM / 2;
   const wall = hallWidthM / 2;
-  if (leftEdge - -wall >= MIN_AISLE_M + 0.2) aisles.push(leftEdge - Math.min(0.6, (leftEdge + wall) / 2));
+  if (leftEdge - -wall >= MIN_AISLE_M + 0.2)
+    aisles.push(leftEdge - Math.min(0.6, (leftEdge + wall) / 2));
   for (let i = 0; i < sorted.length - 1; i++) {
     const a = sorted[i]!;
     const b = sorted[i + 1]!;
@@ -151,7 +148,8 @@ export function rowAisles(
     const to = b.position.x - b.widthM / 2;
     if (to - from >= MIN_AISLE_M) aisles.push((from + to) / 2);
   }
-  if (wall - rightEdge >= MIN_AISLE_M + 0.2) aisles.push(rightEdge + Math.min(0.6, (wall - rightEdge) / 2));
+  if (wall - rightEdge >= MIN_AISLE_M + 0.2)
+    aisles.push(rightEdge + Math.min(0.6, (wall - rightEdge) / 2));
   return aisles;
 }
 
@@ -167,7 +165,7 @@ function stepLights(
     seatsByRow.set(seat.rowId, list);
   }
   const lights: Fixture[] = [];
-  for (const row of layout.rows as Row[]) {
+  for (const row of layout.rows) {
     const seats = seatsByRow.get(row.id) ?? [];
     const step = stepByRow.get(row.id);
     for (const x of rowAisles(seats, layout.hall.widthM)) {

@@ -22,7 +22,8 @@ import { ViewMetricsPanel } from './overlays/ViewMetricsPanel';
 import { detectQuality, probeWebGL, qualitySettings } from './quality/quality';
 import { audienceCaption, audienceSeats } from './scene/audience-seats';
 import { buildSceneData } from './scene/scene-data';
-import { StageAlert, StageButton } from './stage-ui';
+import { Button } from '../../design-system/Button';
+import { StageAlert } from './stage-ui';
 import { useFullscreen } from './useFullscreen';
 import { useReducedMotion } from './useReducedMotion';
 import { ViewerErrorBoundary } from './ViewerErrorBoundary';
@@ -112,16 +113,19 @@ export function SeatViewer(props: SeatViewerProps) {
     },
     [model, onChangeSeat],
   );
-  const onTransition = useCallback((state: { active: boolean; dim: boolean }) => {
-    setDimmed(state.active && state.dim);
-  }, []);
-  const onReady = useCallback(() => setReady(true), []);
-  const onContextLost = useCallback(() => setContextLost(true), []);
+  const onTransition = useCallback(
+    (state: { active: boolean; dim: boolean }) => {
+      setDimmed(state.active && state.dim);
+    },
+    [setDimmed],
+  );
+  const onReady = useCallback(() => setReady(true), [setReady]);
+  const onContextLost = useCallback(() => setContextLost(true), [setContextLost]);
   const restart = useCallback(() => {
     setContextLost(false);
     setReady(false);
     setCanvasKey((key) => key + 1);
-  }, []);
+  }, [setContextLost, setReady, setCanvasKey]);
 
   const audience = useMemo(() => {
     if (!showAudience || !scene.ok) return null;
@@ -170,7 +174,7 @@ export function SeatViewer(props: SeatViewerProps) {
         ref={root}
         aria-labelledby="seat-view-title"
         onKeyDown={onKeyDown}
-        className={`z-40 flex scroll-mt-4 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
+        className={`focus-on-dark @container z-40 flex scroll-mt-4 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
           fullscreen.overlay ? 'fixed inset-0 overflow-auto' : 'relative rounded-lg'
         } ${fullscreen.active ? 'h-full' : ''}`}
       >
@@ -198,7 +202,9 @@ export function SeatViewer(props: SeatViewerProps) {
               </p>
             )}
           </div>
-          <StageButton onClick={props.onClose}>Back to the seat map</StageButton>
+          <Button variant="stage" onClick={props.onClose}>
+            Back to the seat map
+          </Button>
         </header>
 
         {!seat || !layoutSeat ? (
@@ -241,9 +247,7 @@ export function SeatViewer(props: SeatViewerProps) {
               <div className="flex flex-col gap-2">
                 <div
                   className={`relative w-full overflow-hidden rounded-md border border-stage-line bg-stage ${
-                    fullscreen.active
-                      ? 'min-h-[50dvh] flex-1'
-                      : 'h-[min(66dvh,600px)] min-h-80'
+                    fullscreen.active ? 'min-h-[50dvh] flex-1' : 'h-[min(66dvh,600px)] min-h-80'
                   }`}
                 >
                   <ViewerErrorBoundary key={canvasKey} onError={() => setCrashed(true)}>
@@ -291,12 +295,12 @@ export function SeatViewer(props: SeatViewerProps) {
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-stage/95 p-6 text-center">
                       <p className="font-semibold text-bone">The 3D view was paused</p>
                       <p className="max-w-sm text-sm text-bone-muted">
-                        The browser took back the graphics memory, which often happens when a tab
-                        is in the background.
+                        The browser took back the graphics memory, which often happens when a tab is
+                        in the background.
                       </p>
-                      <StageButton variant="primary" onClick={restart}>
+                      <Button variant="primary" onClick={restart}>
                         Restart the 3D view
-                      </StageButton>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -353,7 +357,9 @@ function SelectButton({
 }) {
   if (selected) {
     return (
-      <StageButton onClick={() => onToggle(seat)}>Remove {seat.label} from your selection</StageButton>
+      <Button variant="stage" onClick={() => onToggle(seat)}>
+        Remove {seat.label} from your selection
+      </Button>
     );
   }
   if (seat.state === 'M') {
@@ -365,8 +371,8 @@ function SelectButton({
     );
   }
   return (
-    <StageButton variant="primary" disabled={seat.state !== 'A'} onClick={() => onToggle(seat)}>
+    <Button variant="primary" disabled={seat.state !== 'A'} onClick={() => onToggle(seat)}>
       Select {seat.label}
-    </StageButton>
+    </Button>
   );
 }

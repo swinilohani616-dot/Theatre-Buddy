@@ -126,7 +126,11 @@ export function Hall({
       const pool = new PlaneGeometry(0.9, 0.8).rotateX(-Math.PI / 2).translate(0, tread, -0.35);
       parts.push(colourise(place(pool, light), ROOM.lamp, 0.4));
       parts.push(
-        colourise(place(new PlaneGeometry(0.5, 0.16).translate(0, 0, 0.004), light), ROOM.lamp, 0.5),
+        colourise(
+          place(new PlaneGeometry(0.5, 0.16).translate(0, 0, 0.004), light),
+          ROOM.lamp,
+          0.5,
+        ),
       );
     }
     return merge(parts);

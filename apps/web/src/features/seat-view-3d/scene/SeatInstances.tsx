@@ -57,7 +57,10 @@ function seatMaterial(kind: SeatModelKind): MeshStandardMaterial {
   }
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float glow;\nvarying float vGlow;',
+      )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGlow;')
@@ -114,15 +117,14 @@ function SeatGroup({
   onPick,
 }: SeatInstancesProps & { group: SeatInstanceGroup }) {
   const mesh = useRef<InstancedMesh>(null);
-  const geometry = useMemo(() => seatGeometry(group.kind, detail), [group.kind, detail]);
+  const count = group.seatIds.length;
+  const geometry = useMemo(() => {
+    const result = seatGeometry(group.kind, detail);
+    // Per-instance glow strength (0 = none), read by the patched material.
+    result.setAttribute('glow', new InstancedBufferAttribute(new Float32Array(count), 1));
+    return result;
+  }, [group.kind, detail, count]);
   const material = useMemo(() => seatMaterial(group.kind), [group.kind]);
-  const glow = useMemo(
-    () => new InstancedBufferAttribute(new Float32Array(group.seatIds.length), 1),
-    [group.seatIds.length],
-  );
-  useLayoutEffect(() => {
-    geometry.setAttribute('glow', glow);
-  }, [geometry, glow]);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   useLayoutEffect(
     () => () => {
@@ -158,6 +160,7 @@ function SeatGroup({
   useLayoutEffect(() => {
     const target = mesh.current;
     if (!target) return;
+    const glow = target.geometry.getAttribute('glow') as InstancedBufferAttribute;
     const colour = new Color();
     group.seatIds.forEach((id, i) => {
       const seat = seats.get(id);
@@ -169,7 +172,7 @@ function SeatGroup({
     });
     if (target.instanceColor) target.instanceColor.needsUpdate = true;
     glow.needsUpdate = true;
-  }, [group, seats, selected, tones, glow, geometry]);
+  }, [group, seats, selected, tones, geometry]);
 
   function onClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > CLICK_TOLERANCE_PX || event.instanceId === undefined) return;

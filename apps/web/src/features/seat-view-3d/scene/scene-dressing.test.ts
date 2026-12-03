@@ -4,12 +4,7 @@ import { buildSeatModel, type MapSeatState } from '../../seat-map/model';
 import { audienceCaption, audienceSeats } from './audience-seats';
 import { buildDressing, MIN_AISLE_M, rowAisles, stallsFloorAt } from './hall-dressing';
 import { categoryTones } from './palette';
-import {
-  posterLayout,
-  screenPicture,
-  usablePosterUrl,
-  wrapTitle,
-} from './poster-screen';
+import { posterLayout, screenPicture, usablePosterUrl, wrapTitle } from './poster-screen';
 import { buildRiserSteps } from './riser-steps';
 import { buildSceneData } from './scene-data';
 

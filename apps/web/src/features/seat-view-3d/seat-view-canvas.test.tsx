@@ -43,6 +43,9 @@ function StubCanvas(props: AuditoriumCanvasProps) {
       data-reset={props.resetToken}
       data-pose={props.seatPose ? 'yes' : 'no'}
       data-dpr={props.quality.dpr.join(',')}
+      data-poster={props.poster?.url ?? ''}
+      data-title={props.poster?.title ?? ''}
+      data-audience-seats={props.audienceSeatIds?.length ?? ''}
     >
       <button onClick={() => props.onReady()}>Draw first frame</button>
       <button onClick={() => pick('C9')}>Pick C9</button>
@@ -119,6 +122,19 @@ describe('3D seat view with WebGL', () => {
     expect(
       within(controls).getByRole<HTMLButtonElement>('button', { name: 'Fit screen' }).disabled,
     ).toBe(true);
+  });
+
+  it('puts the film on the screen and fills taken seats with an audience', async () => {
+    await openWithCanvas();
+    // Without a posterUrl prop the viewer uses the show the page already loaded.
+    expect(canvas().dataset.poster).toBe(SHOW.event.posterUrl);
+    expect(canvas().dataset.title).toBe(SHOW.event.title);
+    fireEvent.click(within(viewer()).getByRole('button', { name: 'Show audience' }));
+    // Nobody has booked in this fixture: a full-house preview, said so in words.
+    expect(
+      within(viewer()).getByText(/nobody has booked yet, so every seat is filled/),
+    ).toBeTruthy();
+    expect(Number(canvas().dataset.audienceSeats)).toBe(layout.seats.length - 1);
   });
 
   it('picking a seat in 3D moves the view there and focuses it on the 2D map', async () => {

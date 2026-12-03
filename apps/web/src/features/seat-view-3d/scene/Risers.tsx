@@ -22,8 +22,24 @@ export function Risers({ steps }: { steps: RiserStep[] }) {
         const p = step.profile[k]!;
         const q = step.profile[k + 1]!;
         nosing.push(
-          p.x, top, p.front - lift, q.x, top, q.front - lift, q.x, bottom, q.front - lift,
-          p.x, top, p.front - lift, q.x, bottom, q.front - lift, p.x, bottom, p.front - lift,
+          p.x,
+          top,
+          p.front - lift,
+          q.x,
+          top,
+          q.front - lift,
+          q.x,
+          bottom,
+          q.front - lift,
+          p.x,
+          top,
+          p.front - lift,
+          q.x,
+          bottom,
+          q.front - lift,
+          p.x,
+          bottom,
+          p.front - lift,
         );
       }
     }

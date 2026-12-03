@@ -51,7 +51,7 @@ function ToolButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`relative inline-flex min-h-10 items-center gap-1.5 border px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-[120ms] ease-out focus-visible:z-10 focus-visible:outline-bone disabled:cursor-not-allowed disabled:opacity-40 ${SHAPES[shape]} ${
+      className={`relative inline-flex min-h-10 items-center gap-1.5 border px-2.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-[120ms] ease-out focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-40 ${SHAPES[shape]} ${
         pressed
           ? 'z-[1] border-signal bg-signal text-ink'
           : 'border-stage-line bg-stage-raised text-bone hover:border-bone-muted hover:text-white'
@@ -64,7 +64,14 @@ function ToolButton({
 
 const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden="true">
-    <path d={d} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d={d}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 
@@ -90,7 +97,11 @@ export function ViewerToolbar({
   fullscreen,
 }: ToolbarProps) {
   return (
-    <div role="toolbar" aria-label="3D view controls" className="flex flex-wrap items-center gap-1.5">
+    <div
+      role="toolbar"
+      aria-label="3D view controls"
+      className="flex flex-wrap items-center gap-1.5"
+    >
       <div className="flex">
         <ToolButton
           shape="first"

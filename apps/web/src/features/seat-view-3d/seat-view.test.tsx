@@ -90,6 +90,11 @@ describe('3D seat view without WebGL', () => {
     expect(metric('distance')).toBe(before);
     fireEvent.keyDown(viewer(), { key: 'ArrowRight' });
     expect(await screen.findByRole('heading', { name: 'View from B5' })).toBeTruthy();
+    // Page Up / Page Down step too (inside the 3D view the arrows turn the camera instead).
+    fireEvent.keyDown(viewer(), { key: 'PageUp' });
+    expect(await screen.findByRole('heading', { name: 'View from B4' })).toBeTruthy();
+    fireEvent.keyDown(viewer(), { key: 'PageDown' });
+    expect(await screen.findByRole('heading', { name: 'View from B5' })).toBeTruthy();
   });
 
   it('closes back to the map, keeping the seat focused there', async () => {

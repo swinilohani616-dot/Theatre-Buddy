@@ -93,7 +93,11 @@ export function explainMetrics(m: ViewMetrics, score: number): MetricReading[] {
       value: `${m.offAxisDeg.toFixed(0)}°`,
       verdict: m.offAxisDeg <= 15 ? 'good' : m.offAxisDeg <= 35 ? 'fair' : 'poor',
       summary:
-        m.offAxisDeg <= 15 ? 'Head-on' : m.offAxisDeg <= 35 ? 'Slightly to the side' : 'From the side',
+        m.offAxisDeg <= 15
+          ? 'Head-on'
+          : m.offAxisDeg <= 35
+            ? 'Slightly to the side'
+            : 'From the side',
       explanation:
         m.offAxisDeg <= 15
           ? 'You face the screen almost head-on, so the picture keeps its shape.'

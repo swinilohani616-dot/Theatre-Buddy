@@ -256,15 +256,7 @@ export function CameraRig({
     };
     element.addEventListener('keydown', onKey);
     return () => element.removeEventListener('keydown', onKey);
-  }, [
-    keyTarget,
-    effective,
-    settledInSeat,
-    base.pitch,
-    invalidate,
-    reducedMotion,
-    onFitScreen,
-  ]);
+  }, [keyTarget, effective, settledInSeat, base.pitch, invalidate, reducedMotion, onFitScreen]);
 
   const orbiting = effective === 'overview' && arrived === 'overview';
   return orbiting ? (
