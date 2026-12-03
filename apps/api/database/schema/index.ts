@@ -8,3 +8,4 @@ export * from './payments.js';
 export * from './platform.js';
 export * from './reservations.js';
 export * from './ticketing.js';
+export * from './operations.js';

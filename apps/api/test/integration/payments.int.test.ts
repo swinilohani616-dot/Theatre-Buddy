@@ -115,7 +115,7 @@ describe('webhook endpoint', () => {
   it('rejects bad signatures with 400 and unknown providers with 404', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['A1']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'DECLINE');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'DECLINE');
     const [delivery] = fakeProvider(app).takeDeliveries();
     const tampered = {
       ...delivery!,
@@ -143,7 +143,7 @@ describe('duplicate and out-of-order delivery', () => {
   it('stores a webhook delivered 10 times concurrently once and confirms once', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['A2', 'A3']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     const [delivery] = fakeProvider(app).takeDeliveries();
     const responses = await Promise.all(
       Array.from({ length: 10 }, () => postWebhook(app, fakeProvider(app).redeliver(delivery!))),
@@ -198,8 +198,8 @@ describe('duplicate and out-of-order delivery', () => {
     const { bookingId, intent } = await bookAndStartPayment(customer, ['A4']);
     const fake = fakeProvider(app);
     const id = await providerId(intent.paymentId);
-    fake.complete(id, 'DECLINE'); // payment.failed
-    fake.complete(id, 'SUCCEED'); // payment.succeeded (retry on the same payment)
+    await fake.complete(id, 'DECLINE'); // payment.failed
+    await fake.complete(id, 'SUCCEED'); // payment.succeeded (retry on the same payment)
     const [failed, succeeded] = fake.takeDeliveries();
     expect(failed!.type).toBe('payment.failed');
     // The success arrives first, the stale failure afterwards.
@@ -215,7 +215,7 @@ describe('duplicate and out-of-order delivery', () => {
   it('retries an event that arrives before its payment can be matched', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['A5']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     const [delivery] = fakeProvider(app).takeDeliveries();
     // Simulate the webhook overtaking our own write of the provider id and metadata.
     const body = JSON.parse(delivery!.rawBody.toString()) as { data: { paymentId: string } };
@@ -254,7 +254,7 @@ describe('late payments and duplicate charges', () => {
       .create(show.showId, [show.seat('B1'), show.seat('B2')])
       .expect(201);
 
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     for (const delivery of fakeProvider(app).takeDeliveries()) {
       await postWebhook(app, delivery).expect(200);
     }
@@ -282,14 +282,14 @@ describe('late payments and duplicate charges', () => {
     const { bookingId, intent } = await bookAndStartPayment(customer, ['B3']);
     const fake = fakeProvider(app);
     const id = await providerId(intent.paymentId);
-    fake.complete(id, 'DELAY'); // PROCESSING: the bank is still deciding
+    await fake.complete(id, 'DELAY'); // PROCESSING: the bank is still deciding
     await lapseBooking(sql, bookingId, 900); // beyond the processing patience too
     const result = await expireOverdueBookings(checkoutDeps(app));
     expect(result.expired).toBe(1);
     expect((await detail(customer, bookingId)).status).toBe('EXPIRED');
     expect(await seatStatus('B3')).toEqual({ status: 'AVAILABLE', booking_id: null });
 
-    fake.settle(id, 'SUCCEED');
+    await fake.settle(id, 'SUCCEED');
     for (const delivery of fake.takeDeliveries()) await postWebhook(app, delivery).expect(200);
     await drainWebhookInbox(checkoutDeps(app));
     const booking = await detail(customer, bookingId);
@@ -302,12 +302,12 @@ describe('late payments and duplicate charges', () => {
     const customer = await newCustomer();
     const { bookingId, intent: first } = await bookAndStartPayment(customer, ['B4']);
     const fake = fakeProvider(app);
-    fake.complete(await providerId(first.paymentId), 'SUCCEED'); // webhook not delivered yet
+    await fake.complete(await providerId(first.paymentId), 'SUCCEED'); // webhook not delivered yet
     // The customer did not see the result and starts another attempt, which also succeeds.
     const second = paymentIntentResponseSchema.parse(
       (await customer.checkout.pay(bookingId).expect(201)).body,
     );
-    fake.complete(await providerId(second.paymentId), 'SUCCEED');
+    await fake.complete(await providerId(second.paymentId), 'SUCCEED');
     loopback(app).resume();
     for (const delivery of fake.takeDeliveries()) await postWebhook(app, delivery).expect(200);
     await settleWebhooks(app);
@@ -332,7 +332,7 @@ describe('reconciliation', () => {
   it('confirms a booking whose success webhook never arrived', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['C1']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     fakeProvider(app).takeDeliveries(); // the webhook is lost
     await sql.query(`UPDATE payments SET created_at = now() - interval '3 minutes' WHERE id = $1`, [
       intent.paymentId,
@@ -345,7 +345,7 @@ describe('reconciliation', () => {
   it('asks the provider before expiring: a paid booking past its deadline is confirmed', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['C2']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     fakeProvider(app).takeDeliveries();
     await lapseBooking(sql, bookingId, 130); // past deadline + grace, seats still held
     const result = await expireOverdueBookings(checkoutDeps(app));
@@ -374,7 +374,7 @@ describe('reconciliation', () => {
   it('confirm-return asks the provider and confirms without waiting for the webhook', async () => {
     const customer = await newCustomer();
     const { bookingId, intent } = await bookAndStartPayment(customer, ['C4']);
-    fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
+    await fakeProvider(app).complete(await providerId(intent.paymentId), 'SUCCEED');
     fakeProvider(app).takeDeliveries();
     const status = await customer.checkout.confirmReturn(bookingId).expect(200);
     expect(status.body).toMatchObject({ status: 'SUCCEEDED', bookingStatus: 'CONFIRMED' });

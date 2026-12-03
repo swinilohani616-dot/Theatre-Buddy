@@ -84,7 +84,7 @@ describe('FakePaymentProvider payments', () => {
   it('SUCCEED: completes with a signed payment.succeeded event', async () => {
     const { provider, delivered } = setup();
     const { providerPaymentId } = await provider.createPayment(input());
-    expect(provider.complete(providerPaymentId)).toBe('SUCCEEDED');
+    expect(await provider.complete(providerPaymentId)).toBe('SUCCEEDED');
     expect((await provider.getPayment(providerPaymentId)).status).toBe('SUCCEEDED');
 
     expect(delivered).toHaveLength(1);
@@ -108,14 +108,14 @@ describe('FakePaymentProvider payments', () => {
     const { provider, delivered } = setup();
     provider.setOutcome('booking-1', 'DECLINE');
     const { providerPaymentId } = await provider.createPayment(input());
-    expect(provider.complete(providerPaymentId)).toBe('FAILED');
+    expect(await provider.complete(providerPaymentId)).toBe('FAILED');
     const status = await provider.getPayment(providerPaymentId);
     expect(status.failure).toEqual({ code: 'card_declined', message: 'Your card was declined.' });
     expect(provider.verifyWebhook(delivered[0]!.rawBody, delivered[0]!.headers).type).toBe(
       'payment.failed',
     );
     // Still declining: completing again fails again.
-    expect(provider.complete(providerPaymentId)).toBe('FAILED');
+    expect(await provider.complete(providerPaymentId)).toBe('FAILED');
   });
 
   it('REQUIRE_ACTION: redirects, then the action decides', async () => {
@@ -126,30 +126,32 @@ describe('FakePaymentProvider payments', () => {
     expect(redirect.searchParams.get('b')).toBe('1');
     expect(redirect.searchParams.get('fakePaymentId')).toBe(created.providerPaymentId);
 
-    expect(provider.complete(created.providerPaymentId)).toBe('REQUIRES_ACTION');
-    expect(provider.completeAction(created.providerPaymentId, true)).toBe('SUCCEEDED');
+    expect(await provider.complete(created.providerPaymentId)).toBe('REQUIRES_ACTION');
+    expect(await provider.completeAction(created.providerPaymentId, true)).toBe('SUCCEEDED');
     expect(delivered.map((d) => d.type)).toEqual(['payment.requires_action', 'payment.succeeded']);
 
     provider.setOutcome('payment-2', 'REQUIRE_ACTION');
     const second = await provider.createPayment(
       input({ paymentId: 'payment-2', idempotencyKey: 'k2' }),
     );
-    provider.complete(second.providerPaymentId);
-    expect(provider.completeAction(second.providerPaymentId, false)).toBe('FAILED');
-    expect(() => provider.completeAction(second.providerPaymentId, true)).toThrow(/not awaiting/);
+    await provider.complete(second.providerPaymentId);
+    expect(await provider.completeAction(second.providerPaymentId, false)).toBe('FAILED');
+    await expect(provider.completeAction(second.providerPaymentId, true)).rejects.toThrow(
+      /not awaiting/,
+    );
   });
 
   it('DELAY: processing until settled (explicitly or by timer)', async () => {
     const { provider, delivered } = setup({ defaultOutcome: 'DELAY' });
     const a = await provider.createPayment(input());
-    expect(provider.complete(a.providerPaymentId)).toBe('PROCESSING');
-    expect(provider.settle(a.providerPaymentId, 'DECLINE')).toBe('FAILED');
+    expect(await provider.complete(a.providerPaymentId)).toBe('PROCESSING');
+    expect(await provider.settle(a.providerPaymentId, 'DECLINE')).toBe('FAILED');
     expect(delivered.map((d) => d.type)).toEqual(['payment.processing', 'payment.failed']);
 
     vi.useFakeTimers();
     const timed = setup({ defaultOutcome: 'DELAY', delayMs: 5000 });
     const b = await timed.provider.createPayment(input());
-    timed.provider.complete(b.providerPaymentId);
+    await timed.provider.complete(b.providerPaymentId);
     vi.advanceTimersByTime(4999);
     expect((await timed.provider.getPayment(b.providerPaymentId)).status).toBe('PROCESSING');
     vi.advanceTimersByTime(1);
@@ -165,7 +167,7 @@ describe('FakePaymentProvider payments', () => {
     expect((await provider.getPayment(a.providerPaymentId)).status).toBe('CANCELLED');
 
     const b = await provider.createPayment(input({ idempotencyKey: 'k2', paymentId: 'p2' }));
-    provider.complete(b.providerPaymentId);
+    await provider.complete(b.providerPaymentId);
     await expect(provider.cancelPayment(b.providerPaymentId)).rejects.toMatchObject({
       retryable: false,
     });
@@ -194,7 +196,7 @@ describe('FakePaymentProvider refunds', () => {
   async function paid(options: Partial<FakePaymentProviderOptions> = {}) {
     const ctx = setup(options);
     const { providerPaymentId } = await ctx.provider.createPayment(input());
-    ctx.provider.complete(providerPaymentId);
+    await ctx.provider.complete(providerPaymentId);
     return { ...ctx, providerPaymentId };
   }
 
@@ -255,7 +257,7 @@ describe('FakePaymentProvider refunds', () => {
         reason: 'ADMIN',
       }),
     ).rejects.toBeInstanceOf(PaymentProviderError);
-    expect(provider.settleRefund(refund.providerRefundId, 'SUCCEED')).toBe('SUCCEEDED');
+    expect(await provider.settleRefund(refund.providerRefundId, 'SUCCEED')).toBe('SUCCEEDED');
     const types = delivered.map((d) => d.type);
     expect(types).toEqual(['payment.succeeded', 'refund.pending', 'refund.succeeded']);
     const last = provider.verifyWebhook(delivered[2]!.rawBody, delivered[2]!.headers);
@@ -280,7 +282,7 @@ describe('FakePaymentProvider webhooks', () => {
   async function succeededDelivery() {
     const ctx = setup();
     const { providerPaymentId } = await ctx.provider.createPayment(input());
-    ctx.provider.complete(providerPaymentId);
+    await ctx.provider.complete(providerPaymentId);
     return { ...ctx, delivery: ctx.delivered[0]! };
   }
 
@@ -343,15 +345,15 @@ describe('FakePaymentProvider webhooks', () => {
   it('produces deterministic out-of-order sequences', async () => {
     const { provider } = setup({ defaultOutcome: 'REQUIRE_ACTION', refundOutcome: 'PENDING' });
     const { providerPaymentId } = await provider.createPayment(input());
-    provider.complete(providerPaymentId);
-    provider.completeAction(providerPaymentId, true);
+    await provider.complete(providerPaymentId);
+    await provider.completeAction(providerPaymentId, true);
     const refund = await provider.refund({
       providerPaymentId,
       amountMinor: 1000,
       idempotencyKey: 'r1',
       reason: 'ADMIN',
     });
-    provider.settleRefund(refund.providerRefundId, 'SUCCEED');
+    await provider.settleRefund(refund.providerRefundId, 'SUCCEED');
     const inOrder = provider.takeDeliveries();
     expect(inOrder.map((d) => d.type)).toEqual([
       'payment.requires_action',

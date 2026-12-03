@@ -40,6 +40,8 @@ describe('migrations', () => {
       'coupon_redemptions',
       'coupons',
       'events',
+      'fake_provider_payments',
+      'fake_provider_refunds',
       'hall_layouts',
       'halls',
       'idempotency_keys',
@@ -57,7 +59,9 @@ describe('migrations', () => {
       'seat_hold_items',
       'seat_holds',
       'seats',
+      'show_cancellations',
       'show_category_prices',
+      'show_seat_blocks',
       'show_seats',
       'shows',
       'ticket_scans',
@@ -82,7 +86,7 @@ describe('migrations', () => {
     const before = await count();
     await runMigrations(db.url);
     expect(await count()).toBe(before);
-    expect(before).toBe(11);
+    expect(before).toBe(12);
   });
 });
 

@@ -6,6 +6,8 @@ import type { TicketSigner } from '../../ticketing/ticket-signer.js';
 import { renderBookingConfirmationEmail } from '../booking-confirmation-email.js';
 import type { EmailSender } from '../smtp-email-sender.js';
 import { seatLabelOrder } from '../../bookings/infrastructure/seat-label-order.js';
+import { SHOW_CANCELLED_TEMPLATE } from './enqueue.js';
+import { sendShowCancelledEmail } from './show-cancelled-email.job.js';
 
 export interface EmailJobDeps {
   pool: pg.Pool;
@@ -115,7 +117,12 @@ export async function sendQueuedConfirmationEmails(
   deps: EmailJobDeps,
   batch = 10,
 ): Promise<EmailJobResult> {
-  const { rows } = await deps.pool.query<{ id: string; booking_id: string; attempts: number }>(
+  const { rows } = await deps.pool.query<{
+    id: string;
+    booking_id: string;
+    attempts: number;
+    template: string;
+  }>(
     `UPDATE notification_log n
      SET status = 'SENDING', attempts = n.attempts + 1,
          locked_until = now() + interval '2 minutes'
@@ -125,17 +132,21 @@ export async function sendQueuedConfirmationEmails(
            ORDER BY created_at LIMIT $1
            FOR UPDATE SKIP LOCKED) due
      WHERE n.id = due.id
-     RETURNING n.id, n.booking_id, n.attempts`,
+     RETURNING n.id, n.booking_id, n.attempts, n.template`,
     [batch],
   );
   const result: EmailJobResult = { sent: 0, failed: 0, skipped: 0 };
   for (const row of rows) {
     try {
-      const messageId = await sendOne(deps, row.booking_id);
+      // Phase 8B: the queue also carries "show cancelled" emails.
+      const messageId =
+        row.template === SHOW_CANCELLED_TEMPLATE
+          ? await sendShowCancelledEmail(deps, row.booking_id, row.id)
+          : await sendOne(deps, row.booking_id);
       if (messageId === null) {
         await deps.pool.query(
           `UPDATE notification_log SET status = 'FAILED', locked_until = NULL,
-                  last_error = 'Booking is no longer confirmed' WHERE id = $1`,
+                  last_error = 'Nothing to send for this booking any more' WHERE id = $1`,
           [row.id],
         );
         result.skipped += 1;

@@ -1,6 +1,14 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import {
+  InMemoryFakeProviderStore,
+  type FakeOutcome,
+  type FakePaymentState,
+  type FakeProviderStore,
+  type FakeRefundState,
+  type FakeStoreTx,
+} from './fake-provider-store.js';
+import {
   headerValue,
   PaymentProviderError,
   WebhookSignatureError,
@@ -23,7 +31,7 @@ import {
  * - REQUIRE_ACTION: REQUIRES_ACTION and a REDIRECT client action; `completeAction()` decides.
  * - DELAY: PROCESSING, `payment.processing`; `settle()` (or `delayMs`) decides later.
  */
-export type FakeOutcome = 'SUCCEED' | 'DECLINE' | 'REQUIRE_ACTION' | 'DELAY';
+export type { FakeOutcome };
 
 export interface FakeWebhookDelivery {
   eventId: string;
@@ -44,24 +52,25 @@ export interface FakePaymentProviderOptions {
   now?: () => Date;
   /** Called for every emitted (or re-delivered) webhook, e.g. to post it to our endpoint. */
   onDelivery?: (delivery: FakeWebhookDelivery) => void;
+  /**
+   * Where payments and refunds are kept. Defaults to process memory (unit tests); the app
+   * passes the PostgreSQL store so the API and the worker share one simulated provider.
+   */
+  store?: FakeProviderStore;
 }
 
 export const FAKE_SIGNATURE_HEADER = 'fake-signature';
 export const FAKE_PUBLIC_KEY = 'pk_fake_theatre_buddy';
 
-interface FakePayment {
-  providerPaymentId: string;
-  input: CreatePaymentInput;
-  outcome: FakeOutcome;
-  status: PaymentStatus;
-  amountRefundedMinor: number;
-  failure: { code: string; message: string } | null;
-}
+type FakePayment = FakePaymentState;
+type FakeRefund = FakeRefundState;
 
-interface FakeRefund {
-  providerRefundId: string;
-  input: RefundInput;
-  status: RefundStatus;
+/** A webhook decided inside a store transaction, sent once the transaction has committed. */
+interface PendingEmit {
+  eventNumber: number;
+  type: ProviderEventType;
+  payment: FakePayment;
+  refund: FakeRefund | null;
 }
 
 const eventSchema = z.object({
@@ -91,15 +100,6 @@ const eventSchema = z.object({
 });
 type FakeEventBody = z.infer<typeof eventSchema>;
 
-/** Runs `fn` and turns its result or synchronous throw into a promise. */
-function settled<T>(fn: () => T): Promise<T> {
-  try {
-    return Promise.resolve(fn());
-  } catch (error) {
-    return Promise.reject(error instanceof Error ? error : new Error(String(error)));
-  }
-}
-
 const PAYMENT_STATUS_SET = new Set<string>([
   'CREATED',
   'REQUIRES_ACTION',
@@ -111,22 +111,31 @@ const PAYMENT_STATUS_SET = new Set<string>([
   'PARTIALLY_REFUNDED',
 ]);
 
+const EVENT_FOR_STATUS: Partial<Record<PaymentStatus, ProviderEventType>> = {
+  SUCCEEDED: 'payment.succeeded',
+  FAILED: 'payment.failed',
+  REQUIRES_ACTION: 'payment.requires_action',
+  PROCESSING: 'payment.processing',
+  CANCELLED: 'payment.cancelled',
+};
+
 /**
- * Deterministic in-memory payment provider for development and automated tests
- * (docs/07 §7.1). Webhooks are signed with HMAC-SHA256 in a Stripe-like header
- * (`t=<unix>,v1=<hex>` over `"<t>.<raw body>"`), so signature verification is exercised.
+ * Deterministic payment provider for development and automated tests (docs/07 §7.1).
+ * Webhooks are signed with HMAC-SHA256 in a Stripe-like header (`t=<unix>,v1=<hex>` over
+ * `"<t>.<raw body>"`), so signature verification is exercised.
+ *
+ * State lives in a `FakeProviderStore`: in memory by default, in PostgreSQL in the app, so a
+ * payment created by the API can be reconciled and refunded by the worker (Phase 8B). Every
+ * operation is one store transaction; the webhooks it decides are sent after it commits.
+ * Test controls that are not provider state (forced outcomes, outages, the list of emitted
+ * webhooks) stay per process.
  */
 export class FakePaymentProvider implements PaymentProvider {
   readonly name = 'FAKE' as const;
 
-  private readonly payments = new Map<string, FakePayment>();
-  private readonly refunds = new Map<string, FakeRefund>();
-  private readonly paymentByIdempotencyKey = new Map<string, string>();
-  private readonly refundByIdempotencyKey = new Map<string, string>();
+  private readonly store: FakeProviderStore;
   private readonly outcomeOverrides = new Map<string, FakeOutcome>();
   private readonly emitted: FakeWebhookDelivery[] = [];
-  private eventCounter = 0;
-  private refundCounter = 0;
   private unavailable = false;
   private readonly now: () => Date;
   private readonly toleranceSeconds: number;
@@ -135,6 +144,7 @@ export class FakePaymentProvider implements PaymentProvider {
     if (options.webhookSecret.length < 16) {
       throw new Error('The FAKE provider webhook secret must be at least 16 characters');
     }
+    this.store = options.store ?? new InMemoryFakeProviderStore();
     this.now = options.now ?? (() => new Date());
     this.toleranceSeconds = options.toleranceSeconds ?? 300;
   }
@@ -152,92 +162,99 @@ export class FakePaymentProvider implements PaymentProvider {
   }
 
   /**
-   * The customer submits the payment. Returns the resulting status. `outcome` overrides the
-   * outcome chosen at creation (the development payment page's "decline" button).
+   * The customer submits the payment. Resolves to the resulting status. `outcome` overrides
+   * the outcome chosen at creation (the development payment page's "decline" button).
    */
-  complete(providerPaymentId: string, outcome?: FakeOutcome): PaymentStatus {
-    const payment = this.mustFind(providerPaymentId);
-    if (payment.status !== 'CREATED' && payment.status !== 'FAILED') {
-      throw new Error(`Cannot complete a ${payment.status} fake payment`);
-    }
-    if (outcome) payment.outcome = outcome;
-    switch (payment.outcome) {
-      case 'SUCCEED':
-        this.moveTo(payment, 'SUCCEEDED');
-        break;
-      case 'DECLINE':
-        payment.failure = { code: 'card_declined', message: 'Your card was declined.' };
-        this.moveTo(payment, 'FAILED');
-        break;
-      case 'REQUIRE_ACTION':
-        this.moveTo(payment, 'REQUIRES_ACTION');
-        break;
-      case 'DELAY':
-        this.moveTo(payment, 'PROCESSING');
-        if (this.options.delayMs !== undefined) {
-          const timer = setTimeout(() => {
-            if (payment.status === 'PROCESSING') this.settle(providerPaymentId, 'SUCCEED');
-          }, this.options.delayMs);
-          timer.unref();
-        }
-        break;
-    }
-    return payment.status;
+  complete(providerPaymentId: string, outcome?: FakeOutcome): Promise<PaymentStatus> {
+    return this.change(providerPaymentId, async (payment, emit) => {
+      if (payment.status !== 'CREATED' && payment.status !== 'FAILED') {
+        throw new Error(`Cannot complete a ${payment.status} fake payment`);
+      }
+      if (outcome) payment.outcome = outcome;
+      switch (payment.outcome) {
+        case 'SUCCEED':
+          await this.moveTo(payment, 'SUCCEEDED', emit);
+          break;
+        case 'DECLINE':
+          payment.failure = { code: 'card_declined', message: 'Your card was declined.' };
+          await this.moveTo(payment, 'FAILED', emit);
+          break;
+        case 'REQUIRE_ACTION':
+          await this.moveTo(payment, 'REQUIRES_ACTION', emit);
+          break;
+        case 'DELAY':
+          await this.moveTo(payment, 'PROCESSING', emit);
+          if (this.options.delayMs !== undefined) {
+            const timer = setTimeout(() => {
+              this.settle(providerPaymentId, 'SUCCEED').catch(() => undefined);
+            }, this.options.delayMs);
+            timer.unref();
+          }
+          break;
+      }
+      return payment.status;
+    });
   }
 
   /** Finishes a REQUIRES_ACTION payment (3-D Secure passed or failed). */
-  completeAction(providerPaymentId: string, passed: boolean): PaymentStatus {
-    const payment = this.mustFind(providerPaymentId);
-    if (payment.status !== 'REQUIRES_ACTION') {
-      throw new Error(`Payment ${providerPaymentId} is not awaiting customer action`);
-    }
-    if (!passed) {
-      payment.failure = {
-        code: 'authentication_failed',
-        message: 'The bank could not confirm this payment.',
-      };
-    }
-    this.moveTo(payment, passed ? 'SUCCEEDED' : 'FAILED');
-    return payment.status;
+  completeAction(providerPaymentId: string, passed: boolean): Promise<PaymentStatus> {
+    return this.change(providerPaymentId, async (payment, emit) => {
+      if (payment.status !== 'REQUIRES_ACTION') {
+        throw new Error(`Payment ${providerPaymentId} is not awaiting customer action`);
+      }
+      if (!passed) {
+        payment.failure = {
+          code: 'authentication_failed',
+          message: 'The bank could not confirm this payment.',
+        };
+      }
+      await this.moveTo(payment, passed ? 'SUCCEEDED' : 'FAILED', emit);
+      return payment.status;
+    });
   }
 
   /** Settles a PROCESSING (DELAY) payment. */
-  settle(providerPaymentId: string, result: 'SUCCEED' | 'DECLINE'): PaymentStatus {
-    const payment = this.mustFind(providerPaymentId);
-    if (payment.status !== 'PROCESSING') {
-      throw new Error(`Payment ${providerPaymentId} is not processing`);
-    }
-    if (result === 'DECLINE') {
-      payment.failure = { code: 'card_declined', message: 'Your card was declined.' };
-    }
-    this.moveTo(payment, result === 'SUCCEED' ? 'SUCCEEDED' : 'FAILED');
-    return payment.status;
+  settle(providerPaymentId: string, result: 'SUCCEED' | 'DECLINE'): Promise<PaymentStatus> {
+    return this.change(providerPaymentId, async (payment, emit) => {
+      if (payment.status !== 'PROCESSING') {
+        throw new Error(`Payment ${providerPaymentId} is not processing`);
+      }
+      if (result === 'DECLINE') {
+        payment.failure = { code: 'card_declined', message: 'Your card was declined.' };
+      }
+      await this.moveTo(payment, result === 'SUCCEED' ? 'SUCCEEDED' : 'FAILED', emit);
+      return payment.status;
+    });
   }
 
   /** Settles a PENDING refund. */
-  settleRefund(providerRefundId: string, result: 'SUCCEED' | 'FAIL'): RefundStatus {
-    const refund = this.refunds.get(providerRefundId);
-    if (!refund || refund.status !== 'PENDING') {
-      throw new Error(`Refund ${providerRefundId} is not pending`);
-    }
-    const payment = this.mustFind(refund.input.providerPaymentId);
-    if (result === 'SUCCEED') {
-      refund.status = 'SUCCEEDED';
-      this.applyRefund(payment, refund.input.amountMinor);
-      this.emit('refund.succeeded', payment, refund);
-    } else {
-      refund.status = 'FAILED';
-      this.emit('refund.failed', payment, refund);
-    }
-    return refund.status;
+  async settleRefund(providerRefundId: string, result: 'SUCCEED' | 'FAIL'): Promise<RefundStatus> {
+    const known = await this.store.transaction((tx) => tx.refund(providerRefundId));
+    if (!known) throw new Error(`Refund ${providerRefundId} is not pending`);
+    return this.change(known.input.providerPaymentId, async (payment, emit, tx) => {
+      const refund = await tx.refund(providerRefundId);
+      if (!refund || refund.status !== 'PENDING') {
+        throw new Error(`Refund ${providerRefundId} is not pending`);
+      }
+      if (result === 'SUCCEED') {
+        refund.status = 'SUCCEEDED';
+        this.applyRefund(payment, refund.input.amountMinor);
+        await emit('refund.succeeded', refund);
+      } else {
+        refund.status = 'FAILED';
+        await emit('refund.failed', refund);
+      }
+      await tx.updateRefund(refund);
+      return refund.status;
+    });
   }
 
-  /** Every webhook emitted so far, in emission order. */
+  /** Every webhook emitted by this process so far, in emission order. */
   deliveries(): readonly FakeWebhookDelivery[] {
     return [...this.emitted];
   }
 
-  /** Returns and clears the emitted webhooks. */
+  /** Returns and clears the webhooks emitted by this process. */
   takeDeliveries(): FakeWebhookDelivery[] {
     return this.emitted.splice(0, this.emitted.length);
   }
@@ -286,67 +303,46 @@ export class FakePaymentProvider implements PaymentProvider {
 
   // --- PaymentProvider ---
 
-  createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
-    return settled(() => this.createPaymentNow(input));
-  }
-
-  getPayment(providerPaymentId: string): Promise<ProviderPaymentStatus> {
-    return settled(() => this.getPaymentNow(providerPaymentId));
-  }
-
-  cancelPayment(providerPaymentId: string): Promise<void> {
-    return settled(() => this.cancelPaymentNow(providerPaymentId));
-  }
-
-  refund(input: RefundInput): Promise<RefundResult> {
-    return settled(() => this.refundNow(input));
-  }
-
-  // --- synchronous implementations ---
-
-  private createPaymentNow(input: CreatePaymentInput): CreatePaymentResult {
+  async createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
     this.assertAvailable();
     if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) {
       throw new PaymentProviderError('The amount must be a positive integer', { retryable: false });
     }
-    const existingId = this.paymentByIdempotencyKey.get(input.idempotencyKey);
-    if (existingId) {
-      const existing = this.mustFind(existingId);
+    const payment = await this.store.transaction(async (tx) => {
+      const candidate: FakePayment = {
+        providerPaymentId: `fake_pi_${createHash('sha256').update(input.idempotencyKey).digest('hex').slice(0, 24)}`,
+        input: { ...input, customer: { ...input.customer } },
+        outcome:
+          this.outcomeOverrides.get(input.paymentId) ??
+          this.outcomeOverrides.get(input.bookingId) ??
+          this.options.defaultOutcome ??
+          'SUCCEED',
+        status: 'CREATED',
+        amountRefundedMinor: 0,
+        failure: null,
+      };
+      const stored =
+        (await tx.paymentByIdempotencyKey(input.idempotencyKey)) ??
+        (await tx.insertPayment(candidate));
       if (
-        existing.input.amountMinor !== input.amountMinor ||
-        existing.input.currency !== input.currency ||
-        existing.input.bookingId !== input.bookingId ||
-        existing.input.paymentId !== input.paymentId
+        stored.input.amountMinor !== input.amountMinor ||
+        stored.input.currency !== input.currency ||
+        stored.input.bookingId !== input.bookingId ||
+        stored.input.paymentId !== input.paymentId
       ) {
         throw new PaymentProviderError('Idempotency key reused with different parameters', {
           retryable: false,
           providerCode: 'idempotency_key_in_use',
         });
       }
-      return this.createResult(existing);
-    }
-
-    const providerPaymentId = `fake_pi_${createHash('sha256').update(input.idempotencyKey).digest('hex').slice(0, 24)}`;
-    const payment: FakePayment = {
-      providerPaymentId,
-      input: { ...input, customer: { ...input.customer } },
-      outcome:
-        this.outcomeOverrides.get(input.paymentId) ??
-        this.outcomeOverrides.get(input.bookingId) ??
-        this.options.defaultOutcome ??
-        'SUCCEED',
-      status: 'CREATED',
-      amountRefundedMinor: 0,
-      failure: null,
-    };
-    this.payments.set(providerPaymentId, payment);
-    this.paymentByIdempotencyKey.set(input.idempotencyKey, providerPaymentId);
+      return stored;
+    });
     return this.createResult(payment);
   }
 
-  private getPaymentNow(providerPaymentId: string): ProviderPaymentStatus {
+  async getPayment(providerPaymentId: string): Promise<ProviderPaymentStatus> {
     this.assertAvailable();
-    const payment = this.payments.get(providerPaymentId);
+    const payment = await this.store.transaction((tx) => tx.payment(providerPaymentId));
     if (!payment) {
       throw new PaymentProviderError(`No such payment: ${providerPaymentId}`, {
         retryable: false,
@@ -365,86 +361,87 @@ export class FakePaymentProvider implements PaymentProvider {
     };
   }
 
-  private cancelPaymentNow(providerPaymentId: string): void {
+  async cancelPayment(providerPaymentId: string): Promise<void> {
     this.assertAvailable();
-    const payment = this.payments.get(providerPaymentId);
-    if (!payment) {
-      throw new PaymentProviderError(`No such payment: ${providerPaymentId}`, { retryable: false });
-    }
-    if (payment.status === 'CANCELLED') return;
-    if (
-      payment.status === 'SUCCEEDED' ||
-      payment.status === 'PROCESSING' ||
-      payment.status === 'REFUNDED' ||
-      payment.status === 'PARTIALLY_REFUNDED'
-    ) {
-      throw new PaymentProviderError(`Cannot cancel a ${payment.status} payment`, {
-        retryable: false,
-        providerCode: 'payment_intent_unexpected_state',
-      });
-    }
-    this.moveTo(payment, 'CANCELLED');
+    await this.change(
+      providerPaymentId,
+      async (payment, emit) => {
+        if (payment.status === 'CANCELLED') return;
+        if (
+          payment.status === 'SUCCEEDED' ||
+          payment.status === 'PROCESSING' ||
+          payment.status === 'REFUNDED' ||
+          payment.status === 'PARTIALLY_REFUNDED'
+        ) {
+          throw new PaymentProviderError(`Cannot cancel a ${payment.status} payment`, {
+            retryable: false,
+            providerCode: 'payment_intent_unexpected_state',
+          });
+        }
+        await this.moveTo(payment, 'CANCELLED', emit);
+      },
+      () => new PaymentProviderError(`No such payment: ${providerPaymentId}`, { retryable: false }),
+    );
   }
 
-  private refundNow(input: RefundInput): RefundResult {
+  async refund(input: RefundInput): Promise<RefundResult> {
     this.assertAvailable();
-    const existingId = this.refundByIdempotencyKey.get(input.idempotencyKey);
-    if (existingId) {
-      const existing = this.refunds.get(existingId)!;
-      if (
-        existing.input.providerPaymentId !== input.providerPaymentId ||
-        existing.input.amountMinor !== input.amountMinor
-      ) {
-        throw new PaymentProviderError('Idempotency key reused with different parameters', {
+    // Lock order: the payment first (inside `change`), then its refunds.
+    return this.change(
+      input.providerPaymentId,
+      async (payment, emit, tx) => {
+        const existing = await tx.refundByIdempotencyKey(input.idempotencyKey);
+        if (existing) {
+          if (
+            existing.input.providerPaymentId !== input.providerPaymentId ||
+            existing.input.amountMinor !== input.amountMinor
+          ) {
+            throw new PaymentProviderError('Idempotency key reused with different parameters', {
+              retryable: false,
+              providerCode: 'idempotency_key_in_use',
+            });
+          }
+          return { providerRefundId: existing.providerRefundId, status: existing.status };
+        }
+        if (payment.status !== 'SUCCEEDED' && payment.status !== 'PARTIALLY_REFUNDED') {
+          throw new PaymentProviderError(`Cannot refund a ${payment.status} payment`, {
+            retryable: false,
+          });
+        }
+        const pendingMinor = (await tx.refundsOfPayment(payment.providerPaymentId))
+          .filter((r) => r.status === 'PENDING')
+          .reduce((sum, r) => sum + r.input.amountMinor, 0);
+        const refundable = payment.input.amountMinor - payment.amountRefundedMinor - pendingMinor;
+        if (
+          !Number.isSafeInteger(input.amountMinor) ||
+          input.amountMinor <= 0 ||
+          input.amountMinor > refundable
+        ) {
+          throw new PaymentProviderError(`Refund amount must be between 1 and ${refundable}`, {
+            retryable: false,
+            providerCode: 'amount_too_large',
+          });
+        }
+        const refund: FakeRefund = {
+          providerRefundId: `fake_re_${String(await tx.next('refund')).padStart(6, '0')}`,
+          input: { ...input },
+          status: 'PENDING',
+        };
+        if ((this.options.refundOutcome ?? 'SUCCEED') === 'SUCCEED') {
+          refund.status = 'SUCCEEDED';
+          this.applyRefund(payment, input.amountMinor);
+          await emit('refund.succeeded', refund);
+        } else {
+          await emit('refund.pending', refund);
+        }
+        await tx.insertRefund(refund);
+        return { providerRefundId: refund.providerRefundId, status: refund.status };
+      },
+      () =>
+        new PaymentProviderError(`No such payment: ${input.providerPaymentId}`, {
           retryable: false,
-          providerCode: 'idempotency_key_in_use',
-        });
-      }
-      return { providerRefundId: existing.providerRefundId, status: existing.status };
-    }
-    const payment = this.payments.get(input.providerPaymentId);
-    if (!payment) {
-      throw new PaymentProviderError(`No such payment: ${input.providerPaymentId}`, {
-        retryable: false,
-      });
-    }
-    if (payment.status !== 'SUCCEEDED' && payment.status !== 'PARTIALLY_REFUNDED') {
-      throw new PaymentProviderError(`Cannot refund a ${payment.status} payment`, {
-        retryable: false,
-      });
-    }
-    const pendingMinor = [...this.refunds.values()]
-      .filter(
-        (r) => r.input.providerPaymentId === payment.providerPaymentId && r.status === 'PENDING',
-      )
-      .reduce((sum, r) => sum + r.input.amountMinor, 0);
-    const refundable = payment.input.amountMinor - payment.amountRefundedMinor - pendingMinor;
-    if (
-      !Number.isSafeInteger(input.amountMinor) ||
-      input.amountMinor <= 0 ||
-      input.amountMinor > refundable
-    ) {
-      throw new PaymentProviderError(`Refund amount must be between 1 and ${refundable}`, {
-        retryable: false,
-        providerCode: 'amount_too_large',
-      });
-    }
-    this.refundCounter += 1;
-    const refund: FakeRefund = {
-      providerRefundId: `fake_re_${String(this.refundCounter).padStart(6, '0')}`,
-      input: { ...input },
-      status: 'PENDING',
-    };
-    this.refunds.set(refund.providerRefundId, refund);
-    this.refundByIdempotencyKey.set(input.idempotencyKey, refund.providerRefundId);
-    if ((this.options.refundOutcome ?? 'SUCCEED') === 'SUCCEED') {
-      refund.status = 'SUCCEEDED';
-      this.applyRefund(payment, input.amountMinor);
-      this.emit('refund.succeeded', payment, refund);
-    } else {
-      this.emit('refund.pending', payment, refund);
-    }
-    return { providerRefundId: refund.providerRefundId, status: refund.status };
+        }),
+    );
   }
 
   verifyWebhook(rawBody: Buffer, headers: Record<string, string>): ProviderEvent {
@@ -503,6 +500,39 @@ export class FakePaymentProvider implements PaymentProvider {
 
   // --- internals ---
 
+  /**
+   * One read-modify-write of a payment in a store transaction (the payment row is locked).
+   * Webhooks decided by `work` are delivered after the transaction commits.
+   */
+  private async change<T>(
+    providerPaymentId: string,
+    work: (
+      payment: FakePayment,
+      emit: (type: ProviderEventType, refund?: FakeRefund | null) => Promise<void>,
+      tx: FakeStoreTx,
+    ) => Promise<T>,
+    missing: () => Error = () => new Error(`Unknown fake payment ${providerPaymentId}`),
+  ): Promise<T> {
+    const pending: PendingEmit[] = [];
+    const result = await this.store.transaction(async (tx) => {
+      const payment = await tx.payment(providerPaymentId);
+      if (!payment) throw missing();
+      const emit = async (type: ProviderEventType, refund: FakeRefund | null = null) => {
+        pending.push({
+          eventNumber: await tx.next('event'),
+          type,
+          payment: structuredClone(payment),
+          refund: refund && structuredClone(refund),
+        });
+      };
+      const value = await work(payment, emit, tx);
+      await tx.updatePayment(payment);
+      return value;
+    });
+    for (const event of pending) this.deliver(event);
+    return result;
+  }
+
   private createResult(payment: FakePayment): CreatePaymentResult {
     const id = payment.providerPaymentId;
     if (payment.outcome === 'REQUIRE_ACTION') {
@@ -542,37 +572,26 @@ export class FakePaymentProvider implements PaymentProvider {
     }
   }
 
-  private mustFind(providerPaymentId: string): FakePayment {
-    const payment = this.payments.get(providerPaymentId);
-    if (!payment) throw new Error(`Unknown fake payment ${providerPaymentId}`);
-    return payment;
-  }
-
   private applyRefund(payment: FakePayment, amountMinor: number): void {
     payment.amountRefundedMinor += amountMinor;
     payment.status =
       payment.amountRefundedMinor >= payment.input.amountMinor ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   }
 
-  private moveTo(payment: FakePayment, status: PaymentStatus): void {
+  private async moveTo(
+    payment: FakePayment,
+    status: PaymentStatus,
+    emit: (type: ProviderEventType) => Promise<void>,
+  ): Promise<void> {
     payment.status = status;
     if (status === 'SUCCEEDED') payment.failure = null;
-    const type: ProviderEventType | undefined = (
-      {
-        SUCCEEDED: 'payment.succeeded',
-        FAILED: 'payment.failed',
-        REQUIRES_ACTION: 'payment.requires_action',
-        PROCESSING: 'payment.processing',
-        CANCELLED: 'payment.cancelled',
-      } as Partial<Record<PaymentStatus, ProviderEventType>>
-    )[status];
-    if (type) this.emit(type, payment, null);
+    const type = EVENT_FOR_STATUS[status];
+    if (type) await emit(type);
   }
 
-  private emit(type: ProviderEventType, payment: FakePayment, refund: FakeRefund | null): void {
-    this.eventCounter += 1;
+  private deliver({ eventNumber, type, payment, refund }: PendingEmit): void {
     const body: FakeEventBody = {
-      id: `evt_fake_${String(this.eventCounter).padStart(6, '0')}`,
+      id: `evt_fake_${String(eventNumber).padStart(6, '0')}`,
       type: type as FakeEventBody['type'],
       created: Math.floor(this.now().getTime() / 1000),
       data: {

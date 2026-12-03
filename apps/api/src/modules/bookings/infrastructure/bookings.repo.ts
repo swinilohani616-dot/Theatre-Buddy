@@ -219,7 +219,7 @@ export async function transitionBooking(
          cancelled_at = CASE WHEN $3::text IN ('CANCELLED', 'REFUND_PENDING')
                              AND cancelled_at IS NULL
                              AND $4::text IN ('CUSTOMER_CANCELLED', 'CUSTOMER_CANCELLED_UNPAID',
-                                              'SHOW_CANCELLED')
+                                              'SHOW_CANCELLED', 'ADMIN_REFUNDED')
                              THEN now() ELSE cancelled_at END,
          expired_at = CASE WHEN $3::text = 'EXPIRED' THEN now() ELSE expired_at END
      WHERE id = $1 AND status = $2::booking_status AND version = $5

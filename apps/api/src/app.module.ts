@@ -18,6 +18,7 @@ import { LoggingModule } from './platform/logging/logging.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { TicketingModule } from './modules/ticketing/ticketing.module.js';
+import { AdminOperationsModule } from './modules/admin-operations/admin-operations.module.js';
 
 /**
  * Root module of the API process. Business modules (identity, catalog, shows, …)
@@ -47,6 +48,7 @@ export class AppModule {
         TicketingModule,
         NotificationsModule,
         BookingsModule,
+        AdminOperationsModule,
       ],
     };
   }

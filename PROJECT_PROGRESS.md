@@ -137,7 +137,7 @@ Built in three parallel parts on top of a shared admin shell (lazy `/admin/*` bu
 
 - [x] Admin shell: lazy bundle, access rules, navigation, header link, access tests
 - [ ] 8A Venues: overview (today's shows, occupancy, sales), theatres and halls, layout editor with 2D/3D preview, validation and publishing
-- [ ] 8B Operations: shows (schedule with recurrence, pricing grid, open/close sales, cancel with mass refund), bookings (search, detail, refund), live seat monitor and seat blocking, FAKE payments stored in the database
+- [x] 8B Operations: shows (schedule with recurrence, pricing grid, open/close sales, cancel with mass refund), bookings (search, detail, refund), live seat monitor and seat blocking, FAKE payments stored in the database
 - [ ] 8C People and control: users (search, role, suspend), audit log viewer, coupons
 - [ ] Authorization matrix for every admin endpoint; audit completeness; Phase 8 completion report
 
@@ -619,3 +619,27 @@ Decided by the owner (2026-12-04): ticket prices are **GST-inclusive** (as India
    - **Refunds of a used ticket:** the policy refunds a confirmed booking until 2 hours before the show even if a ticket was already scanned (only possible for early entry); revisit with the admin tools.
    - **No admin coupon API yet** (Phase 8): coupons come from the seed or SQL.
 10. **Next phase:** Phase 8, the admin dashboard, after approval.
+
+### Phase 8B report: operations (2026-12-04)
+
+1. **What was implemented?** Running shows and bookings from the admin area.
+   - **Shows** (`/admin/shows`): filter by theatre, hall, film, date and status (kept in the URL); seat counts and prices per show; select shows to edit prices in bulk, open sales or close sales. **Schedule shows** (`/admin/shows/new`): film, hall, format, first and last day, several start times, weekdays and optional prices. **Preview** lists every show it would create, in the theatre's time zone, and why any is skipped (clashes with an existing show, overlaps another time of the same request, in the past). **Create** makes the rest in one transaction. A show page has its prices, Open/Close sales, and **Cancel show** with a reason and "Email customers".
+   - **Mass refund:** cancelling flips the show to CANCELLED at once. The worker then releases its holds and refunds every confirmed booking in batches, one short transaction per booking: seats freed, tickets void, coupon released, full refund through the existing refund machinery, optional "Cancelled" email. The show page shows progress until it says "refunds done". It is idempotent: a booking is refunded exactly once however often or concurrently the job runs. A payment that completes after the cancellation is refunded, never sold.
+   - **Bookings** (`/admin/bookings`): search by reference, email, theatre, show, date and status. The detail page has seats, amounts, payments, refunds, tickets with door scans and a timeline (lifecycle plus audit records with who did what). **Refund booking** (full only) has a reason and an Idempotency-Key.
+   - **Live seat monitor** (`/admin/shows/:id/seats`): the customer seat map, live over Socket.IO. Click any seat to see who holds it (until when, booking ref while paying), who booked it (ref linking to the booking) or why it is blocked. Managers block (house seat, broken, other, with a note) and unblock seats. Blocks go through the reservations facade with the engine's locking rules. Held or booked seats are refused, and customers see the change live.
+   - **FAKE provider in PostgreSQL:** its payments and refunds live in `fake_provider_payments` / `fake_provider_refunds` behind the same `PaymentProvider` interface, so the worker reconciles and refunds payments the API created (Phase 7 known issue fixed). FAKE is still refused in production.
+2. **Endpoints** (all `/api/v1/admin`, staff of the theatre or platform admin; writes need VENUE_MANAGER):
+   - **Reads:** `GET operations/options`, `GET shows`, `GET shows/{id}`, `GET shows/{id}/seat-map`, `GET shows/{id}/occupancy`, `GET bookings`, `GET bookings/{id}`.
+   - **Writes:** `POST shows/schedule/preview`, `POST shows/schedule`, `PUT shows/prices` (bulk), `POST shows/{id}/close-sales` (new; open-sales also reopens closed sales), `POST shows/{id}/cancel` (now with `{reason, notifyCustomers}`; returns progress; repeating it is harmless), `POST shows/{id}/seats/block`, `POST shows/{id}/seats/unblock`, `POST bookings/{id}/refund`.
+   - Every write is audited. The worker writes SYSTEM audit records for each refunded booking and for the cancellation finishing.
+3. **Database:** migration `0011_admin_operations` adds `show_seat_blocks`, `show_cancellations`, `fake_provider_payments`, `fake_provider_refunds`, two sequences and two enums. The invariant checker gains two rules: a block record only for a BLOCKED seat, and no CONFIRMED booking on a show whose cancellation finished. Booking event `ADMIN_REFUNDED` (CONFIRMED → REFUND_PENDING).
+4. **Tests:**
+   - API unit: recurrence (IST, DST elsewhere, clashes) and the state machine.
+   - API integration, 40 new: authorization matrix, scheduling and pricing with audit, seat blocking, 25 rounds of block vs hold, cancellation with mass refund run twice concurrently, admin bookings and refund, and FAKE persistence with a real worker process.
+   - Web: 38 new.
+   - Totals: 672 unit and component tests (contracts 46, venue-geometry 23, group-seating 22, API 385, web 196) and 189 API integration tests.
+5. **Known issues:**
+   - Partial refunds are not offered: a CONFIRMED booking must stay fully paid (invariant).
+   - Without a date filter, the show list hides shows that ended more than a day ago.
+   - Seats blocked before 8B (the seed's house seats on old databases) show "No reason was recorded".
+   - `show:status_changed` is still not pushed: open customer pages learn of a cancellation on their next action.

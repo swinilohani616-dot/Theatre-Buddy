@@ -138,7 +138,7 @@ export class PaymentsController {
     }
     let status;
     try {
-      status = provider.complete(payment.providerPaymentId, body.outcome);
+      status = await provider.complete(payment.providerPaymentId, body.outcome);
     } catch (error) {
       throw new DomainError('INVALID_STATE_TRANSITION', {
         detail: 'This payment cannot be completed again.',

@@ -7,5 +7,6 @@ import { ShowsService } from './shows.service.js';
   imports: [IdentityModule],
   controllers: [AdminShowsController],
   providers: [ShowsService],
+  exports: [ShowsService],
 })
 export class ShowsModule {}

@@ -181,6 +181,13 @@ export async function rebookSeatsForLatePayment(
   client: TxClient,
   input: { showId: string; seatIds: readonly string[]; bookingId: string },
 ): Promise<boolean> {
+  // A cancelled show sells nothing, even to a late payment (its seats are free again): the
+  // caller refunds instead (Phase 8B). Plain read before the seat locks, like `findShowForSale`.
+  const { rows } = await client.query<{ status: string }>(
+    `SELECT status::text AS status FROM shows WHERE id = $1`,
+    [input.showId],
+  );
+  if (rows[0]?.status === 'CANCELLED') return false;
   const locked = await lockSeats(client, input.showId, input.seatIds);
   if (locked.length !== input.seatIds.length || locked.some((s) => !s.available)) return false;
   const lapsedHolds = [...new Set(locked.flatMap((s) => (s.holdId ? [s.holdId] : [])))];
