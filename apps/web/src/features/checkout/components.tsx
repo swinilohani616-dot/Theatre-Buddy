@@ -36,11 +36,16 @@ export function PriceBreakdown({
       {price.discount.amountMinor > 0 &&
         row(couponCode ? `Discount (${couponCode})` : 'Discount', price.discount, true)}
       {row('Convenience fee', price.fees)}
-      {row('Taxes', price.tax)}
+      {/* Ticket prices include GST (owner decision, 2026-12-04); a tax line appears only if a
+          theatre charges tax on top. */}
+      {price.tax.amountMinor > 0 && row('Taxes', price.tax)}
       <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-3 font-semibold">
         <dt>Total</dt>
         <dd className="tabular text-xl">{formatMoney(price.total)}</dd>
       </div>
+      {price.tax.amountMinor === 0 && (
+        <p className="text-xs text-ink-muted">Ticket prices and the convenience fee include GST.</p>
+      )}
     </dl>
   );
 }
