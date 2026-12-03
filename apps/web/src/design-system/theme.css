@@ -1,39 +1,78 @@
 /*
- * Theatre Buddy design tokens (docs/11-design-system.md).
- * "The house lights are down": dark house, projector-white text, amber aisle light for actions.
- * Contrast ratios for every pairing are listed in docs/11 §2.
+ * Theatre Buddy design tokens (docs/11-design-system.md, docs/13-redesign.md).
+ * "A bright lobby around a black auditorium": a warm bone page with ink type and a signal
+ * orange for actions (palette after tovmach.com), while the seat map and the 3D view sit in
+ * a black "stage" box, like a dark theatre inside the lobby.
  */
 /* Self-hosted, OFL-licensed fonts (no third-party font requests). */
-@import '@fontsource/big-shoulders-display/700';
-@import '@fontsource/big-shoulders-display/800';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
 @import 'tailwindcss';
 
 @theme {
   /* Remove Tailwind's default palette so only design-system colours can be used. */
   --color-*: initial;
 
-  --color-house-950: #120f1a; /* app background */
-  --color-house-900: #1a1624; /* raised surfaces */
-  --color-house-800: #252033; /* inputs, hover, booked seats */
-  --color-house-600: #4a4360; /* decorative borders only */
-  --color-house-500: #7a7294; /* hatching for seats held by others */
-  --color-projector: #f3ecdf; /* primary text, screen glow */
-  --color-projector-muted: #b9b0c4; /* secondary text */
-  --color-aisle: #e9a23b; /* primary action, focus, my seats */
-  --color-aisle-deep: #b87a1e; /* pressed primary */
-  --color-velvet: #b4485f; /* premium seats (graphics) */
-  --color-velvet-text: #d9728a; /* premium as text */
-  --color-lagoon: #4fa8a0; /* recliner seats */
-  --color-success: #5dbb7e;
-  --color-danger: #e25c4b;
+  /* Lobby (light page). */
+  --color-canvas: #eeede8; /* page background */
+  --color-paper: #faf9f6; /* cards, sheets, inputs */
+  --color-sunk: #e4e2db; /* hover, pressed, quiet fills */
+  --color-line: #cfccc2; /* borders and dividers */
+  --color-ink: #0d0d0d; /* primary text, top bar */
+  --color-ink-soft: #222220; /* raised dark surfaces */
+  --color-ink-muted: #484640; /* secondary text (8.6:1 on canvas) */
+  --color-ink-faint: #8a877d; /* disabled text, placeholders (graphics only) */
+
+  /* Actions. Ink text on signal (6.5:1); signal is never used for small text on bone. */
+  --color-signal: #ff4f1f;
+  --color-signal-deep: #d93d12; /* pressed */
+  --color-signal-text: #b8330c; /* signal as text on bone (5.1:1) */
+  --color-marquee: #f4c21b; /* "filling fast" and highlights, never for text */
+
+  /* Stage (the black auditorium box: seat map and 3D view). */
+  --color-stage: #0d0d0d;
+  --color-stage-raised: #1a1a18;
+  --color-stage-line: #3a3935;
+  --color-bone: #eeede8; /* text on stage */
+  --color-bone-muted: #a9a69c; /* secondary text on stage */
+
+  /* Status. */
+  --color-success: #1f7a4a; /* available show times, confirmations (on bone) */
+  --color-success-bright: #3ccf7f; /* available seats on the stage */
+  --color-danger: #c42b14;
+
+  /* Seat categories (graphics on the stage). */
+  --color-velvet: #e0607e; /* premium */
+  --color-lagoon: #4fc1b6; /* recliner */
+
+  /*
+   * Legacy names from the first design, mapped to their light-theme equivalents so pages
+   * not yet migrated still read correctly. New code uses the names above.
+   */
+  --color-house-950: #eeede8;
+  --color-house-900: #faf9f6;
+  --color-house-800: #e4e2db;
+  --color-house-700: #d5d3cb;
+  --color-house-600: #cfccc2;
+  --color-house-500: #8a877d;
+  --color-projector: #0d0d0d;
+  --color-projector-muted: #484640;
+  --color-aisle: #ff4f1f;
+  --color-aisle-deep: #d93d12;
+  --color-velvet-text: #a3244a;
+
   --color-transparent: transparent;
   --color-current: currentColor;
+  --color-white: #ffffff;
 
-  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  /* Archivo at its condensed width for headlines and titles, expanded for the wordmark. */
+  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
   --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  /* Ticket data only: seat numbers, show times, prices, booking references. */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
-  /* 1.25 type scale on a 16px base (docs/11 §3). */
+  /* 1.25 type scale on a 16px base. */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -44,19 +83,19 @@
   --text-4xl: 3.052rem;
   --text-5xl: 3.815rem;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-sheet: 20px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-sheet: 16px;
 
   --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
-    background-color: var(--color-house-950);
-    color: var(--color-projector);
+    color-scheme: light;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
@@ -65,12 +104,19 @@
   h1,
   h2,
   h3 {
-    line-height: 1.2;
+    line-height: 1.1;
   }
 
-  /* One visible focus style everywhere: 2px amber ring with 2px offset (docs/11 §4). */
+  /* Display type: condensed, heavy, tight (tovmach-style poster headlines). */
+  .font-display {
+    font-stretch: 72%;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* One visible focus style everywhere: 2px ink ring with 2px offset (docs/11 §4). */
   :focus-visible {
-    outline: 2px solid var(--color-aisle);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 
