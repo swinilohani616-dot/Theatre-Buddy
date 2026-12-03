@@ -1,0 +1,45 @@
+flowchart LR
+    subgraph Clients
+        WEB["Theatre Buddy Web App<br/>React + R3F<br/>(customer + /admin)"]
+        SCAN["Ticket Scanner<br/>(later, PWA)"]
+    end
+
+    CDN["CDN<br/>static assets, 3D textures"]
+
+    subgraph Backend["Backend: modular monolith (Node.js / NestJS)"]
+        direction TB
+        API["API process<br/>REST /api/v1 + Socket.IO"]
+        WRK["Worker process<br/>DB-driven jobs + outbox relay"]
+        subgraph Modules
+            ID[Identity]
+            CAT[Catalog & Layouts]
+            SHW[Shows & Pricing]
+            AV[Availability]
+            GS[Group Seating]
+            RES[Reservations]
+            PAY[Payments]
+            TIX[Ticketing]
+            NOT[Notifications]
+            RT[Realtime Gateway]
+        end
+    end
+
+    PG[("PostgreSQL 16<br/>source of truth")]
+    RD[("Redis 7 — optional<br/>added only when scaling out<br/>(shared rate limits, cache)")]
+    PSP["Payment Provider<br/>Stripe / Razorpay"]
+    MAIL["Email Provider<br/>Resend / SES"]
+    OBS["Observability<br/>OTel → Grafana / Sentry"]
+
+    WEB -->|HTTPS| API
+    SCAN -->|HTTPS| API
+    WEB <-->|WebSocket| API
+    WEB --> CDN
+    API --> Modules
+    WRK --> Modules
+    Modules --> PG
+    API -.-> RD
+    PAY -->|create intent / refund| PSP
+    PSP -->|webhooks| API
+    NOT --> MAIL
+    API -.-> OBS
+    WRK -.-> OBS

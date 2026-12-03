@@ -1,0 +1,153 @@
+erDiagram
+    USERS ||--o{ AUTH_IDENTITIES : "has"
+    USERS ||--o{ REFRESH_SESSIONS : "has"
+    USERS ||--o{ VENUE_STAFF_ROLES : "granted"
+    VENUES ||--o{ VENUE_STAFF_ROLES : "scopes"
+    CITIES ||--o{ VENUES : "contains"
+    VENUES ||--o{ HALLS : "has"
+    VENUES ||--o{ SEAT_CATEGORIES : "defines"
+    HALLS ||--o{ HALL_LAYOUTS : "versioned as"
+    HALL_LAYOUTS ||--|| SCREENS : "has focal surface"
+    HALL_LAYOUTS ||--o{ LAYOUT_SECTIONS : "has"
+    HALL_LAYOUTS ||--o{ LAYOUT_ELEMENTS : "has"
+    LAYOUT_SECTIONS ||--o{ LAYOUT_ROWS : "has"
+    LAYOUT_ROWS ||--o{ SEATS : "has"
+    SEAT_CATEGORIES ||--o{ SEATS : "classifies"
+    EVENTS ||--o{ SHOWS : "scheduled as"
+    HALLS ||--o{ SHOWS : "hosts"
+    HALL_LAYOUTS ||--o{ SHOWS : "frozen layout"
+    SHOWS ||--o{ SHOW_CATEGORY_PRICES : "prices"
+    SEAT_CATEGORIES ||--o{ SHOW_CATEGORY_PRICES : "priced"
+    SHOWS ||--o{ SHOW_SEATS : "inventory"
+    SEATS ||--o{ SHOW_SEATS : "instance of"
+    SHOWS ||--o{ SEAT_HOLDS : "has"
+    USERS ||--o{ SEAT_HOLDS : "owns"
+    SEAT_HOLDS ||--o{ SEAT_HOLD_ITEMS : "contains"
+    SEAT_HOLDS ||--o{ SHOW_SEATS : "currently holds"
+    SEAT_HOLDS ||--o| BOOKINGS : "converted to"
+    USERS ||--o{ BOOKINGS : "makes"
+    GUEST_CONTACTS ||--o{ BOOKINGS : "makes"
+    SHOWS ||--o{ BOOKINGS : "for"
+    BOOKINGS ||--o{ BOOKING_SEATS : "contains"
+    SEATS ||--o{ BOOKING_SEATS : "booked as"
+    BOOKINGS ||--o{ SHOW_SEATS : "currently owns"
+    BOOKINGS ||--o{ PAYMENTS : "paid by"
+    PAYMENTS ||--o{ REFUNDS : "refunded by"
+    BOOKINGS ||--o{ TICKETS : "issues"
+    BOOKING_SEATS ||--|| TICKETS : "one per seat"
+    TICKETS ||--o{ TICKET_SCANS : "scanned"
+    COUPONS ||--o{ COUPON_REDEMPTIONS : "redeemed"
+    BOOKINGS ||--o| COUPON_REDEMPTIONS : "uses"
+
+    USERS {
+        uuid id PK
+        citext email UK
+        varchar phone UK
+        text password_hash
+        user_role role
+        user_status status
+    }
+    VENUES {
+        uuid id PK
+        uuid city_id FK
+        text slug UK
+        venue_type venue_type
+        text timezone
+        char3 currency
+        int hold_ttl_seconds
+    }
+    HALLS {
+        uuid id PK
+        uuid venue_id FK
+        text name
+        uuid active_layout_id FK
+    }
+    HALL_LAYOUTS {
+        uuid id PK
+        uuid hall_id FK
+        int version
+        layout_status status
+        numeric width_m
+        numeric depth_m
+        numeric height_m
+    }
+    SCREENS {
+        uuid id PK
+        uuid layout_id FK,UK
+        focal_kind kind
+        numeric width_m
+        numeric height_m
+        numeric bottom_elevation_m
+        numeric curvature_radius_m
+    }
+    SEATS {
+        uuid id PK
+        uuid layout_id FK
+        uuid row_id FK
+        uuid category_id FK
+        text display_label
+        int seat_index_in_row
+        int segment_no
+        numeric x_m
+        numeric y_m
+        numeric z_m
+        numeric eye_height_m
+        smallint view_score
+    }
+    SHOWS {
+        uuid id PK
+        uuid event_id FK
+        uuid hall_id FK
+        uuid layout_id FK
+        timestamptz starts_at
+        timestamptz ends_at
+        show_status status
+        bigint availability_version
+    }
+    SHOW_SEATS {
+        uuid show_id PK,FK
+        uuid seat_id PK,FK
+        seat_status status
+        uuid hold_id FK
+        timestamptz held_until
+        uuid booking_id FK
+    }
+    SEAT_HOLDS {
+        uuid id PK
+        uuid show_id FK
+        text owner_key
+        hold_status status
+        timestamptz expires_at
+        text idempotency_key
+    }
+    BOOKINGS {
+        uuid id PK
+        text booking_ref UK
+        uuid show_id FK
+        uuid hold_id FK,UK
+        booking_status status
+        bigint total_minor
+        timestamptz payment_deadline
+    }
+    BOOKING_SEATS {
+        uuid id PK
+        uuid booking_id FK
+        uuid show_id FK
+        uuid seat_id FK
+        bigint price_minor
+        booking_seat_status status
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid booking_id FK
+        payment_provider provider
+        text provider_payment_id UK
+        bigint amount_minor
+        payment_status status
+    }
+    TICKETS {
+        uuid id PK
+        uuid booking_seat_id FK,UK
+        text ticket_code UK
+        ticket_status status
+    }
