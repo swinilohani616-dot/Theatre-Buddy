@@ -1,0 +1,43 @@
+{
+  "name": "@theatre-buddy/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -b tsconfig.build.json && tsc --noEmit",
+    "dev": "tsc -b tsconfig.build.json && concurrently -k -n tsc,api -c gray,cyan \"tsc -b tsconfig.build.json -w --preserveWatchOutput\" \"node --watch --env-file-if-exists=../../.env dist/src/main.js\"",
+    "start": "node dist/src/main.js",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "db:generate": "tsc -b tsconfig.build.json && drizzle-kit generate",
+    "db:generate:custom": "drizzle-kit generate --custom",
+    "db:migrate": "tsc -b tsconfig.build.json && node --env-file-if-exists=../../.env dist/database/migrate.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "@theatre-buddy/contracts": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "helmet": "^8.3.0",
+    "nestjs-pino": "^5.3.2",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.16.22",
+    "@types/express": "^5.0.6",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "concurrently": "^10.1.0",
+    "drizzle-kit": "^0.31.11",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.2",
+    "unplugin-swc": "^2.0.0"
+  }
+}

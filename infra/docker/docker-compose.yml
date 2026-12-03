@@ -1,0 +1,32 @@
+# Local development infrastructure for Theatre Buddy.
+# Start: pnpm db:up   Stop: pnpm db:down
+name: theatre-buddy
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: theatre
+      POSTGRES_PASSWORD: theatre # local development only
+      POSTGRES_DB: theatre_buddy
+    ports:
+      # Host port 5433 avoids clashing with a locally installed PostgreSQL on 5432.
+      - '5433:5432'
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U theatre -d theatre_buddy']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    # Catches all outgoing email locally; web UI at http://localhost:8025
+    image: axllent/mailpit:latest
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+volumes:
+  postgres-data:

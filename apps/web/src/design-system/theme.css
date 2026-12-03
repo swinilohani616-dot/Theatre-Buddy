@@ -1,0 +1,90 @@
+/*
+ * Theatre Buddy design tokens (docs/11-design-system.md).
+ * "The house lights are down": dark house, projector-white text, amber aisle light for actions.
+ * Contrast ratios for every pairing are listed in docs/11 §2.
+ */
+/* Self-hosted, OFL-licensed fonts (no third-party font requests). */
+@import '@fontsource/big-shoulders-display/700';
+@import '@fontsource/big-shoulders-display/800';
+@import '@fontsource-variable/hanken-grotesk';
+@import 'tailwindcss';
+
+@theme {
+  /* Remove Tailwind's default palette so only design-system colours can be used. */
+  --color-*: initial;
+
+  --color-house-950: #120f1a; /* app background */
+  --color-house-900: #1a1624; /* raised surfaces */
+  --color-house-800: #252033; /* inputs, hover, booked seats */
+  --color-house-600: #4a4360; /* decorative borders only */
+  --color-house-500: #7a7294; /* hatching for seats held by others */
+  --color-projector: #f3ecdf; /* primary text, screen glow */
+  --color-projector-muted: #b9b0c4; /* secondary text */
+  --color-aisle: #e9a23b; /* primary action, focus, my seats */
+  --color-aisle-deep: #b87a1e; /* pressed primary */
+  --color-velvet: #b4485f; /* premium seats (graphics) */
+  --color-velvet-text: #d9728a; /* premium as text */
+  --color-lagoon: #4fa8a0; /* recliner seats */
+  --color-success: #5dbb7e;
+  --color-danger: #e25c4b;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+
+  /* 1.25 type scale on a 16px base (docs/11 §3). */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.953rem;
+  --text-3xl: 2.441rem;
+  --text-4xl: 3.052rem;
+  --text-5xl: 3.815rem;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-sheet: 20px;
+
+  --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-house-950);
+    color: var(--color-projector);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+  }
+
+  /* One visible focus style everywhere: 2px amber ring with 2px offset (docs/11 §4). */
+  :focus-visible {
+    outline: 2px solid var(--color-aisle);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

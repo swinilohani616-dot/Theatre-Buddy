@@ -3,12 +3,14 @@
 ## 1. Goals and non-goals
 
 **Goals**
+
 - Show what the screen (or stage) looks like from a specific seat, with correct perspective, distance and angle.
 - Make obstructions visible and measurable (pillars, balcony edges, heads in front).
 - Stay consistent with the 2D map: the same seat ID has the same physical position everywhere.
 - Load fast on mid-range phones, and never block booking if 3D fails.
 
 **Non-goals (v1)**
+
 - Photo-realistic rendering or venue photo scans.
 - Free-roam walking around the hall.
 - VR/AR modes (the architecture allows WebXR later).
@@ -31,20 +33,22 @@ All geometry is stored and transmitted in **hall coordinates, in metres**. `pack
         ...
 ```
 
-| Axis | Meaning | Why |
-|---|---|---|
-| Origin | Floor level, horizontally centred under the screen, on the screen plane | Every seat's distance to the screen is simply its `z` |
-| +X | Audience's right when facing the screen | Matches seat numbering left→right (`seat_index_in_row` increases with x) |
-| +Y | Up | Three.js default; `y` = floor elevation (rake) |
-| +Z | Away from the screen, towards the back | A Three.js camera looks down −Z by default, so a camera at a seat looks at the screen with no rotation |
+| Axis   | Meaning                                                                 | Why                                                                                                    |
+| ------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Origin | Floor level, horizontally centred under the screen, on the screen plane | Every seat's distance to the screen is simply its `z`                                                  |
+| +X     | Audience's right when facing the screen                                 | Matches seat numbering left→right (`seat_index_in_row` increases with x)                               |
+| +Y     | Up                                                                      | Three.js default; `y` = floor elevation (rake)                                                         |
+| +Z     | Away from the screen, towards the back                                  | A Three.js camera looks down −Z by default, so a camera at a seat looks at the screen with no rotation |
 
 This is a right-handed system, identical to Three.js world space, so **no conversion matrix** is needed between the database and the renderer. That removes a whole class of bugs.
 
 **2D map projection** (top-down, screen at the top of the page):
+
 ```
 svgX = (x_m − minX) × pxPerMetre + padding
 svgY = (z_m − minZ) × pxPerMetre + padding
 ```
+
 Because the 2D map is a projection of the same coordinates, the map is to scale. Aisles, curved rows and staggered seats look as they do in the real hall.
 
 ## 3. Converting real-world hall dimensions into coordinates
@@ -53,18 +57,18 @@ Admins do not type coordinates for 300 seats. The layout editor collects **real 
 
 ### 3.1 Inputs (from venue drawings or a tape measure)
 
-| Input | Example | Notes |
-|---|---|---|
-| Hall width, depth, height | 18 × 24 × 9 m | Bounds for validation and walls |
-| Screen width, height, bottom edge height | 14 × 5.8 m, 1.2 m | Visible image area, not the frame |
-| Screen type / curvature radius | flat, or R = 30 m | |
-| Distance from screen to first row (seat front edge) | 4.0 m | |
-| Row pitch (back-to-back) | 1.0 m (standard), 1.7 m (recliner) | Per section |
-| Riser height per row | 0.35 m from row C onward | Or a rake profile |
-| Seat width (centre to centre) | 0.55 m | Per category |
-| Seats per row segment and aisle widths | `[4] aisle 1.2 m [12] aisle 1.2 m [4]` | Defines `segment_no` |
-| Row curvature | radius or none | |
-| Obstacles | pillars, railings, balcony edge with position and size | Become `layout_elements` |
+| Input                                               | Example                                                | Notes                             |
+| --------------------------------------------------- | ------------------------------------------------------ | --------------------------------- |
+| Hall width, depth, height                           | 18 × 24 × 9 m                                          | Bounds for validation and walls   |
+| Screen width, height, bottom edge height            | 14 × 5.8 m, 1.2 m                                      | Visible image area, not the frame |
+| Screen type / curvature radius                      | flat, or R = 30 m                                      |                                   |
+| Distance from screen to first row (seat front edge) | 4.0 m                                                  |                                   |
+| Row pitch (back-to-back)                            | 1.0 m (standard), 1.7 m (recliner)                     | Per section                       |
+| Riser height per row                                | 0.35 m from row C onward                               | Or a rake profile                 |
+| Seat width (centre to centre)                       | 0.55 m                                                 | Per category                      |
+| Seats per row segment and aisle widths              | `[4] aisle 1.2 m [12] aisle 1.2 m [4]`                 | Defines `segment_no`              |
+| Row curvature                                       | radius or none                                         |                                   |
+| Obstacles                                           | pillars, railings, balcony edge with position and size | Become `layout_elements`          |
 
 Imperial input is accepted in the editor and converted (`1 ft = 0.3048 m`) before storage. Only metres are stored.
 
@@ -98,6 +102,7 @@ x_j  = R · sin(θ_j)
 z_j  = z_c + R · cos(θ_j)              // = z_i at θ = 0, smaller (closer to screen) at the ends
 rotationY_j = θ_j                        // rotating the default −Z facing by θ points the seat at (0, z_c)
 ```
+
 Check: Three.js rotation about Y by `θ` maps the facing vector `(0, 0, −1)` to `(−sin θ, 0, −cos θ)`, which is exactly the direction from the seat to the centre of curvature.
 
 ### 3.5 Eye position
@@ -107,31 +112,32 @@ eye = ( x_seat,
         y_floor + eyeHeight,              // 1.15 m standard, ~1.00 m recliner, ~1.25 m wheelchair user
         z_seat + backrestOffset )         // ≈ +0.10 m: head is behind seat centre
 ```
+
 Eye height is per seat type, stored as `seats.eye_height_m`, so the view from a recliner is lower than from a standard seat.
 
 ### 3.6 Validation (at save and publish)
 
-| Check | Rule |
-|---|---|
-| Bounds | Every seat footprint inside `[−width/2, width/2] × [0, depth]` |
-| Overlap | No two seat footprints intersect (sweep-and-prune, `O(n log n)`) |
-| In front of screen | `z_seat ≥ planeZ + 1.5 m` |
-| Monotonic rows | Row `z` increases with `sort_order` within a section |
-| Ordering | `seat_index_in_row` increases with `x` (so 2D adjacency matches physical adjacency) |
-| Eye sanity | `eye.y > y_floor` and below ceiling |
-| Labels | Unique `display_label` per layout |
+| Check              | Rule                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| Bounds             | Every seat footprint inside `[−width/2, width/2] × [0, depth]`                      |
+| Overlap            | No two seat footprints intersect (sweep-and-prune, `O(n log n)`)                    |
+| In front of screen | `z_seat ≥ planeZ + 1.5 m`                                                           |
+| Monotonic rows     | Row `z` increases with `sort_order` within a section                                |
+| Ordering           | `seat_index_in_row` increases with `x` (so 2D adjacency matches physical adjacency) |
+| Eye sanity         | `eye.y > y_floor` and below ceiling                                                 |
+| Labels             | Unique `display_label` per layout                                                   |
 
 The publish step fails with a report listing every violation; a layout with geometry errors cannot be used by a show.
 
 ## 4. Technology choice
 
-| Option | Verdict |
-|---|---|
-| **React Three Fiber + drei (on Three.js)** ✔ | Declarative scene as React components, shares state with the booking UI (Zustand), huge ecosystem (`drei` CameraControls, Instances, BVH, Html labels). Tree-shakeable, lazy-loadable chunk. |
-| Plain Three.js | Same renderer, but imperative scene management and manual integration with React state and lifecycle. More code for the same result. R3F has negligible overhead because it does not re-render per frame. |
-| Babylon.js | Excellent engine, stronger built-in tooling, but larger bundle and a weaker React integration. Reasonable alternative if the team already knows it. |
-| Unity / Unreal WebGL export | 10–30 MB downloads, poor mobile load times, separate toolchain. Rejected. |
-| Pre-rendered images per seat | Cheap to view but cannot handle layout edits without a render farm, and no interaction. Kept as a *fallback* (§10). |
+| Option                                       | Verdict                                                                                                                                                                                                   |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **React Three Fiber + drei (on Three.js)** ✔ | Declarative scene as React components, shares state with the booking UI (Zustand), huge ecosystem (`drei` CameraControls, Instances, BVH, Html labels). Tree-shakeable, lazy-loadable chunk.              |
+| Plain Three.js                               | Same renderer, but imperative scene management and manual integration with React state and lifecycle. More code for the same result. R3F has negligible overhead because it does not re-render per frame. |
+| Babylon.js                                   | Excellent engine, stronger built-in tooling, but larger bundle and a weaker React integration. Reasonable alternative if the team already knows it.                                                       |
+| Unity / Unreal WebGL export                  | 10–30 MB downloads, poor mobile load times, separate toolchain. Rejected.                                                                                                                                 |
+| Pre-rendered images per seat                 | Cheap to view but cannot handle layout edits without a render farm, and no interaction. Kept as a _fallback_ (§10).                                                                                       |
 
 Supporting libraries: `@react-three/drei` (CameraControls, Instances, Bvh, `useGLTF`, `Html`), `three-mesh-bvh` (fast raycasts), `@react-three/postprocessing` (optional, off on mobile), `r3f-perf` (dev only).
 
@@ -181,38 +187,38 @@ flowchart TD
 
 ### Rendering budget
 
-| Metric | Budget |
-|---|---|
-| Lazy chunk (R3F + three + drei subset + scene code) | ≤ 300 KB gzip |
-| Seat model | ≤ 800 triangles (LOD1 ≤ 200) |
-| Total triangles | ≤ 150k |
-| Draw calls | ≤ 40 (instancing + merged static geometry) |
-| Textures | KTX2/Basis, ≤ 4 MB total GPU memory on mobile tier |
-| Time to first 3D frame | ≤ 2.5 s on mid-range Android over 4G (layout JSON already cached from 2D) |
-| Frame loop | `frameloop="demand"`: renders only when the camera moves |
+| Metric                                              | Budget                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------- |
+| Lazy chunk (R3F + three + drei subset + scene code) | ≤ 300 KB gzip                                                             |
+| Seat model                                          | ≤ 800 triangles (LOD1 ≤ 200)                                              |
+| Total triangles                                     | ≤ 150k                                                                    |
+| Draw calls                                          | ≤ 40 (instancing + merged static geometry)                                |
+| Textures                                            | KTX2/Basis, ≤ 4 MB total GPU memory on mobile tier                        |
+| Time to first 3D frame                              | ≤ 2.5 s on mid-range Android over 4G (layout JSON already cached from 2D) |
+| Frame loop                                          | `frameloop="demand"`: renders only when the camera moves                  |
 
 ## 6. Camera system
 
 ### Modes
 
-| Mode | Position | Controls | Limits |
-|---|---|---|---|
-| **Overview** | Above and behind the last row | Orbit around hall centre, zoom, click a seat | Polar angle 20°–80°, distance 8–35 m, target clamped inside hall |
-| **Seat view** | At `eye` of the selected seat | Look around only (no translation) | Yaw ±70° from the screen direction, pitch −25°…+45° |
-| **Transition** | Animated between the two | None during animation | 900 ms ease-in-out; skipped if `prefers-reduced-motion` |
+| Mode           | Position                      | Controls                                     | Limits                                                           |
+| -------------- | ----------------------------- | -------------------------------------------- | ---------------------------------------------------------------- |
+| **Overview**   | Above and behind the last row | Orbit around hall centre, zoom, click a seat | Polar angle 20°–80°, distance 8–35 m, target clamped inside hall |
+| **Seat view**  | At `eye` of the selected seat | Look around only (no translation)            | Yaw ±70° from the screen direction, pitch −25°…+45°              |
+| **Transition** | Animated between the two      | None during animation                        | 900 ms ease-in-out; skipped if `prefers-reduced-motion`          |
 
 The seat-view camera **cannot translate**. Letting users drift away from the seat would defeat the point of the feature: the view must be the truth for that seat.
 
 ### Viewer controls
 
-| Control | Behaviour |
-|---|---|
-| **Orbit / Seat view toggle** | Switches mode with the animated transition |
-| **Reset camera** | Overview: returns to the default overview pose. Seat view: returns to looking straight at the screen centre from the eye position |
-| **Full screen** | Fullscreen API on the viewer container (`requestFullscreen`), with `Esc` to exit; on iOS Safari (no element fullscreen) it falls back to a fixed full-viewport overlay |
-| **Previous / next seat** | Moves to the neighbouring seat in the row (also arrow keys) so users can compare seats quickly |
-| **Fit screen** | Temporarily widens the FOV to show the whole screen (labelled, see below) |
-| **Show audience** | Toggles head silhouettes in front rows to preview obstruction |
+| Control                      | Behaviour                                                                                                                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Orbit / Seat view toggle** | Switches mode with the animated transition                                                                                                                             |
+| **Reset camera**             | Overview: returns to the default overview pose. Seat view: returns to looking straight at the screen centre from the eye position                                      |
+| **Full screen**              | Fullscreen API on the viewer container (`requestFullscreen`), with `Esc` to exit; on iOS Safari (no element fullscreen) it falls back to a fixed full-viewport overlay |
+| **Previous / next seat**     | Moves to the neighbouring seat in the row (also arrow keys) so users can compare seats quickly                                                                         |
+| **Fit screen**               | Temporarily widens the FOV to show the whole screen (labelled, see below)                                                                                              |
+| **Show audience**            | Toggles head silhouettes in front rows to preview obstruction                                                                                                          |
 
 ### Loading states
 
@@ -231,7 +237,7 @@ camera.position = eye
 camera.lookAt(target)
 ```
 
-**Field of view:** a fixed vertical FOV of **50°** (adjusted horizontally by the viewport aspect) is used for every seat. Perspective geometry (how big the screen appears and how skewed it is) is exactly correct for the eye position at any FOV; the FOV only decides how much of the surroundings fit in the frame. Using the *same* FOV for all seats lets users compare seats honestly: from row A the screen overflows the frame, as it does in reality. A "Fit screen" toggle temporarily widens the FOV to show the whole screen, labelled as such.
+**Field of view:** a fixed vertical FOV of **50°** (adjusted horizontally by the viewport aspect) is used for every seat. Perspective geometry (how big the screen appears and how skewed it is) is exactly correct for the eye position at any FOV; the FOV only decides how much of the surroundings fit in the frame. Using the _same_ FOV for all seats lets users compare seats honestly: from row A the screen overflows the frame, as it does in reality. A "Fit screen" toggle temporarily widens the FOV to show the whole screen, labelled as such.
 
 Implementation: drei `CameraControls` (camera-controls library) with `setLookAt(eye…, target…, true)` for the transition and its `azimuth/polar` limits for constraints.
 
@@ -239,15 +245,15 @@ Implementation: drei `CameraControls` (camera-controls library) with `setLookAt(
 
 Computed once per seat at layout publish (stored in `seats.view_metrics` and `view_score`), and recomputed client-side for display with the same function.
 
-| Metric | Formula | Interpretation |
-|---|---|---|
-| Distance to screen centre | `d = ‖target − eye‖` | |
-| Distance in screen widths | `d / W` | 1.0–1.6 W considered ideal for cinema |
-| Horizontal viewing angle (screen subtended) | angle between vectors `eye→leftEdge` and `eye→rightEdge` | SMPTE ≥ 30°, THX ~36–40° ideal; > 60° = "too close" |
-| Off-axis angle | angle between screen normal (+Z) and `eye→target` projected on the XZ plane | ≤ 15° good, > 35° noticeable distortion |
-| Vertical angle to screen top | `atan2(topY − eye.y, eye.z − planeZ)` | > 35° = neck strain (front rows) |
-| Obstruction % | fraction of sample points on the screen blocked by front-row heads or elements | 0% ideal |
-| Sightline clearance (C-value) | vertical clearance of the sightline over the head of the person in front | ≥ 0.12 m good, 0.06–0.12 m acceptable with staggering |
+| Metric                                      | Formula                                                                        | Interpretation                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| Distance to screen centre                   | `d = ‖target − eye‖`                                                           |                                                       |
+| Distance in screen widths                   | `d / W`                                                                        | 1.0–1.6 W considered ideal for cinema                 |
+| Horizontal viewing angle (screen subtended) | angle between vectors `eye→leftEdge` and `eye→rightEdge`                       | SMPTE ≥ 30°, THX ~36–40° ideal; > 60° = "too close"   |
+| Off-axis angle                              | angle between screen normal (+Z) and `eye→target` projected on the XZ plane    | ≤ 15° good, > 35° noticeable distortion               |
+| Vertical angle to screen top                | `atan2(topY − eye.y, eye.z − planeZ)`                                          | > 35° = neck strain (front rows)                      |
+| Obstruction %                               | fraction of sample points on the screen blocked by front-row heads or elements | 0% ideal                                              |
+| Sightline clearance (C-value)               | vertical clearance of the sightline over the head of the person in front       | ≥ 0.12 m good, 0.06–0.12 m acceptable with staggering |
 
 ### Obstruction analysis
 
@@ -260,6 +266,7 @@ for each sample p:
     blocked if ray intersects any blocker closer than p
 obstruction% = weighted blocked / weighted total
 ```
+
 Only blockers inside the bounding box between `eye` and the screen are tested (spatial pre-filter), giving roughly `O(samples × k)` per seat with small `k`. Publishing a 500-seat layout takes well under a second.
 
 ### View score (0–100)
@@ -267,6 +274,7 @@ Only blockers inside the bounding box between `eye` and the screen are tested (s
 ```
 score = 100 × ( 0.35·f_angle(HVA) + 0.20·f_offaxis + 0.15·f_neck + 0.30·(1 − obstruction) )
 ```
+
 Each `f_*` maps a metric to 0..1 with a piecewise-linear curve whose breakpoints are venue-configurable (an IMAX hall prefers larger HVA). The score feeds the group-seating algorithm (doc 06) and the 2D map's optional "best view" heatmap.
 
 ## 8. 2D → 3D seat-view rendering flow
@@ -315,14 +323,14 @@ sequenceDiagram
 
 ## 10. Failure handling and fallbacks
 
-| Situation | Behaviour |
-|---|---|
+| Situation                                  | Behaviour                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | WebGL unavailable / context creation fails | Show a **side-elevation and top-down SVG diagram** with the sightline drawn, plus the metrics panel. Booking is unaffected. |
-| WebGL context lost (mobile backgrounding) | Listen for `webglcontextlost`; remount canvas on restore |
-| Low-end GPU (detect-gpu tier 0–1) | No shadows, no post-processing, LOD1 seats, DPR 1 |
-| Invalid seat coordinates in payload | `validateLayout` fails → log to Sentry with layout ID, show fallback. Never place a camera at `NaN` or outside the hall |
-| Camera eye outside hall / behind screen | `seatEye()` returns an error result; seat view disabled for that seat with a message; alert raised for admins |
-| Layout fetch fails | Retry with backoff; 3D button disabled with tooltip |
+| WebGL context lost (mobile backgrounding)  | Listen for `webglcontextlost`; remount canvas on restore                                                                    |
+| Low-end GPU (detect-gpu tier 0–1)          | No shadows, no post-processing, LOD1 seats, DPR 1                                                                           |
+| Invalid seat coordinates in payload        | `validateLayout` fails → log to Sentry with layout ID, show fallback. Never place a camera at `NaN` or outside the hall     |
+| Camera eye outside hall / behind screen    | `seatEye()` returns an error result; seat view disabled for that seat with a message; alert raised for admins               |
+| Layout fetch fails                         | Retry with backoff; 3D button disabled with tooltip                                                                         |
 
 ## 11. Future extensions
 

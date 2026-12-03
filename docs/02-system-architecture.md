@@ -4,12 +4,12 @@
 
 **Decision:** one backend codebase, deployed as **two process types from the same build**:
 
-| Process | Entry point | Responsibility |
-|---|---|---|
-| `api` | `apps/api/src/main.ts` | REST API + Socket.IO gateway. Stateless, horizontally scalable. |
-| `worker` | `apps/api/src/worker.ts` | Background jobs: hold expiry sweeper, outbox relay, payment reconciliation, emails, ticket PDFs. |
+| Process  | Entry point                                                     | Responsibility                                                                                   |
+| -------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `api`    | `apps/api/src/main.ts`                                          | REST API + Socket.IO gateway. Stateless, horizontally scalable.                                  |
+| `worker` | `apps/api/src/worker.ts` (added in Phase 6, with the first job) | Background jobs: hold expiry sweeper, outbox relay, payment reconciliation, emails, ticket PDFs. |
 
-Both processes share modules, database and configuration. Splitting the *process* (not the codebase) gives isolation where it matters (slow jobs cannot starve request handling) without the operational cost of microservices.
+Both processes share modules, database and configuration. Splitting the _process_ (not the codebase) gives isolation where it matters (slow jobs cannot starve request handling) without the operational cost of microservices.
 
 **Why not microservices:** the hardest problem in this system, seat allocation, needs ACID transactions that touch shows, seats, holds, bookings and payments together. Splitting those across services would replace one database transaction with a distributed saga, adding failure modes in exactly the place we need certainty. A team of 2–8 engineers also gains nothing from independent deployment. Extraction candidates and triggers are listed in doc 10 §4.
 
@@ -42,7 +42,7 @@ flowchart LR
         end
     end
 
-    PG[("PostgreSQL 16<br/>source of truth")]
+    PG[("PostgreSQL 18<br/>source of truth")]
     RD[("Redis 7 — optional<br/>added only when scaling out<br/>(shared rate limits, cache)")]
     PSP["Payment Provider<br/>Stripe / Razorpay"]
     MAIL["Email Provider<br/>Resend / SES"]
@@ -67,13 +67,13 @@ Standalone source: [diagrams/system-architecture.mmd](diagrams/system-architectu
 
 ### Responsibilities of infrastructure pieces
 
-| Component | Role | Is it a source of truth? |
-|---|---|---|
-| PostgreSQL | All persistent state, seat ownership, holds, bookings, payments, outbox | **Yes, the only one** |
-| PostgreSQL `LISTEN/NOTIFY` | Fan-out of realtime events from the worker to every API instance | No (transient signals) |
+| Component                  | Role                                                                                                                                        | Is it a source of truth?                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| PostgreSQL                 | All persistent state, seat ownership, holds, bookings, payments, outbox                                                                     | **Yes, the only one**                                |
+| PostgreSQL `LISTEN/NOTIFY` | Fan-out of realtime events from the worker to every API instance                                                                            | No (transient signals)                               |
 | Redis (optional, Phase 9+) | Shared rate-limit counters and read cache once several API instances run; Socket.IO Redis adapter only if NOTIFY throughput becomes a limit | No. Redis can be flushed without losing correctness. |
-| CDN | Frontend bundles, textures, GLB props (seat models) | No |
-| Payment provider | Money movement | Yes for money; reconciled into our `payments` table |
+| CDN                        | Frontend bundles, textures, GLB props (seat models)                                                                                         | No                                                   |
+| Payment provider           | Money movement                                                                                                                              | Yes for money; reconciled into our `payments` table  |
 
 ## 3. Backend module boundaries
 
@@ -124,27 +124,27 @@ Solid arrows are synchronous calls through a module's **public facade**. Dotted 
 ### Module rules (enforced by `dependency-cruiser` in CI)
 
 1. A module exposes only what its `index.ts` exports: a facade service, DTO types, event types. Repositories and entities are private.
-2. No module reads or writes another module's tables directly. The exception is reservations writing `show_seats` inside its transaction. `show_seats` is *owned* by the reservations module; availability is a read model over it.
+2. No module reads or writes another module's tables directly. The exception is reservations writing `show_seats` inside its transaction. `show_seats` is _owned_ by the reservations module; availability is a read model over it.
 3. No circular dependencies. Payments never calls reservations; it emits `payment.succeeded` / `payment.failed` and reservations reacts.
 4. Cross-module writes that must be atomic go through one owning module (reservations) that opens the transaction and receives a `tx` handle.
 5. `platform/` depends on nothing in `modules/`.
 
 ### Module catalogue
 
-| Module | Owns tables | Public facade (examples) | Emits events |
-|---|---|---|---|
-| `identity` | users, auth_identities, refresh_sessions, guest_contacts, venue_staff_roles | `getUser`, `assertCanManageVenue` | `user.registered` |
-| `catalog` | venues, halls, cities | `getVenue`, `getHall` | `venue.updated` |
-| `layouts` | hall_layouts, layout_sections, layout_rows, seats, seat_categories, layout_elements | `getLayout(layoutId)`, `getSeatGeometry` | `layout.published` |
-| `shows` | events, shows, show_category_prices | `getShow`, `getPriceFor(showId, categoryId)` | `show.scheduled`, `show.cancelled` |
-| `availability` | (read model over show_seats) | `getSeatMap(showId)`, `getVersion(showId)` | — |
-| `group-seating` | none (pure computation) | `recommend(showId, criteria)` | — |
-| `reservations` | show_seats, seat_holds, seat_hold_items, bookings, booking_seats, coupons, coupon_redemptions | `createHold`, `extendHold`, `releaseHold`, `checkout`, `confirmBooking` | `seats.changed`, `booking.confirmed`, `booking.expired` |
-| `payments` | payments, payment_attempts, payment_webhook_events, refunds | `createIntent`, `refund` | `payment.succeeded`, `payment.failed` |
-| `ticketing` | tickets, ticket_scans | `issueTickets(bookingId)`, `verify(qr)` | `tickets.issued` |
-| `notifications` | notification_log | `send(template, to, data)` | — |
-| `realtime` | none | Socket.IO gateway; subscribes to events | — |
-| `audit` | audit_logs | `record(actor, action, entity, diff)` | — |
+| Module          | Owns tables                                                                                   | Public facade (examples)                                                | Emits events                                            |
+| --------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| `identity`      | users, auth_identities, refresh_sessions, guest_contacts, venue_staff_roles                   | `getUser`, `assertCanManageVenue`                                       | `user.registered`                                       |
+| `catalog`       | venues, halls, cities                                                                         | `getVenue`, `getHall`                                                   | `venue.updated`                                         |
+| `layouts`       | hall_layouts, layout_sections, layout_rows, seats, seat_categories, layout_elements           | `getLayout(layoutId)`, `getSeatGeometry`                                | `layout.published`                                      |
+| `shows`         | events, shows, show_category_prices                                                           | `getShow`, `getPriceFor(showId, categoryId)`                            | `show.scheduled`, `show.cancelled`                      |
+| `availability`  | (read model over show_seats)                                                                  | `getSeatMap(showId)`, `getVersion(showId)`                              | —                                                       |
+| `group-seating` | none (pure computation)                                                                       | `recommend(showId, criteria)`                                           | —                                                       |
+| `reservations`  | show_seats, seat_holds, seat_hold_items, bookings, booking_seats, coupons, coupon_redemptions | `createHold`, `extendHold`, `releaseHold`, `checkout`, `confirmBooking` | `seats.changed`, `booking.confirmed`, `booking.expired` |
+| `payments`      | payments, payment_attempts, payment_webhook_events, refunds                                   | `createIntent`, `refund`                                                | `payment.succeeded`, `payment.failed`                   |
+| `ticketing`     | tickets, ticket_scans                                                                         | `issueTickets(bookingId)`, `verify(qr)`                                 | `tickets.issued`                                        |
+| `notifications` | notification_log                                                                              | `send(template, to, data)`                                              | —                                                       |
+| `realtime`      | none                                                                                          | Socket.IO gateway; subscribes to events                                 | —                                                       |
+| `audit`         | audit_logs                                                                                    | `record(actor, action, entity, diff)`                                   | —                                                       |
 
 ## 4. Request lifecycle (backend)
 
@@ -238,16 +238,16 @@ flowchart TD
 
 One React SPA built with Vite. The customer site and the `/admin` area share the design system, API client, seat map and 3D scene; the admin area and the 3D viewer are lazy-loaded chunks.
 
-| Concern | Choice |
-|---|---|
-| Routing | React Router (data routers), route-level code splitting |
-| Server state | TanStack Query (cache, retries, invalidation from WS events) |
-| Client state | Zustand, small stores: `seatSelectionStore`, `holdStore`, `viewerStore` |
-| Forms | React Hook Form + Zod resolvers (schemas from `packages/contracts`) |
-| Styling | Tailwind CSS + shared design tokens in `packages/ui` |
-| 2D seat map | SVG for ≤ 1,500 seats, Canvas (renderer switch inside `features/seat-map`) above that |
-| 3D | React Three Fiber + drei, **lazy-loaded** chunk: never in the initial bundle |
-| Realtime | `socket.io-client` wrapped in a `useShowLiveUpdates(showId)` hook that patches the TanStack Query cache |
+| Concern      | Choice                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| Routing      | React Router (data routers), route-level code splitting                                                 |
+| Server state | TanStack Query (cache, retries, invalidation from WS events)                                            |
+| Client state | Zustand, small stores: `seatSelectionStore`, `holdStore`, `viewerStore`                                 |
+| Forms        | React Hook Form + Zod resolvers (schemas from `packages/contracts`)                                     |
+| Styling      | Tailwind CSS + shared design tokens in `packages/ui`                                                    |
+| 2D seat map  | SVG for ≤ 1,500 seats, Canvas (renderer switch inside `features/seat-map`) above that                   |
+| 3D           | React Three Fiber + drei, **lazy-loaded** chunk: never in the initial bundle                            |
+| Realtime     | `socket.io-client` wrapped in a `useShowLiveUpdates(showId)` hook that patches the TanStack Query cache |
 
 **Seat map state model (client):**
 
@@ -262,11 +262,13 @@ serverSnapshot (TanStack Query cache, versioned)
 ## 8. Cross-cutting concerns
 
 ### Error handling
+
 - One error format everywhere (RFC 9457 `application/problem+json`, doc 04 §2), with a stable machine `code` (e.g. `SEAT_UNAVAILABLE`).
 - Domain errors are typed classes (`SeatUnavailableError`) mapped to HTTP status by a single exception filter. No `throw new HttpException` inside domain code.
 - Unexpected errors → 500 with `requestId` and no internals leaked. Full stack goes to logs and Sentry.
 
 ### Logging and monitoring
+
 - **Logs:** pino JSON, with `requestId`, `userId`, `showId`, `holdId`, `bookingId` bound via AsyncLocalStorage. PII (email, phone) is redacted by pino `redact` paths.
 - **Tracing:** OpenTelemetry auto-instrumentation (HTTP, pg, ioredis, Socket.IO) exported via OTLP.
 - **Metrics (business):** `holds_created_total`, `hold_conflicts_total`, `holds_expired_total`, `bookings_confirmed_total`, `payment_webhook_lag_seconds`, `orphan_payments_total`, `outbox_lag_seconds`, `ws_connected_clients`.
@@ -274,10 +276,12 @@ serverSnapshot (TanStack Query cache, versioned)
 - **Health:** `/health/live` (process up) and `/health/ready` (DB reachable, plus Redis once it is added).
 
 ### Configuration
+
 - Typed config loaded once with Zod validation at boot. The process refuses to start on invalid config.
 - Secrets come from the platform secret store, never from the repository. `.env.example` documents keys.
 
 ### Testability
+
 - Pure packages (`venue-geometry`, `group-seating`) have no I/O, which makes them unit-testable and property-testable.
 - Reservation concurrency has dedicated **race tests**: N parallel transactions against real PostgreSQL asserting exactly one winner (doc 07 §10).
 - Payment provider is an interface with a `FakePaymentProvider` for tests and local dev.
@@ -311,7 +315,7 @@ Theatre-Buddy/
 │   └── api/                              # Backend (NestJS). Two entry points from one codebase.
 │       ├── src/
 │       │   ├── main.ts                   # HTTP + WebSocket bootstrap
-│       │   ├── worker.ts                 # Background jobs + outbox relay bootstrap
+│       │   ├── worker.ts                 # Background jobs + outbox relay bootstrap (Phase 6)
 │       │   ├── platform/                 # Cross-cutting infrastructure, no business rules
 │       │   │   ├── config/               # Zod-validated environment config
 │       │   │   ├── database/             # Drizzle client, transaction helper
@@ -347,7 +351,7 @@ Theatre-Buddy/
 │       │   ├── migrations/               # Generated + hand-written SQL (constraints, triggers)
 │       │   └── seeds/                    # Demo theatres, halls, layouts, shows (clearly marked demo data)
 │       └── test/
-│           ├── integration/              # Real PostgreSQL (Testcontainers / docker compose)
+│           ├── integration/              # Real PostgreSQL: a throwaway database per test file on the docker-compose server
 │           ├── e2e/                      # Supertest against the booted app
 │           └── load/                     # k6 scripts: hold storm on one show
 │
@@ -369,19 +373,19 @@ Theatre-Buddy/
 
 ### Directory responsibilities
 
-| Directory | Responsibility | Must not contain |
-|---|---|---|
-| `apps/web/src/features/*` | One user-facing area each: UI, hooks, and local state | Business rules that must also hold on the server (those live in packages or the API) |
-| `apps/web/src/features/admin` | Operator tooling; loaded only for staff/admin roles | Customer flows; it relies on server-side RBAC, never on hiding UI |
-| `apps/web/src/design-system` | Tokens and primitives used by every feature | Feature-specific components |
-| `apps/api/src/platform` | Technical plumbing shared by all modules | Domain knowledge (no "seat", "booking") |
-| `apps/api/src/modules/*` | One bounded area of the domain each | Imports from another module's internals |
-| `apps/api/database` | Schema as code, migrations, seeds | Runtime query logic |
-| `packages/contracts` | The API contract: request/response schemas, error codes, socket events | Runtime dependencies on Node or React |
-| `packages/venue-geometry` | Single source of truth for coordinates and view metrics; runs in browser and Node | I/O, React, Three.js |
-| `packages/group-seating` | Deterministic recommendation algorithm | I/O; it receives a plain seat graph |
-| `e2e/` | Cross-app browser tests | Unit tests |
-| `infra/` | Local and deploy infrastructure | Application code |
+| Directory                     | Responsibility                                                                    | Must not contain                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `apps/web/src/features/*`     | One user-facing area each: UI, hooks, and local state                             | Business rules that must also hold on the server (those live in packages or the API) |
+| `apps/web/src/features/admin` | Operator tooling; loaded only for staff/admin roles                               | Customer flows; it relies on server-side RBAC, never on hiding UI                    |
+| `apps/web/src/design-system`  | Tokens and primitives used by every feature                                       | Feature-specific components                                                          |
+| `apps/api/src/platform`       | Technical plumbing shared by all modules                                          | Domain knowledge (no "seat", "booking")                                              |
+| `apps/api/src/modules/*`      | One bounded area of the domain each                                               | Imports from another module's internals                                              |
+| `apps/api/database`           | Schema as code, migrations, seeds                                                 | Runtime query logic                                                                  |
+| `packages/contracts`          | The API contract: request/response schemas, error codes, socket events            | Runtime dependencies on Node or React                                                |
+| `packages/venue-geometry`     | Single source of truth for coordinates and view metrics; runs in browser and Node | I/O, React, Three.js                                                                 |
+| `packages/group-seating`      | Deterministic recommendation algorithm                                            | I/O; it receives a plain seat graph                                                  |
+| `e2e/`                        | Cross-app browser tests                                                           | Unit tests                                                                           |
+| `infra/`                      | Local and deploy infrastructure                                                   | Application code                                                                     |
 
 **Why one SPA for customers and admins:** both need the same auth flow, API client, design system, 2D seat map (live monitor, layout editor preview) and 3D scene (layout preview). A second app would duplicate all of that. The admin area is a separate lazy chunk, so customers never download it, and every admin endpoint is protected server-side by role and venue scope. A separate admin origin can be split out later if a security review asks for it.
 

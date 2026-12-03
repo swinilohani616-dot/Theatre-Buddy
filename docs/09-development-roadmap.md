@@ -1,6 +1,7 @@
 # 09 — Development Roadmap
 
 Theatre Buddy is built in ten phases (0–9), **in this exact order**. Each phase ends with:
+
 - verification (tests run and passing, plus a manual check of the deliverable);
 - a completion report;
 - an update to [PROJECT_PROGRESS.md](../PROJECT_PROGRESS.md).
@@ -9,13 +10,13 @@ The next phase starts only after approval.
 
 ## Dependency notes for this order
 
-| Concern | How the order handles it |
-|---|---|
-| 3D (Phase 5) comes before reservations (Phase 6) | Fine: 3D depends only on layout geometry (Phase 3), not on holds. Seat-state colours in 3D use the same store as the 2D map, so holds appear in 3D automatically once Phase 6 lands |
-| Seat coordinates are needed by 2D, group seating and 3D | `packages/venue-geometry` is built at the **start of Phase 3** and seeds generate real coordinates. Phases 4 and 5 consume them without schema changes |
-| Booking state machine | Holds (Phase 6) and bookings/payments (Phase 7) are separate tables and modules, so Phase 6 is complete and testable without payments |
-| Redis | **Not needed until Phase 9.** Background jobs run as database-driven loops in the worker (`FOR UPDATE SKIP LOCKED`), Socket.IO runs single-instance, and rate limiting is in-memory. Redis arrives with multi-instance deployment (Socket.IO adapter, shared rate limits) |
-| Admin UI (Phase 8) | Phases 2–7 build the **admin APIs** they need (tested via API tests) and seed data. Phase 8 builds the admin interface on top |
+| Concern                                                 | How the order handles it                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 3D (Phase 5) comes before reservations (Phase 6)        | Fine: 3D depends only on layout geometry (Phase 3), not on holds. Seat-state colours in 3D use the same store as the 2D map, so holds appear in 3D automatically once Phase 6 lands                                                                                       |
+| Seat coordinates are needed by 2D, group seating and 3D | `packages/venue-geometry` is built at the **start of Phase 3** and seeds generate real coordinates. Phases 4 and 5 consume them without schema changes                                                                                                                    |
+| Booking state machine                                   | Holds (Phase 6) and bookings/payments (Phase 7) are separate tables and modules, so Phase 6 is complete and testable without payments                                                                                                                                     |
+| Redis                                                   | **Not needed until Phase 9.** Background jobs run as database-driven loops in the worker (`FOR UPDATE SKIP LOCKED`), Socket.IO runs single-instance, and rate limiting is in-memory. Redis arrives with multi-instance deployment (Socket.IO adapter, shared rate limits) |
+| Admin UI (Phase 8)                                      | Phases 2–7 build the **admin APIs** they need (tested via API tests) and seed data. Phase 8 builds the admin interface on top                                                                                                                                             |
 
 ```mermaid
 flowchart LR
@@ -42,10 +43,11 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 1 — Project foundation
 
 **Features**
-- pnpm workspace: `apps/web`, `apps/api`, `packages/contracts`, `packages/venue-geometry`, `packages/group-seating` (empty but buildable).
+
+- pnpm workspace: `apps/web`, `apps/api`, `packages/contracts`. (`venue-geometry` and `group-seating` are created in Phases 3 and 4 with real content, not as empty placeholders.)
 - TypeScript strict everywhere, shared `tsconfig.base.json`, ESLint + Prettier.
-- `apps/api`: NestJS with `main.ts` and `worker.ts`; Zod-validated config from env; pino logging with request IDs and redaction; problem+json error filter; `/health/live`, `/health/ready`.
-- PostgreSQL 17 via `infra/docker/docker-compose.yml` (plus Mailpit); Drizzle ORM, migration tooling, first migration (extensions, `users`, `outbox_events`, `audit_logs`, `idempotency_keys`); seed runner.
+- `apps/api`: NestJS `main.ts` (the `worker.ts` process arrives in Phase 6 with its first job); Zod-validated config from env; pino logging with request IDs and redaction; problem+json error filter; `/health/live`, `/health/ready`.
+- PostgreSQL 18 via `infra/docker/docker-compose.yml` (plus Mailpit); Drizzle ORM, migration tooling, first migration (extensions, `users`, `outbox_events`, `audit_logs`, `idempotency_keys`). The seed runner arrives in Phase 2 with the first seed data.
 - `apps/web`: Vite + React + Tailwind with the design-system tokens from doc 11, app shell (header, footer, dark theme), router, TanStack Query, error boundary, typed API client, health check on a status page.
 - `packages/contracts`: error codes, problem+json schema, pagination, money types.
 - `.env.example`, root scripts: `dev`, `build`, `test`, `lint`, `typecheck`, `db:migrate`, `db:seed`.
@@ -57,6 +59,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 2 — Authentication and theatre discovery
 
 **Features**
+
 - Auth: register, login, logout, refresh-token rotation with reuse detection, argon2id hashing, rate limiting, `/me` profile view/edit, roles (`CUSTOMER`, `STAFF`, `PLATFORM_ADMIN`), guards.
 - Catalog backend: cities, theatres (venues) with amenities and images, halls; events (movies); shows with category prices and the hall-overlap exclusion constraint; admin APIs to create and manage them.
 - Discovery APIs: theatre search and filters, events with filters, show times by theatre and date, combined quick search (full-text + trigram).
@@ -70,6 +73,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 3 — 2D seat selection
 
 **Features**
+
 - `packages/venue-geometry`: coordinate system, row/seat generation (straight, curved, aisles, staggering), layout validation, view metrics and view score (doc 05).
 - Layouts backend: layout versions, sections, rows, seats, elements, screen; publish with validation; `show_seats` created when a show is scheduled; seeds generate realistic layouts (standard, premium and recliner sections, wheelchair spaces).
 - APIs: `GET /layouts/{id}` (immutable, cacheable), `GET /shows/{id}/seat-map` (compact states + version).
@@ -81,6 +85,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 4 — Intelligent group seating
 
 **Features**
+
 - `packages/group-seating`: contiguous window scan, two-block splits, nearest-cluster fallback, scoring with preferences (best view, balanced, lowest price), budget and category filters, orphan-seat penalty, diversity, reasons (doc 06).
 - `POST /shows/{id}/group-recommendations`.
 - Web `features/group-seating`: group size stepper, preference chips, ranked suggestion cards with price and reasons, highlight on the map, "Use these seats".
@@ -91,6 +96,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 5 — 3D theatre experience
 
 **Features**
+
 - Three.js + React Three Fiber + drei, lazy-loaded `features/seat-view-3d`.
 - Procedural auditorium from the same layout payload: floor, risers, walls, screen platform, screen (flat/curved), side aisles, instanced seats coloured by category/state, pillars, lighting.
 - Camera rig: orbit mode, seat-perspective mode at the seat's eye position looking at the screen centre, animated transitions, reset camera, fullscreen, previous/next seat, fit-screen toggle.
@@ -104,6 +110,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 6 — Real-time reservation engine
 
 **Features**
+
 - `seat_holds`, `seat_hold_items` and the remaining `show_seats` constraints (migration).
 - Create, replace, extend and release holds; all-or-nothing; ordered `FOR UPDATE` locking; one live hold per owner per show; idempotency keys (doc 07).
 - Countdown with server time; expiry as a predicate; worker sweeper (`SKIP LOCKED`); outbox + `LISTEN/NOTIFY` relay.
@@ -117,6 +124,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 7 — Payment and tickets
 
 **Features**
+
 - Checkout: quote, server-side price calculation (subtotal, fees, tax, coupon), `PENDING_PAYMENT` booking, booking summary page.
 - Payment provider interface; **Stripe test-mode** adapter (Payment Element, hosted fields, so card data never touches our servers) and a FAKE provider for automated tests; webhook inbox with signature verification; confirmation transaction; failure, cancel and retry; late-payment handling; reconciliation job.
 - Booking confirmation page; QR tickets (Ed25519-signed tokens); booking history and detail; confirmation email via Mailpit in development.
@@ -128,6 +136,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 8 — Admin dashboard
 
 **Features** (lazy `/admin` area, role-guarded)
+
 - Overview: today's shows, occupancy, sales.
 - Theatres and halls CRUD.
 - Layout editor: row generator (count, seats per segment, aisles, pitch, riser, curve), sections and categories, wheelchair spaces, pillars; live 2D preview and 3D preview; validation report; publish new version.
@@ -143,6 +152,7 @@ Indicative effort for one full-time developer working with Claude Code: P1 ≈ 3
 ## Phase 9 — Testing, optimisation and deployment
 
 **Activities**
+
 - Fill coverage gaps (target ≥ 85% on `reservations`, `payments`, `group-seating`, `venue-geometry`).
 - Load test with k6 (2,000 virtual users on one show); query review (`EXPLAIN ANALYZE`); index tuning.
 - Responsive and cross-browser pass (iOS Safari, Android Chrome, desktop Chrome/Firefox/Safari); Lighthouse performance and accessibility targets (≥ 90).

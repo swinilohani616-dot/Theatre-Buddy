@@ -4,17 +4,17 @@ Base URL: `/api/v1`. JSON over HTTPS. Request and response schemas are defined o
 
 ## 1. Conventions
 
-| Topic | Rule |
-|---|---|
-| Auth header | `Authorization: Bearer <accessToken>` (user JWT, 15 min) or `Bearer <guestToken>` (guest JWT, 2 h, scope `guest`) |
-| Refresh token | `HttpOnly; Secure; SameSite=Strict` cookie `rt`, path `/api/v1/auth` |
-| Idempotency | `Idempotency-Key: <uuid>` **required** on `POST /holds`, `POST /bookings`, `POST /bookings/{id}/payments`, `POST /bookings/{id}/cancel`, admin refunds |
-| IDs | UUIDv7 strings |
-| Money | `{ "amountMinor": 45000, "currency": "INR" }` |
-| Time | ISO-8601 UTC (`2026-12-20T14:30:00Z`); venue `timezone` included where display matters |
-| Pagination | Cursor based: `?limit=20&cursor=<opaque>` → `{ "items": [...], "nextCursor": "..." \| null }` |
-| Versioning | URL major version; additive changes only within `v1` |
-| Rate limits | Per IP and per owner. `429` with `Retry-After`. Holds: 10/min per owner; auth: 5/min per IP+email |
+| Topic         | Rule                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auth header   | `Authorization: Bearer <accessToken>` (user JWT, 15 min) or `Bearer <guestToken>` (guest JWT, 2 h, scope `guest`)                                      |
+| Refresh token | `HttpOnly; Secure; SameSite=Strict` cookie `rt`, path `/api/v1/auth`                                                                                   |
+| Idempotency   | `Idempotency-Key: <uuid>` **required** on `POST /holds`, `POST /bookings`, `POST /bookings/{id}/payments`, `POST /bookings/{id}/cancel`, admin refunds |
+| IDs           | UUIDv7 strings                                                                                                                                         |
+| Money         | `{ "amountMinor": 45000, "currency": "INR" }`                                                                                                          |
+| Time          | ISO-8601 UTC (`2026-12-20T14:30:00Z`); venue `timezone` included where display matters                                                                 |
+| Pagination    | Cursor based: `?limit=20&cursor=<opaque>` → `{ "items": [...], "nextCursor": "..." \| null }`                                                          |
+| Versioning    | URL major version; additive changes only within `v1`                                                                                                   |
+| Rate limits   | Per IP and per owner. `429` with `Retry-After`. Holds: 10/min per owner; auth: 5/min per IP+email                                                      |
 
 Auth levels used below: **Public**, **User** (registered), **Owner** (User or Guest who owns the resource), **Staff(venue)** (staff role on that venue, or platform admin), **Admin** (platform admin).
 
@@ -35,41 +35,43 @@ Auth levels used below: **Public**, **User** (registered), **Owner** (User or Gu
 ```
 
 ### Common error codes
-| HTTP | code | When |
-|---|---|---|
-| 400 | `VALIDATION_FAILED` | Schema validation failed; `meta.fields` lists field errors |
-| 401 | `UNAUTHENTICATED` / `TOKEN_EXPIRED` | Missing or invalid token |
-| 403 | `FORBIDDEN` | Authenticated but not allowed (e.g. another user's booking) |
-| 404 | `NOT_FOUND` | Also used instead of 403 for resources the caller must not know exist |
-| 409 | `SEAT_UNAVAILABLE` | Seat taken / held by someone else |
-| 409 | `HOLD_EXPIRED` | Hold no longer valid |
-| 409 | `HOLD_LIMIT_REACHED` | Owner already has a live hold on this show (use replace) |
-| 409 | `INVALID_STATE_TRANSITION` | e.g. paying for a cancelled booking |
-| 409 | `IDEMPOTENCY_IN_PROGRESS` | Same key still processing |
-| 410 | `SHOW_NOT_ON_SALE` | Sales closed or show cancelled |
-| 422 | `IDEMPOTENCY_KEY_REUSED` | Same key, different payload |
-| 422 | `SEATS_NOT_IN_SHOW`, `TOO_MANY_SEATS`, `COUPON_INVALID`, `ORPHAN_SEAT_RULE` | Business rule violations |
-| 429 | `RATE_LIMITED` | |
-| 502 | `PAYMENT_PROVIDER_ERROR` | Provider failed; safe to retry with same key |
-| 500 | `INTERNAL` | Unexpected; includes `requestId` only |
+
+| HTTP | code                                                                        | When                                                                  |
+| ---- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 400  | `VALIDATION_FAILED`                                                         | Schema validation failed; `meta.fields` lists field errors            |
+| 401  | `UNAUTHENTICATED` / `TOKEN_EXPIRED`                                         | Missing or invalid token                                              |
+| 403  | `FORBIDDEN`                                                                 | Authenticated but not allowed (e.g. another user's booking)           |
+| 404  | `NOT_FOUND`                                                                 | Also used instead of 403 for resources the caller must not know exist |
+| 409  | `SEAT_UNAVAILABLE`                                                          | Seat taken / held by someone else                                     |
+| 409  | `HOLD_EXPIRED`                                                              | Hold no longer valid                                                  |
+| 409  | `HOLD_LIMIT_REACHED`                                                        | Owner already has a live hold on this show (use replace)              |
+| 409  | `INVALID_STATE_TRANSITION`                                                  | e.g. paying for a cancelled booking                                   |
+| 409  | `IDEMPOTENCY_IN_PROGRESS`                                                   | Same key still processing                                             |
+| 410  | `SHOW_NOT_ON_SALE`                                                          | Sales closed or show cancelled                                        |
+| 422  | `IDEMPOTENCY_KEY_REUSED`                                                    | Same key, different payload                                           |
+| 422  | `SEATS_NOT_IN_SHOW`, `TOO_MANY_SEATS`, `COUPON_INVALID`, `ORPHAN_SEAT_RULE` | Business rule violations                                              |
+| 429  | `RATE_LIMITED`                                                              |                                                                       |
+| 502  | `PAYMENT_PROVIDER_ERROR`                                                    | Provider failed; safe to retry with same key                          |
+| 500  | `INTERNAL`                                                                  | Unexpected; includes `requestId` only                                 |
 
 ## 3. Authentication
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| POST | `/auth/register` | Public | Create account |
-| POST | `/auth/login` | Public | Email + password login |
-| POST | `/auth/refresh` | Cookie | Rotate refresh token, new access token |
-| POST | `/auth/logout` | User | Revoke current session family |
-| POST | `/auth/guest/otp` | Public | Send OTP to guest email/phone |
-| POST | `/auth/guest/verify` | Public | Verify OTP, receive guest token |
-| POST | `/auth/password/forgot` | Public | Always 202 (no account enumeration) |
-| POST | `/auth/password/reset` | Public | Reset with emailed token |
-| GET | `/me` | User | Profile |
-| PATCH | `/me` | User | Update name/phone |
-| GET | `/me/bookings` | User | Booking history (cursor) |
+| Method | URL                     | Auth   | Purpose                                |
+| ------ | ----------------------- | ------ | -------------------------------------- |
+| POST   | `/auth/register`        | Public | Create account                         |
+| POST   | `/auth/login`           | Public | Email + password login                 |
+| POST   | `/auth/refresh`         | Cookie | Rotate refresh token, new access token |
+| POST   | `/auth/logout`          | User   | Revoke current session family          |
+| POST   | `/auth/guest/otp`       | Public | Send OTP to guest email/phone          |
+| POST   | `/auth/guest/verify`    | Public | Verify OTP, receive guest token        |
+| POST   | `/auth/password/forgot` | Public | Always 202 (no account enumeration)    |
+| POST   | `/auth/password/reset`  | Public | Reset with emailed token               |
+| GET    | `/me`                   | User   | Profile                                |
+| PATCH  | `/me`                   | User   | Update name/phone                      |
+| GET    | `/me/bookings`          | User   | Booking history (cursor)               |
 
 **POST /auth/register**
+
 ```json
 // request
 { "email": "a@b.com", "password": "≥10 chars", "fullName": "Asha Rao", "phone": "+919800000000" }
@@ -77,6 +79,7 @@ Auth levels used below: **Public**, **User** (registered), **Owner** (User or Gu
 { "user": { "id": "...", "email": "a@b.com", "fullName": "Asha Rao", "role": "CUSTOMER" },
   "accessToken": "eyJ...", "expiresIn": 900 }      // + Set-Cookie: rt=...
 ```
+
 Errors: `400 VALIDATION_FAILED`, `409 EMAIL_TAKEN`, `429`.
 
 **POST /auth/login** → same response as register. Errors: `401 INVALID_CREDENTIALS` (same message for unknown email and wrong password), `423 ACCOUNT_LOCKED` after repeated failures.
@@ -84,104 +87,173 @@ Errors: `400 VALIDATION_FAILED`, `409 EMAIL_TAKEN`, `429`.
 **POST /auth/refresh** → `200 { accessToken, expiresIn }`. Errors: `401 REFRESH_INVALID`. Reuse of a rotated token revokes the family → `401 SESSION_REVOKED`.
 
 **POST /auth/guest/verify**
+
 ```json
 // request
 { "email": "g@x.com", "otp": "482913" }
 // 200
 { "guestToken": "eyJ...", "expiresIn": 7200, "guestContactId": "..." }
 ```
+
 Errors: `400 OTP_INVALID`, `429`.
 
 ## 4. Discovery
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| GET | `/cities` | Public | Cities with active venues |
-| GET | `/venues?cityId=&q=&amenities=&eventId=&date=&near=lat,lng&sort=&cursor=` | Public | Theatre search and filters (text, city, amenities such as recliners or wheelchair access, "showing this movie on this date", distance) |
-| GET | `/venues/{venueId}` | Public | Venue detail + halls |
-| GET | `/events?cityId=&date=&type=&language=&genre=&format=&q=&cursor=` | Public | Now showing / upcoming, with filters |
-| GET | `/search?q=&cityId=` | Public | Combined quick search (theatres + movies/events), top 5 each, for the header search box |
-| GET | `/events/{eventId}` | Public | Event detail |
-| GET | `/events/{eventId}/shows?cityId=&date=` | Public | Shows grouped by venue |
-| GET | `/shows/{showId}` | Public | Show detail: event, venue, hall, prices, sales window |
+| Method | URL                                                                       | Auth   | Purpose                                                                                                                                |
+| ------ | ------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/cities`                                                                 | Public | Cities with active venues                                                                                                              |
+| GET    | `/venues?cityId=&q=&amenities=&eventId=&date=&near=lat,lng&sort=&cursor=` | Public | Theatre search and filters (text, city, amenities such as recliners or wheelchair access, "showing this movie on this date", distance) |
+| GET    | `/venues/{venueId}`                                                       | Public | Venue detail + halls                                                                                                                   |
+| GET    | `/events?cityId=&date=&type=&language=&genre=&format=&q=&cursor=`         | Public | Now showing / upcoming, with filters                                                                                                   |
+| GET    | `/search?q=&cityId=`                                                      | Public | Combined quick search (theatres + movies/events), top 5 each, for the header search box                                                |
+| GET    | `/events/{eventId}`                                                       | Public | Event detail                                                                                                                           |
+| GET    | `/events/{eventId}/shows?cityId=&date=`                                   | Public | Shows grouped by venue                                                                                                                 |
+| GET    | `/shows/{showId}`                                                         | Public | Show detail: event, venue, hall, prices, sales window                                                                                  |
 
 Search is PostgreSQL full-text (`tsvector` columns on `venues.name`/address and `events.title`, GIN-indexed) plus `pg_trgm` for typo tolerance. No separate search engine is needed at this scale (doc 10 §4).
 
 **GET /venues** → 200
+
 ```json
 {
-  "items": [ {
-    "id": "...", "slug": "galaxy-central", "name": "Galaxy Central", "city": "Pune",
-    "address": "...", "location": { "lat": 18.52, "lng": 73.85 }, "distanceKm": 3.4,
-    "amenities": ["RECLINERS", "DOLBY_ATMOS", "WHEELCHAIR_ACCESS"],
-    "halls": [ { "id": "...", "name": "Audi 3", "capacity": 220, "formats": ["2D", "IMAX"] } ],
-    "priceFrom": { "amountMinor": 18000, "currency": "INR" },
-    "imageUrl": "..."
-  } ],
+  "items": [
+    {
+      "id": "...",
+      "slug": "galaxy-central",
+      "name": "Galaxy Central",
+      "city": "Pune",
+      "address": "...",
+      "location": { "lat": 18.52, "lng": 73.85 },
+      "distanceKm": 3.4,
+      "amenities": ["RECLINERS", "DOLBY_ATMOS", "WHEELCHAIR_ACCESS"],
+      "halls": [{ "id": "...", "name": "Audi 3", "capacity": 220, "formats": ["2D", "IMAX"] }],
+      "priceFrom": { "amountMinor": 18000, "currency": "INR" },
+      "imageUrl": "..."
+    }
+  ],
   "nextCursor": null
 }
 ```
 
 **GET /shows/{showId}** → 200
+
 ```json
 {
-  "id": "...", "status": "ON_SALE",
-  "startsAt": "2026-12-20T14:30:00Z", "endsAt": "2026-12-20T17:05:00Z",
+  "id": "...",
+  "status": "ON_SALE",
+  "startsAt": "2026-12-20T14:30:00Z",
+  "endsAt": "2026-12-20T17:05:00Z",
   "venue": { "id": "...", "name": "Galaxy Central", "timezone": "Asia/Kolkata" },
   "hall": { "id": "...", "name": "Audi 3" },
   "event": { "id": "...", "title": "...", "durationMinutes": 155, "certification": "UA" },
-  "layoutId": "...", "layoutGeometryHash": "9f2c...",
-  "prices": [ { "categoryId": "...", "code": "PREMIUM", "name": "Premium", "price": { "amountMinor": 35000, "currency": "INR" } } ],
-  "maxSeatsPerBooking": 10, "holdTtlSeconds": 480
+  "layoutId": "...",
+  "layoutGeometryHash": "9f2c...",
+  "prices": [
+    {
+      "categoryId": "...",
+      "code": "PREMIUM",
+      "name": "Premium",
+      "price": { "amountMinor": 35000, "currency": "INR" }
+    }
+  ],
+  "maxSeatsPerBooking": 10,
+  "holdTtlSeconds": 480
 }
 ```
+
 Errors: `404`.
 
 ## 5. Layouts and seat availability
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| GET | `/layouts/{layoutId}` | Public | Static geometry: sections, rows, seats, elements, screen. **Immutable**, cached `max-age=31536000, immutable` keyed by id |
-| GET | `/shows/{showId}/seat-map` | Public | Dynamic seat states + version (small payload) |
-| GET | `/shows/{showId}/seat-map/delta?sinceVersion=` | Public | Changes since a version (falls back to full map if too old) |
-| GET | `/layouts/{layoutId}/seats/{seatId}/view` | Public | View metrics for one seat (distance, angles, obstruction, score) |
+| Method | URL                                            | Auth   | Purpose                                                                                                                   |
+| ------ | ---------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/layouts/{layoutId}`                          | Public | Static geometry: sections, rows, seats, elements, screen. **Immutable**, cached `max-age=31536000, immutable` keyed by id |
+| GET    | `/shows/{showId}/seat-map`                     | Public | Dynamic seat states + version (small payload)                                                                             |
+| GET    | `/shows/{showId}/seat-map/delta?sinceVersion=` | Public | Changes since a version (falls back to full map if too old)                                                               |
+| GET    | `/layouts/{layoutId}/seats/{seatId}/view`      | Public | View metrics for one seat (distance, angles, obstruction, score)                                                          |
 
 Splitting **static geometry** (large, cacheable forever) from **dynamic state** (small, changes constantly) keeps the hot endpoint cheap.
 
 **GET /layouts/{layoutId}** → 200 (abridged)
+
 ```json
 {
-  "id": "...", "version": 4, "units": "m",
+  "id": "...",
+  "version": 4,
+  "units": "m",
   "hall": { "widthM": 18.0, "depthM": 24.0, "heightM": 9.0 },
-  "screen": { "kind": "SCREEN", "type": "FLAT", "widthM": 14.0, "heightM": 5.8, "bottomElevationM": 1.2, "centerXM": 0, "planeZM": 0, "curvatureRadiusM": null },
-  "sections": [ { "id": "...", "code": "MAIN", "name": "Main", "floorLevel": 0 } ],
-  "rows": [ { "id": "...", "sectionId": "...", "label": "A", "sortOrder": 0, "floorElevationM": 0.0, "zM": 4.5 } ],
-  "seats": [ {
-      "id": "...", "rowId": "...", "label": "A1", "indexInRow": 0, "segment": 0,
-      "categoryId": "...", "type": "STANDARD",
-      "position": { "x": -6.3, "y": 0.0, "z": 4.5 }, "rotationYDeg": 0,
-      "widthM": 0.55, "eyeHeightM": 1.15, "accessibility": {}, "viewScore": 61
-  } ],
-  "elements": [ { "type": "PILLAR", "box": { "x": -8, "y": 0, "z": 12, "w": 0.6, "h": 9, "d": 0.6, "rotY": 0 }, "blocksView": true } ]
+  "screen": {
+    "kind": "SCREEN",
+    "type": "FLAT",
+    "widthM": 14.0,
+    "heightM": 5.8,
+    "bottomElevationM": 1.2,
+    "centerXM": 0,
+    "planeZM": 0,
+    "curvatureRadiusM": null
+  },
+  "sections": [{ "id": "...", "code": "MAIN", "name": "Main", "floorLevel": 0 }],
+  "rows": [
+    {
+      "id": "...",
+      "sectionId": "...",
+      "label": "A",
+      "sortOrder": 0,
+      "floorElevationM": 0.0,
+      "zM": 4.5
+    }
+  ],
+  "seats": [
+    {
+      "id": "...",
+      "rowId": "...",
+      "label": "A1",
+      "indexInRow": 0,
+      "segment": 0,
+      "categoryId": "...",
+      "type": "STANDARD",
+      "position": { "x": -6.3, "y": 0.0, "z": 4.5 },
+      "rotationYDeg": 0,
+      "widthM": 0.55,
+      "eyeHeightM": 1.15,
+      "accessibility": {},
+      "viewScore": 61
+    }
+  ],
+  "elements": [
+    {
+      "type": "PILLAR",
+      "box": { "x": -8, "y": 0, "z": 12, "w": 0.6, "h": 9, "d": 0.6, "rotY": 0 },
+      "blocksView": true
+    }
+  ]
 }
 ```
 
 **GET /shows/{showId}/seat-map** → 200, `Cache-Control: no-store`
+
 ```json
 {
-  "showId": "...", "layoutId": "...", "version": 131,
+  "showId": "...",
+  "layoutId": "...",
+  "version": 131,
   "serverTime": "2026-12-20T13:02:11Z",
-  "seats": [ ["<seatId>", "A"], ["<seatId>", "H"], ["<seatId>", "B"] ],
+  "seats": [
+    ["<seatId>", "A"],
+    ["<seatId>", "H"],
+    ["<seatId>", "B"]
+  ],
   "myHold": { "holdId": "...", "seatIds": ["..."], "expiresAt": "..." }
 }
 ```
+
 States are compact codes: `A` available, `H` held by someone else, `B` booked, `X` blocked, `M` held by me. Expired holds are returned as `A`. `myHold` is present only when an Owner token is sent.
 
 ## 6. Group seat recommendations
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| POST | `/shows/{showId}/group-recommendations` | Public | Ranked seat sets for N people (read-only, does not hold) |
+| Method | URL                                     | Auth   | Purpose                                                  |
+| ------ | --------------------------------------- | ------ | -------------------------------------------------------- |
+| POST   | `/shows/{showId}/group-recommendations` | Public | Ranked seat sets for N people (read-only, does not hold) |
 
 ```json
 // request
@@ -209,21 +281,23 @@ States are compact codes: `A` available, `H` held by someone else, `B` booked, `
   "fallbackUsed": false
 }
 ```
+
 Errors: `410 SHOW_NOT_ON_SALE`, `422 TOO_MANY_SEATS`, `200` with empty list and `"fallbackUsed": true` when nothing fits.
 
 ## 7. Seat holds (locking)
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| POST | `/shows/{showId}/holds` | Owner | Atomically hold a set of seats (all-or-nothing) |
-| GET | `/holds/{holdId}` | Owner | Hold status + remaining time |
-| PUT | `/holds/{holdId}/seats` | Owner | Replace the seat set atomically (keep seats in both sets, release the rest, acquire new ones) |
-| POST | `/holds/{holdId}/extend` | Owner | One-time extension (only when `extensionsUsed < max`) |
-| DELETE | `/holds/{holdId}` | Owner | Release immediately |
+| Method | URL                      | Auth  | Purpose                                                                                       |
+| ------ | ------------------------ | ----- | --------------------------------------------------------------------------------------------- |
+| POST   | `/shows/{showId}/holds`  | Owner | Atomically hold a set of seats (all-or-nothing)                                               |
+| GET    | `/holds/{holdId}`        | Owner | Hold status + remaining time                                                                  |
+| PUT    | `/holds/{holdId}/seats`  | Owner | Replace the seat set atomically (keep seats in both sets, release the rest, acquire new ones) |
+| POST   | `/holds/{holdId}/extend` | Owner | One-time extension (only when `extensionsUsed < max`)                                         |
+| DELETE | `/holds/{holdId}`        | Owner | Release immediately                                                                           |
 
 Browsing anonymously is allowed. **Holding requires an Owner token**: a user token or a guest token. A guest token can be issued in "unverified" mode for holding (bound to a device session); OTP verification is required before checkout. This keeps the hold-first UX while making every hold attributable and rate-limitable.
 
 **POST /shows/{showId}/holds** (header `Idempotency-Key`)
+
 ```json
 // request
 { "seatIds": ["...", "..."], "expectedVersion": 131 }   // expectedVersion is advisory only
@@ -235,7 +309,9 @@ Browsing anonymously is allowed. **Holding requires an Owner token**: a user tok
   "extensionsRemaining": 1
 }
 ```
+
 Errors:
+
 - `409 SEAT_UNAVAILABLE` with `meta.unavailableSeatIds` (none of the seats are held: all-or-nothing)
 - `409 HOLD_LIMIT_REACHED` with `meta.existingHoldId`
 - `422 SEATS_NOT_IN_SHOW`, `422 TOO_MANY_SEATS`, `422 ORPHAN_SEAT_RULE` (if the venue enforces "don't leave single gaps")
@@ -249,15 +325,16 @@ Errors:
 
 ## 8. Bookings and checkout
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| POST | `/bookings/quote` | Owner | Price a hold (with optional coupon) without creating anything |
-| POST | `/bookings` | Owner (verified) | Convert a hold into a `PENDING_PAYMENT` booking |
-| GET | `/bookings/{bookingId}` | Owner / Staff(venue) | Booking detail and status |
-| POST | `/bookings/{bookingId}/cancel` | Owner | Customer cancellation (policy-checked) → refund |
-| GET | `/bookings/lookup?ref=&email=` | Public + OTP | Guest retrieval (sends OTP; returns guest token on verify) |
+| Method | URL                            | Auth                 | Purpose                                                       |
+| ------ | ------------------------------ | -------------------- | ------------------------------------------------------------- |
+| POST   | `/bookings/quote`              | Owner                | Price a hold (with optional coupon) without creating anything |
+| POST   | `/bookings`                    | Owner (verified)     | Convert a hold into a `PENDING_PAYMENT` booking               |
+| GET    | `/bookings/{bookingId}`        | Owner / Staff(venue) | Booking detail and status                                     |
+| POST   | `/bookings/{bookingId}/cancel` | Owner                | Customer cancellation (policy-checked) → refund               |
+| GET    | `/bookings/lookup?ref=&email=` | Public + OTP         | Guest retrieval (sends OTP; returns guest token on verify)    |
 
 **POST /bookings/quote**
+
 ```json
 // request
 { "holdId": "...", "couponCode": "WEEKEND10" }
@@ -274,6 +351,7 @@ Errors:
 ```
 
 **POST /bookings** (header `Idempotency-Key`)
+
 ```json
 // request
 { "holdId": "...", "couponCode": "WEEKEND10", "quotedTotalMinor": 190850, "contact": { "email": "a@b.com" } }
@@ -284,40 +362,56 @@ Errors:
   "paymentDeadline": "2026-12-20T13:12:11Z"
 }
 ```
+
 The server **recomputes** the price; if it differs from `quotedTotalMinor` it returns `409 PRICE_CHANGED` with the new quote. The client never sends prices that are trusted.
 Errors: `409 HOLD_EXPIRED`, `409 PRICE_CHANGED`, `422 COUPON_INVALID`, `403 GUEST_NOT_VERIFIED`.
 
 **GET /bookings/{bookingId}** → 200
+
 ```json
 {
-  "bookingId": "...", "bookingRef": "TB7K3M9Q", "status": "CONFIRMED",
-  "show": { "id": "...", "startsAt": "...", "eventTitle": "...", "venueName": "...", "hallName": "Audi 3" },
-  "seats": [ { "label": "G9", "category": "PREMIUM", "price": { "amountMinor": 35000, "currency": "INR" } } ],
+  "bookingId": "...",
+  "bookingRef": "TB7K3M9Q",
+  "status": "CONFIRMED",
+  "show": {
+    "id": "...",
+    "startsAt": "...",
+    "eventTitle": "...",
+    "venueName": "...",
+    "hallName": "Audi 3"
+  },
+  "seats": [
+    { "label": "G9", "category": "PREMIUM", "price": { "amountMinor": 35000, "currency": "INR" } }
+  ],
   "total": { "amountMinor": 190850, "currency": "INR" },
   "payment": { "status": "SUCCEEDED", "provider": "RAZORPAY" },
-  "tickets": [ { "ticketId": "...", "seatLabel": "G9", "status": "VALID" } ]
+  "tickets": [{ "ticketId": "...", "seatLabel": "G9", "status": "VALID" }]
 }
 ```
+
 Errors: `404` (also for bookings owned by someone else).
 
 **POST /bookings/{bookingId}/cancel** → 202 `{ "status": "REFUND_PENDING", "refund": { "amountMinor": ..., "currency": "INR" } }`. Errors: `409 CANCELLATION_WINDOW_CLOSED`, `409 INVALID_STATE_TRANSITION`.
 
 ## 9. Payments
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| POST | `/bookings/{bookingId}/payments` | Owner | Create a payment intent with the configured provider |
-| GET | `/bookings/{bookingId}/payments/latest` | Owner | Status for the pending screen |
-| POST | `/payments/webhooks/{provider}` | Provider signature | Provider events (raw body; signature verified) |
-| POST | `/bookings/{bookingId}/payments/confirm-return` | Owner | Client "I returned from provider" signal: triggers a provider status check; **never** confirms the booking by itself |
+| Method | URL                                             | Auth               | Purpose                                                                                                              |
+| ------ | ----------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/bookings/{bookingId}/payments`                | Owner              | Create a payment intent with the configured provider                                                                 |
+| GET    | `/bookings/{bookingId}/payments/latest`         | Owner              | Status for the pending screen                                                                                        |
+| POST   | `/payments/webhooks/{provider}`                 | Provider signature | Provider events (raw body; signature verified)                                                                       |
+| POST   | `/bookings/{bookingId}/payments/confirm-return` | Owner              | Client "I returned from provider" signal: triggers a provider status check; **never** confirms the booking by itself |
 
 **POST /bookings/{bookingId}/payments** (header `Idempotency-Key`)
+
 ```json
 // 201
 {
-  "paymentId": "...", "provider": "RAZORPAY", "status": "CREATED",
+  "paymentId": "...",
+  "provider": "RAZORPAY",
+  "status": "CREATED",
   "clientAction": {
-    "type": "SDK_CHECKOUT",                         // or REDIRECT
+    "type": "SDK_CHECKOUT", // or REDIRECT
     "providerOrderId": "order_Nx...",
     "publicKey": "rzp_live_...",
     "redirectUrl": null
@@ -325,6 +419,7 @@ Errors: `404` (also for bookings owned by someone else).
   "amount": { "amountMinor": 190850, "currency": "INR" }
 }
 ```
+
 Side effect: the hold moves to `CHECKOUT` and `held_until` is extended to `paymentDeadline` (doc 07 §6).
 Errors: `409 HOLD_EXPIRED`, `409 INVALID_STATE_TRANSITION`, `502 PAYMENT_PROVIDER_ERROR`.
 
@@ -332,58 +427,61 @@ Errors: `409 HOLD_EXPIRED`, `409 INVALID_STATE_TRANSITION`, `502 PAYMENT_PROVIDE
 
 ## 10. Tickets
 
-| Method | URL | Auth | Purpose |
-|---|---|---|---|
-| GET | `/bookings/{bookingId}/tickets` | Owner | Ticket list with QR payloads |
-| GET | `/tickets/{ticketId}/qr.svg` | Owner | QR image |
-| GET | `/bookings/{bookingId}/tickets.pdf` | Owner | PDF with all tickets |
-| POST | `/tickets/verify` | Staff(venue, SCANNER) | Validate and mark a ticket used |
+| Method | URL                                 | Auth                  | Purpose                         |
+| ------ | ----------------------------------- | --------------------- | ------------------------------- |
+| GET    | `/bookings/{bookingId}/tickets`     | Owner                 | Ticket list with QR payloads    |
+| GET    | `/tickets/{ticketId}/qr.svg`        | Owner                 | QR image                        |
+| GET    | `/bookings/{bookingId}/tickets.pdf` | Owner                 | PDF with all tickets            |
+| POST   | `/tickets/verify`                   | Staff(venue, SCANNER) | Validate and mark a ticket used |
 
 **POST /tickets/verify**
+
 ```json
 // request
 { "qr": "v1.eyJ0...signature", "showId": "...", "deviceId": "gate-2" }
 // 200
 { "result": "ACCEPTED", "seatLabel": "G9", "bookingRef": "TB7K3M9Q", "scannedAt": "..." }
 ```
+
 `result` may also be `ALREADY_USED` (with first scan time), `VOID`, `WRONG_SHOW`, `BAD_SIGNATURE`. These are 200 responses because the scanner must display them.
 
 ## 11. Admin API (`/admin/...`)
 
 All admin endpoints need **Staff(venue)** for venue-scoped resources or **Admin** for global ones. Every mutation is audited.
 
-| Method | URL | Role | Purpose |
-|---|---|---|---|
-| POST / PATCH | `/admin/cities`, `/admin/cities/{id}` | Admin | Manage cities |
-| POST | `/admin/venues` | Admin | Create venue |
-| PATCH | `/admin/venues/{venueId}` | Staff(VENUE_MANAGER) | Update venue settings (TTL, fees, tax) |
-| POST / DELETE | `/admin/venues/{venueId}/staff` | Admin / VENUE_MANAGER | Grant/revoke staff roles |
-| POST / PATCH | `/admin/venues/{venueId}/halls`, `/admin/halls/{hallId}` | VENUE_MANAGER | Manage halls |
-| CRUD | `/admin/venues/{venueId}/seat-categories` | VENUE_MANAGER | Seat categories |
-| POST | `/admin/halls/{hallId}/layouts` | VENUE_MANAGER | New draft layout (empty, or cloned from a version) |
-| PUT | `/admin/layouts/{layoutId}` | VENUE_MANAGER | Save full draft (sections, rows, seats, elements, screen). Only `DRAFT` |
-| POST | `/admin/layouts/{layoutId}/generate-rows` | VENUE_MANAGER | Server-side row generator (count, spacing, rake, curve) for the editor |
-| POST | `/admin/layouts/{layoutId}/validate` | VENUE_MANAGER | Geometry validation report (overlaps, bounds, sightlines) |
-| POST | `/admin/layouts/{layoutId}/publish` | VENUE_MANAGER | Validate, compute view metrics, freeze, set as hall's active layout |
-| POST / PATCH | `/admin/events`, `/admin/events/{id}` | Admin | Movies / events |
-| POST | `/admin/shows` | VENUE_MANAGER | Schedule show(s); body may contain a recurrence (bulk) |
-| PATCH | `/admin/shows/{showId}` | VENUE_MANAGER | Edit times (only before sales open), sales window |
-| PUT | `/admin/shows/{showId}/prices` | VENUE_MANAGER | Category prices |
-| POST | `/admin/shows/{showId}/open-sales` | VENUE_MANAGER | Transition to `ON_SALE` (requires all prices) |
-| POST | `/admin/shows/{showId}/cancel` | VENUE_MANAGER | Cancel show → release holds, refund all bookings |
-| POST | `/admin/shows/{showId}/seats/block` | VENUE_MANAGER | Block/unblock seats (house seats, broken seats); same locking rules as holds |
-| GET | `/admin/shows/{showId}/occupancy` | Staff(venue) | Counts by state/category + live seat map |
-| GET | `/admin/bookings?showId=&ref=&email=&status=` | Staff(venue) | Search bookings |
-| POST | `/admin/bookings/{bookingId}/refund` | VENUE_MANAGER | Full/partial refund (Idempotency-Key) |
-| CRUD | `/admin/coupons` | Admin | Coupons |
-| GET | `/admin/users?q=&role=&status=&cursor=` | Admin | Search users |
-| GET | `/admin/users/{userId}` | Admin | User detail with staff roles and booking summary |
-| PATCH | `/admin/users/{userId}` | Admin | Change `role` or `status` (`ACTIVE`/`SUSPENDED`); suspending revokes all sessions. An admin cannot demote or suspend themself, and the last platform admin cannot be demoted |
-| GET | `/admin/users/{userId}/bookings` | Admin | User's bookings |
-| GET | `/admin/audit-logs?entityType=&entityId=` | Admin | Audit trail |
-| GET | `/admin/reports/sales?venueId=&from=&to=` | Staff(venue) | Sales summary |
+| Method        | URL                                                      | Role                  | Purpose                                                                                                                                                                      |
+| ------------- | -------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST / PATCH  | `/admin/cities`, `/admin/cities/{id}`                    | Admin                 | Manage cities                                                                                                                                                                |
+| POST          | `/admin/venues`                                          | Admin                 | Create venue                                                                                                                                                                 |
+| PATCH         | `/admin/venues/{venueId}`                                | Staff(VENUE_MANAGER)  | Update venue settings (TTL, fees, tax)                                                                                                                                       |
+| POST / DELETE | `/admin/venues/{venueId}/staff`                          | Admin / VENUE_MANAGER | Grant/revoke staff roles                                                                                                                                                     |
+| POST / PATCH  | `/admin/venues/{venueId}/halls`, `/admin/halls/{hallId}` | VENUE_MANAGER         | Manage halls                                                                                                                                                                 |
+| CRUD          | `/admin/venues/{venueId}/seat-categories`                | VENUE_MANAGER         | Seat categories                                                                                                                                                              |
+| POST          | `/admin/halls/{hallId}/layouts`                          | VENUE_MANAGER         | New draft layout (empty, or cloned from a version)                                                                                                                           |
+| PUT           | `/admin/layouts/{layoutId}`                              | VENUE_MANAGER         | Save full draft (sections, rows, seats, elements, screen). Only `DRAFT`                                                                                                      |
+| POST          | `/admin/layouts/{layoutId}/generate-rows`                | VENUE_MANAGER         | Server-side row generator (count, spacing, rake, curve) for the editor                                                                                                       |
+| POST          | `/admin/layouts/{layoutId}/validate`                     | VENUE_MANAGER         | Geometry validation report (overlaps, bounds, sightlines)                                                                                                                    |
+| POST          | `/admin/layouts/{layoutId}/publish`                      | VENUE_MANAGER         | Validate, compute view metrics, freeze, set as hall's active layout                                                                                                          |
+| POST / PATCH  | `/admin/events`, `/admin/events/{id}`                    | Admin                 | Movies / events                                                                                                                                                              |
+| POST          | `/admin/shows`                                           | VENUE_MANAGER         | Schedule show(s); body may contain a recurrence (bulk)                                                                                                                       |
+| PATCH         | `/admin/shows/{showId}`                                  | VENUE_MANAGER         | Edit times (only before sales open), sales window                                                                                                                            |
+| PUT           | `/admin/shows/{showId}/prices`                           | VENUE_MANAGER         | Category prices                                                                                                                                                              |
+| POST          | `/admin/shows/{showId}/open-sales`                       | VENUE_MANAGER         | Transition to `ON_SALE` (requires all prices)                                                                                                                                |
+| POST          | `/admin/shows/{showId}/cancel`                           | VENUE_MANAGER         | Cancel show → release holds, refund all bookings                                                                                                                             |
+| POST          | `/admin/shows/{showId}/seats/block`                      | VENUE_MANAGER         | Block/unblock seats (house seats, broken seats); same locking rules as holds                                                                                                 |
+| GET           | `/admin/shows/{showId}/occupancy`                        | Staff(venue)          | Counts by state/category + live seat map                                                                                                                                     |
+| GET           | `/admin/bookings?showId=&ref=&email=&status=`            | Staff(venue)          | Search bookings                                                                                                                                                              |
+| POST          | `/admin/bookings/{bookingId}/refund`                     | VENUE_MANAGER         | Full/partial refund (Idempotency-Key)                                                                                                                                        |
+| CRUD          | `/admin/coupons`                                         | Admin                 | Coupons                                                                                                                                                                      |
+| GET           | `/admin/users?q=&role=&status=&cursor=`                  | Admin                 | Search users                                                                                                                                                                 |
+| GET           | `/admin/users/{userId}`                                  | Admin                 | User detail with staff roles and booking summary                                                                                                                             |
+| PATCH         | `/admin/users/{userId}`                                  | Admin                 | Change `role` or `status` (`ACTIVE`/`SUSPENDED`); suspending revokes all sessions. An admin cannot demote or suspend themself, and the last platform admin cannot be demoted |
+| GET           | `/admin/users/{userId}/bookings`                         | Admin                 | User's bookings                                                                                                                                                              |
+| GET           | `/admin/audit-logs?entityType=&entityId=`                | Admin                 | Audit trail                                                                                                                                                                  |
+| GET           | `/admin/reports/sales?venueId=&from=&to=`                | Staff(venue)          | Sales summary                                                                                                                                                                |
 
 **Example: POST /admin/shows**
+
 ```json
 // request
 {
@@ -396,6 +494,7 @@ All admin endpoints need **Staff(venue)** for venue-scoped resources or **Admin*
 // 201
 { "created": [ { "showId": "...", "startsAt": "..." } ], "skipped": [ { "startsAt": "...", "reason": "HALL_OVERLAP" } ] }
 ```
+
 Errors: `409 HALL_OVERLAP` (from the exclusion constraint), `422 LAYOUT_NOT_PUBLISHED`.
 
 ## 12. WebSocket (Socket.IO) contract
@@ -403,23 +502,25 @@ Errors: `409 HALL_OVERLAP` (from the exclusion constraint), `422 LAYOUT_NOT_PUBL
 Namespace: `/live`. Connection auth: `auth: { token }` (optional; anonymous allowed for public rooms). Event payload types live in `packages/contracts/src/realtime.ts`.
 
 ### Client → server
-| Event | Payload | Ack | Purpose |
-|---|---|---|---|
-| `show:subscribe` | `{ showId, knownVersion? }` | `{ ok, currentVersion, resync: boolean }` | Join `show:{id}`. `resync=true` tells the client its version is stale and it should refetch the snapshot |
-| `show:unsubscribe` | `{ showId }` | `{ ok }` | Leave room |
-| `hold:subscribe` | `{ holdId }` | `{ ok }` | Private room; server checks ownership |
-| `ping` | `{ t }` | `{ t, serverTime }` | Clock offset estimation for countdowns |
+
+| Event              | Payload                     | Ack                                       | Purpose                                                                                                  |
+| ------------------ | --------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `show:subscribe`   | `{ showId, knownVersion? }` | `{ ok, currentVersion, resync: boolean }` | Join `show:{id}`. `resync=true` tells the client its version is stale and it should refetch the snapshot |
+| `show:unsubscribe` | `{ showId }`                | `{ ok }`                                  | Leave room                                                                                               |
+| `hold:subscribe`   | `{ holdId }`                | `{ ok }`                                  | Private room; server checks ownership                                                                    |
+| `ping`             | `{ t }`                     | `{ t, serverTime }`                       | Clock offset estimation for countdowns                                                                   |
 
 Holds are **not** created over WebSocket. Mutations go through REST, where idempotency, validation, rate limiting and HTTP semantics already exist.
 
 ### Server → client
-| Event | Room | Payload |
-|---|---|---|
-| `seat:status_changed` | `show:{id}` | `{ showId, version, changes: [[seatId, "A"\|"H"\|"B"\|"X"], ...] }` |
-| `show:resync_required` | `show:{id}` | `{ showId, version }` (sent after bulk operations such as admin block or show cancellation) |
-| `show:status_changed` | `show:{id}` | `{ showId, status }` (e.g. `SALES_CLOSED`, `CANCELLED`) |
-| `hold:expiring` | `hold:{id}` | `{ holdId, expiresAt, secondsLeft: 60 }` |
-| `hold:expired` | `hold:{id}` | `{ holdId, releasedSeatIds }` |
-| `booking:status_changed` | `hold:{id}`, `user:{id}` | `{ bookingId, status }` (`CONFIRMED`, `FAILED`, `EXPIRED`) |
+
+| Event                    | Room                     | Payload                                                                                     |
+| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------- |
+| `seat:status_changed`    | `show:{id}`              | `{ showId, version, changes: [[seatId, "A"\|"H"\|"B"\|"X"], ...] }`                         |
+| `show:resync_required`   | `show:{id}`              | `{ showId, version }` (sent after bulk operations such as admin block or show cancellation) |
+| `show:status_changed`    | `show:{id}`              | `{ showId, status }` (e.g. `SALES_CLOSED`, `CANCELLED`)                                     |
+| `hold:expiring`          | `hold:{id}`              | `{ holdId, expiresAt, secondsLeft: 60 }`                                                    |
+| `hold:expired`           | `hold:{id}`              | `{ holdId, releasedSeatIds }`                                                               |
+| `booking:status_changed` | `hold:{id}`, `user:{id}` | `{ bookingId, status }` (`CONFIRMED`, `FAILED`, `EXPIRED`)                                  |
 
 Delivery semantics: **at-least-once, ordered per show by `version`**. Clients ignore deltas with `version ≤ local` and refetch on gaps. A seat marked `H` to other users is shown to the owner as `M` by merging with the owner's hold locally.

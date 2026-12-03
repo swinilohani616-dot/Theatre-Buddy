@@ -20,16 +20,17 @@ The result is a **recommendation only**. It does not hold seats. Availability ca
 ```ts
 interface SeatNode {
   id: string;
-  rowKey: string;          // section + row, e.g. "MAIN:G"
-  rowOrder: number;        // front-to-back order of the row
-  segment: number;         // contiguous block id (changes across an aisle)
-  index: number;           // seat_index_in_row (left → right facing the screen)
-  x: number; z: number;    // metres (doc 05 coordinate system)
+  rowKey: string; // section + row, e.g. "MAIN:G"
+  rowOrder: number; // front-to-back order of the row
+  segment: number; // contiguous block id (changes across an aisle)
+  index: number; // seat_index_in_row (left → right facing the screen)
+  x: number;
+  z: number; // metres (doc 05 coordinate system)
   categoryId: string;
-  priceMinor: number;      // show price for this category
-  viewScore: number;       // 0..100
-  type: SeatType;          // STANDARD, WHEELCHAIR_SPACE, COMPANION, LOVESEAT_*, ...
-  available: boolean;      // derived from show_seats with the expiry rule
+  priceMinor: number; // show price for this category
+  viewScore: number; // 0..100
+  type: SeatType; // STANDARD, WHEELCHAIR_SPACE, COMPANION, LOVESEAT_*, ...
+  available: boolean; // derived from show_seats with the expiry rule
 }
 ```
 
@@ -45,6 +46,7 @@ Phase 2  Two-block splits         (if allowSplit and Phase 1 < N)    O(Σ R_r ·
 Phase 3  Nearest cluster greedy   (if allowSplit and still nothing)  O(T · S log S), T ≤ 10 seeds
 Rank, de-duplicate, return top N
 ```
+
 `S` = seats in the show (typically 150–600, at most ~3,000 for large auditoriums), `N` = results requested (≤ 10), `k` = group size, `R_r` = number of free runs in row `r`.
 
 ## 4. Phase 1: contiguous window scan
@@ -61,12 +63,13 @@ For every row segment:
 function contiguousCandidates(segments: Segment[], req: Request, N: number): Candidate[] {
   const heap = new MinHeap<Candidate>(N, byScore);
   for (const seg of segments) {
-    const P = prefixSums(seg);                       // view, price, catChanges, wheelchair, loveseatBreaks
-    for (const run of freeRuns(seg)) {               // maximal [start, end] of available seats
+    const P = prefixSums(seg); // view, price, catChanges, wheelchair, loveseatBreaks
+    for (const run of freeRuns(seg)) {
+      // maximal [start, end] of available seats
       if (run.length < req.k) continue;
       for (let s = run.start; s + req.k - 1 <= run.end; s++) {
         const e = s + req.k - 1;
-        if (!satisfiesHard(P, s, e, req)) continue;  // category, max price, accessibility, loveseat pairs
+        if (!satisfiesHard(P, s, e, req)) continue; // category, max price, accessibility, loveseat pairs
         const score = scoreWindow(P, s, e, run, req);
         heap.pushIfBetter({ kind: 'CONTIGUOUS', blocks: [{ seg, s, e }], score });
       }
@@ -77,12 +80,13 @@ function contiguousCandidates(segments: Segment[], req: Request, N: number): Can
 ```
 
 ### Hard constraints (all O(1) per window)
-| Constraint | Check |
-|---|---|
-| Category filter | `catOutsideFilter[e] − catOutsideFilter[s−1] = 0` |
-| Max price per seat | `maxPriceInWindow ≤ budget` (precomputed via a monotonic deque per segment, amortised O(1)) |
-| Wheelchair spaces | `wheelchair[e] − wheelchair[s−1] ≥ req.wheelchairSpaces`, and a companion seat adjacent to each |
-| Loveseats | Window must not cut a `LOVESEAT_LEFT`/`LOVESEAT_RIGHT` pair (check the two boundaries only) |
+
+| Constraint         | Check                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| Category filter    | `catOutsideFilter[e] − catOutsideFilter[s−1] = 0`                                               |
+| Max price per seat | `maxPriceInWindow ≤ budget` (precomputed via a monotonic deque per segment, amortised O(1))     |
+| Wheelchair spaces  | `wheelchair[e] − wheelchair[s−1] ≥ req.wheelchairSpaces`, and a companion seat adjacent to each |
+| Loveseats          | Window must not cut a `LOVESEAT_LEFT`/`LOVESEAT_RIGHT` pair (check the two boundaries only)     |
 
 ### Scoring a window (0..1)
 
@@ -95,19 +99,21 @@ centreQ    = 1 − |x_centre(window)| / (hallWidth / 2)
 
 score = w_view·viewQ + w_price·priceQ + w_uniform·uniformQ + w_centre·centreQ − w_orphan·orphanPen
 ```
+
 `minTotalK`/`maxTotalK` are the cheapest/most expensive possible totals for `k` seats in this show (computed once). `leftGap = s − run.start`, `rightGap = run.end − e`.
 
 **Weights by preference** (configurable per venue):
 
-| Preference | w_view | w_price | w_uniform | w_centre | w_orphan |
-|---|---|---|---|---|---|
-| `BEST_VIEW` | 0.55 | 0.10 | 0.10 | 0.10 | 0.15 |
-| `BALANCED` (default) | 0.35 | 0.30 | 0.10 | 0.10 | 0.15 |
-| `LOWEST_PRICE` | 0.15 | 0.60 | 0.05 | 0.05 | 0.15 |
+| Preference           | w_view | w_price | w_uniform | w_centre | w_orphan |
+| -------------------- | ------ | ------- | --------- | -------- | -------- |
+| `BEST_VIEW`          | 0.55   | 0.10    | 0.10      | 0.10     | 0.15     |
+| `BALANCED` (default) | 0.35   | 0.30    | 0.10      | 0.10     | 0.15     |
+| `LOWEST_PRICE`       | 0.15   | 0.60    | 0.05      | 0.05     | 0.15     |
 
 The orphan penalty is soft by default (it lowers ranking). A venue can make it a hard rule for manual selection too (`ORPHAN_SEAT_RULE`), but this is off by default because it frustrates users in nearly full shows.
 
 ### Complexity
+
 - Free-run discovery: `O(S)` total.
 - Windows: at most `Σ (r − k + 1) ≤ S`; each scored in O(1), heap push `O(log N)`.
 - **Phase 1 total: `O(S log N)` time, `O(S)` space.** With `S = 600, N = 5` this is a few thousand operations, well under 1 ms.
@@ -118,11 +124,11 @@ Runs only if `allowSplit` is true and Phase 1 found fewer than `N` results (or n
 
 Split shapes considered (k = a + b, with `a ≥ b ≥ 1`, and `b ≥ 2` when `k ≥ 4` so nobody sits alone):
 
-| Shape | Definition | Togetherness quality |
-|---|---|---|
-| **Stacked** | Block A in row `r`, block B in row `r+1` (same section), horizontal overlap of x-ranges ≥ 50% of the smaller block | High: people can talk over the seat back |
-| **Across aisle** | Block A ending at the right end of segment `s`, block B starting at the left end of segment `s+1`, same row | Medium-high |
-| **Nearby rows** | Rows `r` and `r+2` with overlap | Medium (only if nothing above exists) |
+| Shape            | Definition                                                                                                         | Togetherness quality                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------- |
+| **Stacked**      | Block A in row `r`, block B in row `r+1` (same section), horizontal overlap of x-ranges ≥ 50% of the smaller block | High: people can talk over the seat back |
+| **Across aisle** | Block A ending at the right end of segment `s`, block B starting at the left end of segment `s+1`, same row        | Medium-high                              |
+| **Nearby rows**  | Rows `r` and `r+2` with overlap                                                                                    | Medium (only if nothing above exists)    |
 
 For each pair of adjacent rows, for each pair of free runs `(run1 in r, run2 in r+1)` whose x-ranges overlap, and for each split `(a, b)`, place both blocks **centred on the midpoint of the overlap** (clamped into each run). This is O(1) per (run pair, split), and checks the same hard constraints with prefix sums.
 
@@ -130,6 +136,7 @@ For each pair of adjacent rows, for each pair of free runs `(run1 in r, run2 in 
 splitScore = 0.85 · avg(windowScore(A), windowScore(B)) · shapeFactor − overlapPenalty
 shapeFactor: stacked 1.0, across-aisle 0.95, nearby-rows 0.8
 ```
+
 The 0.85 multiplier guarantees that a good contiguous option always outranks a comparable split.
 
 **Complexity:** `O( Σ_r R_r · R_{r+1} · ⌊k/2⌋ )`. Since overlapping run pairs between two rows are at most `R_r + R_{r+1}` (sweep over runs sorted by x, like merging intervals), this is **`O(R · k)` ≈ `O(S · k)`** in practice, i.e. ≤ 6,000 operations for 600 seats and k = 10.
@@ -153,12 +160,12 @@ If still nothing (fragmented, nearly sold-out show) and `allowSplit` is true:
 
 ## 8. Performance and caching
 
-| Item | Approach |
-|---|---|
-| Static seat graph (segments, prefix of static attributes) | Built once per `layoutId`, cached in memory (LRU) and in Redis |
-| Dynamic state | Read from `show_seats` (one indexed query, `O(S)` rows) |
-| Result cache | Key `(showId, availabilityVersion, requestHash)`, TTL 5 s. A version bump naturally invalidates |
-| Latency target | p95 < 30 ms end to end (dominated by the DB read) |
+| Item                                                      | Approach                                                                                        |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Static seat graph (segments, prefix of static attributes) | Built once per `layoutId`, cached in memory (LRU) and in Redis                                  |
+| Dynamic state                                             | Read from `show_seats` (one indexed query, `O(S)` rows)                                         |
+| Result cache                                              | Key `(showId, availabilityVersion, requestHash)`, TTL 5 s. A version bump naturally invalidates |
+| Latency target                                            | p95 < 30 ms end to end (dominated by the DB read)                                               |
 
 ## 9. From recommendation to hold
 
@@ -166,9 +173,9 @@ The client calls `POST /shows/{id}/holds` with the chosen `seatIds`. If it fails
 
 ## 10. Testing
 
-| Test type | What it proves |
-|---|---|
-| Unit fixtures | Known small halls with known answers (e.g. 4 people, row with gap pattern `__X____X_`) |
+| Test type                   | What it proves                                                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit fixtures               | Known small halls with known answers (e.g. 4 people, row with gap pattern `__X____X_`)                                                                                                                                 |
 | Property-based (fast-check) | For random layouts and states: every returned seat is available; CONTIGUOUS sets are truly adjacent; no seat repeats; results sorted by score; hard constraints never violated; determinism (same input → same output) |
-| Complexity guard | Benchmark on a synthetic 3,000-seat hall: p99 < 10 ms in CI |
-| Golden UX cases | Product-reviewed snapshots for typical halls to catch regressions in ranking feel |
+| Complexity guard            | Benchmark on a synthetic 3,000-seat hall: p99 < 10 ms in CI                                                                                                                                                            |
+| Golden UX cases             | Product-reviewed snapshots for typical halls to catch regressions in ranking feel                                                                                                                                      |
