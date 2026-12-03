@@ -8,7 +8,7 @@ An interactive seat booking platform for cinemas, and later theatres, auditorium
 - **Concurrency-safe reservations:** temporary holds with countdowns. PostgreSQL guarantees that a seat is never sold twice.
 - **3D seat view:** see the screen from the exact seat before booking, with distance, angle and obstruction metrics.
 
-> Status: **Phase 3 (2D seat selection) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+> Status: **Phase 4 (intelligent group seating) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
 ## Getting started
 
@@ -53,6 +53,7 @@ apps/web            React SPA (customer site; /admin area from Phase 8); public/
 apps/api            NestJS API, database schema and migrations
 packages/contracts  API contract shared by web and api (Zod schemas, error codes)
 packages/venue-geometry  Hall coordinates, seat generation, layout validation, view metrics
+packages/group-seating   Group seat recommendation algorithm (pure, deterministic)
 infra/docker        Local PostgreSQL + Mailpit
 docs/               Architecture and design documentation
 ```

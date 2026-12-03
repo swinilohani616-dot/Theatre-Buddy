@@ -16,6 +16,9 @@
     },
     {
       "path": "../../packages/venue-geometry/tsconfig.build.json"
+    },
+    {
+      "path": "../../packages/group-seating/tsconfig.build.json"
     }
   ]
 }

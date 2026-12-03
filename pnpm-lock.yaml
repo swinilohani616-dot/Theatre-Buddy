@@ -230,6 +230,9 @@ importers:
       '@theatre-buddy/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@theatre-buddy/group-seating':
+        specifier: workspace:*
+        version: link:../../packages/group-seating
       '@theatre-buddy/venue-geometry':
         specifier: workspace:*
         version: link:../../packages/venue-geometry
@@ -355,6 +358,16 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+
+  packages/group-seating:
+    dependencies:
+      '@theatre-buddy/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+    devDependencies:
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
 
   packages/venue-geometry:
     dependencies:

@@ -20,6 +20,8 @@ const DRAG_THRESHOLD_PX = 5;
 interface SeatMapViewProps {
   model: SeatModel;
   selected: ReadonlySet<string>;
+  /** Seats to emphasise, e.g. a group suggestion under the pointer. */
+  highlighted: ReadonlySet<string>;
   onToggle: (seat: MapSeat) => void;
   onHover: (seat: MapSeat | null) => void;
 }
@@ -47,7 +49,7 @@ const ARROWS: Record<string, 'left' | 'right' | 'up' | 'down'> = {
  * hall coordinate system (x across, z away from the screen). Supports zoom (buttons,
  * ctrl/⌘ + wheel, pinch), drag to pan, and full keyboard use (arrow keys + Enter/Space).
  */
-export function SeatMapView({ model, selected, onToggle, onHover }: SeatMapViewProps) {
+export function SeatMapView({ model, selected, highlighted, onToggle, onHover }: SeatMapViewProps) {
   const full = useMemo(() => fullView(model), [model]);
   const [view, setView] = useState<ViewBox>(full);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -175,141 +177,8 @@ export function SeatMapView({ model, selected, onToggle, onHover }: SeatMapViewP
   const screen = screenPath(model);
 
   return (
-    <div className="relative overflow-hidden rounded-lg bg-house-900">
-      <svg
-        ref={svgRef}
-        viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
-        className="mx-auto block max-h-[70dvh] w-full touch-none select-none"
-        style={{ aspectRatio: `${full.width} / ${full.height}` }}
-        role="group"
-        aria-label={`Seat map, ${model.seats.length} seats. Use arrow keys to move between seats and Enter to select.`}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerEnd}
-        onPointerCancel={onPointerEnd}
-      >
-        <defs>
-          <pattern
-            id="seat-hatch"
-            patternUnits="userSpaceOnUse"
-            width="4"
-            height="4"
-            patternTransform="rotate(45)"
-          >
-            <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-house-500)" strokeWidth="1.6" />
-          </pattern>
-          {/* Brightest at the screen, fading to nothing at the ellipse edge. */}
-          <radialGradient id="seat-map-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--color-projector)" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="var(--color-projector)" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        {/* The screen and the light it throws over the first rows. */}
-        <clipPath id="seat-map-below-screen">
-          <rect x={full.x} y={0} width={full.width} height={full.height} />
-        </clipPath>
-        <ellipse
-          cx={0}
-          cy={0}
-          rx={model.screenWidthM / 2 + 1.5}
-          ry={Math.min(7, model.bounds.maxZ)}
-          fill="url(#seat-map-glow)"
-          clipPath="url(#seat-map-below-screen)"
-          aria-hidden="true"
-        />
-
-        {/* Pillars, walls and balcony edges: they explain why some seats score lower. */}
-        {model.elements.map((element, i) => (
-          <rect
-            key={i}
-            x={element.x - element.w / 2}
-            y={element.planZ - element.d / 2}
-            width={element.w}
-            height={element.d}
-            rx={0.06}
-            className="fill-house-600"
-            aria-hidden="true"
-          />
-        ))}
-        {model.floorBands.map((band) => (
-          <text
-            key={band.floorLevel}
-            x={0}
-            y={band.planZ}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontSize={0.42}
-            className="fill-projector-muted"
-          >
-            {`${band.label} (upstairs)`}
-          </text>
-        ))}
-        <path
-          d={screen}
-          fill="none"
-          stroke="var(--color-projector)"
-          strokeWidth={0.14}
-          strokeLinecap="round"
-          aria-hidden="true"
-        />
-        <text
-          x={0}
-          y={-0.55}
-          textAnchor="middle"
-          fontSize={0.38}
-          className="fill-projector-muted"
-          aria-hidden="true"
-        >
-          Screen
-        </text>
-
-        {model.rows.map((row) => {
-          const first = row.seats[0]!;
-          const last = row.seats[row.seats.length - 1]!;
-          return (
-            <g key={row.id} aria-hidden="true" className="fill-projector-muted" fontSize={0.3}>
-              <text
-                x={first.x - first.widthM / 2 - 0.35}
-                y={first.planZ}
-                textAnchor="end"
-                dominantBaseline="middle"
-              >
-                {row.label}
-              </text>
-              <text
-                x={last.x + last.widthM / 2 + 0.35}
-                y={last.planZ}
-                textAnchor="start"
-                dominantBaseline="middle"
-              >
-                {row.label}
-              </text>
-            </g>
-          );
-        })}
-
-        {model.seats.map((seat) => {
-          const isSelected = selected.has(seat.id);
-          return (
-            <SeatShape
-              key={seat.id}
-              seat={seat}
-              selected={isSelected}
-              focused={seat.id === focusedId}
-              tabbable={seat.id === tabbableId}
-              showNumber={zoom >= NUMBERS_FROM_ZOOM}
-              label={describeSeat(seat, isSelected, formatMoney)}
-              onActivate={activate}
-              onKeyDown={onSeatKeyDown}
-              onHover={onHover}
-              registerRef={registerRef}
-            />
-          );
-        })}
-      </svg>
-
-      <div className="absolute top-3 right-3 flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
+      <div role="toolbar" aria-label="Map zoom" className="flex justify-end gap-1">
         {[
           {
             label: 'Zoom in',
@@ -334,6 +203,141 @@ export function SeatMapView({ model, selected, onToggle, onHover }: SeatMapViewP
             {control.text}
           </button>
         ))}
+      </div>
+      <div className="relative overflow-hidden rounded-lg bg-house-900">
+        <svg
+          ref={svgRef}
+          viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+          className="mx-auto block max-h-[70dvh] w-full touch-none select-none"
+          style={{ aspectRatio: `${full.width} / ${full.height}` }}
+          role="group"
+          aria-label={`Seat map, ${model.seats.length} seats. Use arrow keys to move between seats and Enter to select.`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+        >
+          <defs>
+            <pattern
+              id="seat-hatch"
+              patternUnits="userSpaceOnUse"
+              width="4"
+              height="4"
+              patternTransform="rotate(45)"
+            >
+              <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-house-500)" strokeWidth="1.6" />
+            </pattern>
+            {/* Brightest at the screen, fading to nothing at the ellipse edge. */}
+            <radialGradient id="seat-map-glow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="var(--color-projector)" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="var(--color-projector)" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* The screen and the light it throws over the first rows. */}
+          <clipPath id="seat-map-below-screen">
+            <rect x={full.x} y={0} width={full.width} height={full.height} />
+          </clipPath>
+          <ellipse
+            cx={0}
+            cy={0}
+            rx={model.screenWidthM / 2 + 1.5}
+            ry={Math.min(7, model.bounds.maxZ)}
+            fill="url(#seat-map-glow)"
+            clipPath="url(#seat-map-below-screen)"
+            aria-hidden="true"
+          />
+
+          {/* Pillars, walls and balcony edges: they explain why some seats score lower. */}
+          {model.elements.map((element, i) => (
+            <rect
+              key={i}
+              x={element.x - element.w / 2}
+              y={element.planZ - element.d / 2}
+              width={element.w}
+              height={element.d}
+              rx={0.06}
+              className="fill-house-600"
+              aria-hidden="true"
+            />
+          ))}
+          {model.floorBands.map((band) => (
+            <text
+              key={band.floorLevel}
+              x={0}
+              y={band.planZ}
+              textAnchor="middle"
+              dominantBaseline="middle"
+              fontSize={0.42}
+              className="fill-projector-muted"
+            >
+              {`${band.label} (upstairs)`}
+            </text>
+          ))}
+          <path
+            d={screen}
+            fill="none"
+            stroke="var(--color-projector)"
+            strokeWidth={0.14}
+            strokeLinecap="round"
+            aria-hidden="true"
+          />
+          <text
+            x={0}
+            y={-0.55}
+            textAnchor="middle"
+            fontSize={0.38}
+            className="fill-projector-muted"
+            aria-hidden="true"
+          >
+            Screen
+          </text>
+
+          {model.rows.map((row) => {
+            const first = row.seats[0]!;
+            const last = row.seats[row.seats.length - 1]!;
+            return (
+              <g key={row.id} aria-hidden="true" className="fill-projector-muted" fontSize={0.3}>
+                <text
+                  x={first.x - first.widthM / 2 - 0.35}
+                  y={first.planZ}
+                  textAnchor="end"
+                  dominantBaseline="middle"
+                >
+                  {row.label}
+                </text>
+                <text
+                  x={last.x + last.widthM / 2 + 0.35}
+                  y={last.planZ}
+                  textAnchor="start"
+                  dominantBaseline="middle"
+                >
+                  {row.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {model.seats.map((seat) => {
+            const isSelected = selected.has(seat.id);
+            return (
+              <SeatShape
+                key={seat.id}
+                seat={seat}
+                selected={isSelected}
+                focused={seat.id === focusedId}
+                highlighted={highlighted.has(seat.id)}
+                tabbable={seat.id === tabbableId}
+                showNumber={zoom >= NUMBERS_FROM_ZOOM}
+                label={describeSeat(seat, isSelected, formatMoney)}
+                onActivate={activate}
+                onKeyDown={onSeatKeyDown}
+                onHover={onHover}
+                registerRef={registerRef}
+              />
+            );
+          })}
+        </svg>
       </div>
     </div>
   );

@@ -1,4 +1,9 @@
-import { layoutSchema, seatMapSchema } from '@theatre-buddy/contracts';
+import {
+  groupRecommendationResponseSchema,
+  layoutSchema,
+  seatMapSchema,
+  type GroupRecommendationRequestInput,
+} from '@theatre-buddy/contracts';
 import { apiRequest } from './client';
 
 export const seatingKeys = {
@@ -22,4 +27,12 @@ export const fetchSeatMap = (showId: string, { signal }: Signal = {}) =>
     `/api/v1/shows/${encodeURIComponent(showId)}/seat-map`,
     seatMapSchema,
     signal ? { signal } : {},
+  );
+
+/** Ranked seat suggestions for a group (docs/06). Advice only: nothing is held. */
+export const fetchGroupRecommendations = (showId: string, body: GroupRecommendationRequestInput) =>
+  apiRequest(
+    `/api/v1/shows/${encodeURIComponent(showId)}/group-recommendations`,
+    groupRecommendationResponseSchema,
+    { method: 'POST', body },
   );

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ShowDetail } from '@theatre-buddy/contracts';
+import type { Recommendation, ShowDetail } from '@theatre-buddy/contracts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchLayout, fetchSeatMap, seatingKeys } from '../../api/seating';
 import { InlineAlert } from '../../design-system/InlineAlert';
@@ -7,12 +7,15 @@ import { Skeleton } from '../../design-system/Skeleton';
 import { QueryError } from '../../design-system/States';
 import { buildSeatModel, type MapSeat } from './model';
 import { SeatInfo, SelectionPanel } from './SelectionPanel';
+import { GroupFinder } from '../group-seating/GroupFinder';
 import { SeatLegend } from './SeatLegend';
 import { SeatMapView } from './SeatMapView';
 import { pruneUnavailable, summarize, toggleSeat } from './selection';
 
 /** Until live updates arrive (Phase 6), seat states are refreshed on this interval and on focus. */
 export const SEAT_MAP_REFRESH_MS = 15_000;
+
+const EMPTY: ReadonlySet<string> = new Set();
 
 /**
  * Seat selection for one show: the layout (cached forever), live seat states (polled),
@@ -40,6 +43,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
   const [notice, setNotice] = useState<string | null>(null);
   const [lost, setLost] = useState<string[]>([]);
   const [hovered, setHovered] = useState<MapSeat | null>(null);
+  const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(EMPTY);
   // Read by the stable onToggle callback, so memoised seats don't re-render on every click.
   const selectedRef = useRef(selected);
   useEffect(() => {
@@ -66,6 +70,27 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
       setLost([]);
     }
   }, []);
+
+  /** Selects a group suggestion, skipping any seat taken since the search. */
+  const onChooseSuggestion = useCallback(
+    (rec: Recommendation) => {
+      if (!model) return;
+      const free = rec.seatIds.filter((id) => model.byId.get(id)?.state === 'A');
+      const taken = rec.seatIds
+        .filter((id) => !free.includes(id))
+        .map((id) => model.byId.get(id)?.label ?? id);
+      selectedRef.current = free;
+      setSelected(free);
+      setLost(taken);
+      setNotice(null);
+      setHighlighted(EMPTY);
+    },
+    [model],
+  );
+  const onHighlight = useCallback(
+    (ids: string[]) => setHighlighted(ids.length ? new Set(ids) : EMPTY),
+    [],
+  );
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const summary = useMemo(() => (model ? summarize(selected, model) : null), [selected, model]);
@@ -97,6 +122,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
         <SeatMapView
           key={show.layoutId}
           model={model}
+          highlighted={highlighted}
           selected={selectedSet}
           onToggle={onToggle}
           onHover={setHovered}
@@ -107,22 +133,32 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
         <SeatLegend prices={show.prices} />
       </div>
 
-      <aside
-        aria-label="Your selection"
-        className="sticky bottom-0 z-10 flex flex-col gap-5 rounded-t-[var(--radius-sheet)] border-t border-house-800 bg-house-900 p-5 lg:static lg:self-start lg:rounded-lg lg:border-t-0"
-      >
-        <SelectionPanel
-          summary={summary}
-          onClear={() => {
-            selectedRef.current = [];
-            setSelected([]);
-            setNotice(null);
-          }}
-        />
-        <div className="hidden border-t border-house-800 pt-4 lg:block">
-          <SeatInfo seat={hovered} />
+      <div className="flex flex-col gap-4 lg:self-start">
+        <div className="rounded-lg bg-house-900 p-5">
+          <GroupFinder
+            showId={show.id}
+            seatMapVersion={seatMap.data?.version}
+            onHighlight={onHighlight}
+            onChoose={onChooseSuggestion}
+          />
         </div>
-      </aside>
+        <aside
+          aria-label="Your selection"
+          className="sticky bottom-0 z-10 flex flex-col gap-5 rounded-t-[var(--radius-sheet)] border-t border-house-800 bg-house-900 p-5 lg:static lg:self-start lg:rounded-lg lg:border-t-0"
+        >
+          <SelectionPanel
+            summary={summary}
+            onClear={() => {
+              selectedRef.current = [];
+              setSelected([]);
+              setNotice(null);
+            }}
+          />
+          <div className="hidden border-t border-house-800 pt-4 lg:block">
+            <SeatInfo seat={hovered} />
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@
     "@nestjs/platform-express": "^12.6.3",
     "@node-rs/argon2": "^2.2.2",
     "@theatre-buddy/contracts": "workspace:*",
+    "@theatre-buddy/group-seating": "workspace:*",
     "@theatre-buddy/venue-geometry": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "helmet": "^8.3.0",

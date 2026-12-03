@@ -35,6 +35,8 @@ export const ERROR_CATALOG = {
   },
   PRICES_INCOMPLETE: { status: 422, title: 'Every seat category needs a price' },
 
+  SHOW_NOT_ON_SALE: { status: 410, title: 'Tickets for this show are not on sale' },
+
   // Layouts (docs/05 §3.6)
   LAYOUT_INVALID: { status: 422, title: 'The seat layout has geometry problems' },
   LAYOUT_REQUIRED: { status: 422, title: 'The hall needs a published seat layout first' },

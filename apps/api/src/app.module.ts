@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { AuditModule } from './modules/audit/audit.service.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DiscoveryModule } from './modules/discovery/discovery.module.js';
+import { GroupSeatingModule } from './modules/group-seating/group-seating.module.js';
 import { IdentityModule } from './modules/identity/identity.module.js';
 import { LayoutsModule } from './modules/layouts/layouts.module.js';
 import { ShowsModule } from './modules/shows/shows.module.js';
@@ -32,6 +33,7 @@ export class AppModule {
         CatalogModule,
         ShowsModule,
         LayoutsModule,
+        GroupSeatingModule,
         DiscoveryModule,
       ],
     };

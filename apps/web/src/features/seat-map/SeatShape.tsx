@@ -10,6 +10,8 @@ interface SeatShapeProps {
   seat: MapSeat;
   selected: boolean;
   focused: boolean;
+  /** Part of the group suggestion being previewed. */
+  highlighted: boolean;
   tabbable: boolean;
   showNumber: boolean;
   label: string;
@@ -29,6 +31,7 @@ export const SeatShape = memo(function SeatShape({
   seat,
   selected,
   focused,
+  highlighted,
   tabbable,
   showNumber,
   label,
@@ -73,6 +76,9 @@ export const SeatShape = memo(function SeatShape({
     >
       {/* Invisible hit area covering the whole seat cell. */}
       <rect x="-1" y="-1" width="26" height="26" fill="transparent" />
+      {highlighted && !selected && (
+        <rect x="-2" y="-2" width="28" height="28" rx="7" fill="var(--color-aisle)" opacity={0.3} />
+      )}
       <path
         d={SEAT_PATH}
         fill={fill}

@@ -9,8 +9,8 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 0. Repository inspection and planning   | ✅ Complete, approved              |
 | 1. Project foundation                   | ✅ Complete, approved              |
 | 2. Authentication and theatre discovery | ✅ Complete, approved              |
-| 3. 2D seat selection                    | ✅ Complete, **awaiting approval** |
-| 4. Intelligent group seating            | Pending                            |
+| 3. 2D seat selection                    | ✅ Complete, approved              |
+| 4. Intelligent group seating            | ✅ Complete, **awaiting approval** |
 | 5. 3D theatre experience                | Pending                            |
 | 6. Real-time reservation engine         | Pending                            |
 | 7. Payment and tickets                  | Pending                            |
@@ -74,14 +74,24 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Tests: 23 geometry (including property tests and a 3,000-seat performance guard), 47 API unit, 75 API integration, 66 web; visual review on real data at desktop and mobile widths
 - [x] Phase 3 completion report
 
-## Phase 4: Intelligent group seating (pending approval)
+## Phase 4: Intelligent group seating
 
-- [ ] `packages/group-seating`: contiguous windows, two-block splits, nearest-cluster fallback, scoring, diversity
-- [ ] `POST /shows/{id}/group-recommendations`
-- [ ] Web group finder: size stepper, preferences, ranked suggestions highlighted on the map
-- [ ] Tests (fixtures, property-based, benchmark) and completion report
+- [x] `packages/group-seating`: contiguous windows (prefix sums, monotonic deque, top-N heap), two-block splits (stacked or across an aisle), nearest-cluster fallback, preference-weighted scoring, orphan-seat penalty, de-duplication, diversity, reasons
+- [x] Hard constraints: category, maximum price, wheelchair spaces (exact count; reserved otherwise)
+- [x] `POST /shows/{id}/group-recommendations` on live seat states
+- [x] Web group finder: size stepper (1–10), preference chips, ranked suggestions, hover highlight on the map, one-click choose, taken-seat handling, empty, fallback and stale states
+- [x] Tests: 22 algorithm (including 1,000-run property tests and a 3,000-seat performance guard), 6 API integration, 7 web; checked on real seeded halls
+- [x] Phase 4 completion report
 
-## Phases 5–9
+## Phase 5: 3D theatre experience (pending approval)
+
+- [ ] React Three Fiber scene generated from the layout (hall, risers, screen, seats, elements, lighting)
+- [ ] Orbit and seat-view cameras, transitions, reset, fullscreen, previous/next seat
+- [ ] View metrics panel; 2D ↔ 3D selection sync; `?view=` deep link
+- [ ] Quality tiers, loading states and WebGL fallback
+- [ ] Tests and completion report
+
+## Phases 6–9
 
 Tasks and test plans for each phase are listed in [docs/09-development-roadmap.md](docs/09-development-roadmap.md). They are copied here as checklists when each phase starts.
 
@@ -284,3 +294,50 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - **No booked or held seats in real data:** they can't exist until Phases 6–7.
    - **No admin layout editor yet:** that's Phase 8; layouts are created through the API and seeds.
 10. **Next phase:** Phase 4, intelligent group seating, after approval.
+
+### Phase 4 report (2026-12-03)
+
+1. **What was implemented?** A group seat finder on every show page. You choose how many people (1–10) and what matters most (best view, balanced, lowest price). Theatre Buddy suggests up to five ranked seat sets, each with its total price and plain-language reasons. Hovering a suggestion highlights it on the map, and one click selects it.
+   - **Side by side** is offered first.
+   - **When no block fits**, it suggests two blocks directly behind each other or either side of an aisle.
+   - **In nearly full shows**, it suggests seats genuinely close together.
+
+   Wheelchair spaces are reserved for groups who need them, and a group gets exactly as many as it asks for.
+
+2. **Files created:**
+   - **Algorithm package:** `packages/group-seating/*` (context, contiguous, splits, cluster, recommend, test hall DSL, tests).
+   - **Contracts:** `packages/contracts/src/group-seating.ts`.
+   - **API:** `apps/api/src/modules/group-seating/*`, `apps/api/test/integration/group-seating.int.test.ts`.
+   - **Web:** `apps/web/src/features/group-seating/{GroupFinder.tsx,group-finder.test.tsx}`.
+3. **Files modified:**
+   - **Contracts:** errors (`SHOW_NOT_ON_SALE`).
+   - **API:** app module, package dependencies and tsconfig references.
+   - **Web:** `api/seating.ts`; the seat map (highlight halo, zoom toolbar moved above the map) and the selection container.
+   - **Docs:** `docs/04` and `06` implementation notes.
+4. **How does it work?** The API loads the show's seats with live states, builds a seat graph, and runs the pure recommender (docs/06):
+   - **Side by side:** a sliding window over runs of free adjacent seats, scored in O(1) per window with prefix sums.
+   - **Two blocks:** run pairs in neighbouring rows or across an aisle.
+   - **Clusters:** nearest neighbours from up to 10 seeds.
+
+   Results are de-duplicated, spread across the hall (at most 2 per row block), and returned with reasons. Total complexity is O(S log N) for the main phase.
+
+5. **Dependencies introduced:** none new. `fast-check` is reused for property tests.
+6. **Database changes:** none (read-only queries over existing tables).
+7. **Tests performed:**
+   - **Automated, 271 in total:**
+     - Algorithm (22): every rule, both split shapes, cluster fallback, wheelchair fairness, diversity, determinism, 1,000-run property test (validity, exact wheelchair count, cluster closeness, ordering), and a 3,000-seat performance guard.
+     - API integration (6): live states including expired holds, split fallback, filters, validation, shows not on sale.
+     - Web (7): request contents, highlighting, choosing, taken seats, empty, fallback and stale results, errors, size limits.
+   - **Mutation checks:** the orphan penalty and the exact wheelchair rule are each caught by their tests.
+   - **Real-data check:** run on the seeded halls, with screenshots at desktop and mobile widths.
+8. **Did all tests pass?** Yes. Verification on real data found and fixed two genuine fairness and honesty bugs that no unit test had covered:
+   - one wheelchair user was given two wheelchair spaces;
+   - a "close together" suggestion paired a front-row wheelchair space with back-row seats.
+
+   It also found the zoom controls covering a curved screen line. Each bug now has a regression test.
+
+9. **Known issues:**
+   - Suggestions are advice; seats are reserved only when holds arrive in Phase 6.
+   - The finder has no category or budget controls in the UI, though the API supports both.
+   - Suggestions don't refresh automatically. Instead the panel says when the seat map has changed since the search.
+10. **Next phase:** Phase 5, the 3D theatre experience, after approval.
