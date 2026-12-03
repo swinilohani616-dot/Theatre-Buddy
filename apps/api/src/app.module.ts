@@ -1,4 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
+import { AdminPeopleModule } from './modules/admin-people/admin-people.module.js';
 import { AuditModule } from './modules/audit/audit.service.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
@@ -47,6 +48,7 @@ export class AppModule {
         TicketingModule,
         NotificationsModule,
         BookingsModule,
+        AdminPeopleModule,
       ],
     };
   }

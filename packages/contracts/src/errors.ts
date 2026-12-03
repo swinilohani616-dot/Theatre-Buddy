@@ -72,6 +72,15 @@ export const ERROR_CATALOG = {
     title: 'The payment provider could not be reached',
   },
   WEBHOOK_SIGNATURE_INVALID: { status: 400, title: 'The webhook signature is not valid' },
+  // Phase 8C: admin user management (docs/04 §11)
+  CANNOT_CHANGE_OWN_ACCOUNT: {
+    status: 409,
+    title: 'You cannot demote or suspend your own account',
+  },
+  LAST_PLATFORM_ADMIN: {
+    status: 409,
+    title: 'The last active platform admin cannot be demoted or suspended',
+  },
 } as const satisfies Record<string, { status: number; title: string }>;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

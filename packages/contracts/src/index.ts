@@ -11,3 +11,4 @@ export * from './group-seating.js';
 export * from './holds.js';
 export * from './realtime.js';
 export * from './checkout.js';
+export * from './admin-people.js';

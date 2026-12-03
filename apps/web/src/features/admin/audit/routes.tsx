@@ -1,7 +1,15 @@
 import type { RouteObject } from 'react-router';
-import { AdminPlaceholder } from '../AdminPlaceholder';
+import { PlatformAdminOnly } from '../users/PeopleUi';
+import { AuditPage } from './AuditPage';
 
 /** Routes for the admin Audit log section, under /admin. This section owns this file. */
 export const auditRoutes: RouteObject[] = [
-  { path: 'audit', element: <AdminPlaceholder title="Audit log" /> },
+  {
+    path: 'audit',
+    element: (
+      <PlatformAdminOnly title="Audit log">
+        <AuditPage />
+      </PlatformAdminOnly>
+    ),
+  },
 ];
