@@ -1,8 +1,14 @@
+import type { ReactElement } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountPage } from '../auth/AccountPage';
 import { LoginPage } from '../auth/LoginPage';
 import { RegisterPage } from '../auth/RegisterPage';
 import { RequireAuth } from '../auth/RequireAuth';
+import { BookingPage } from '../features/bookings/BookingPage';
+import { MyBookingsPage } from '../features/bookings/MyBookingsPage';
+import { CheckoutPage } from '../features/checkout/CheckoutPage';
+import { PaymentPage } from '../features/checkout/PaymentPage';
+import { PaymentPendingPage } from '../features/checkout/PaymentPendingPage';
 import { MovieDetailPage } from '../features/discovery/MovieDetailPage';
 import { MoviesPage } from '../features/discovery/MoviesPage';
 import { SearchPage } from '../features/discovery/SearchPage';
@@ -14,6 +20,8 @@ import { StatusPage } from '../features/status/StatusPage';
 import { NotFoundPage } from './NotFoundPage';
 import { RootLayout } from './RootLayout';
 import { RouteErrorPage } from './RouteErrorPage';
+
+const signedIn = (page: ReactElement) => <RequireAuth>{page}</RequireAuth>;
 
 /** The route tree. Exported separately from the browser router so tests can use a memory router. */
 export const routes: RouteObject[] = [
@@ -39,6 +47,12 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
+      // Checkout and bookings (Phase 7): signed-in customers only.
+      { path: 'checkout/:holdId', element: signedIn(<CheckoutPage />) },
+      { path: 'bookings', element: signedIn(<MyBookingsPage />) },
+      { path: 'bookings/:bookingId', element: signedIn(<BookingPage />) },
+      { path: 'bookings/:bookingId/pay', element: signedIn(<PaymentPage />) },
+      { path: 'bookings/:bookingId/pending', element: signedIn(<PaymentPendingPage />) },
       { path: 'status', Component: StatusPage },
       { path: '*', Component: NotFoundPage },
     ],

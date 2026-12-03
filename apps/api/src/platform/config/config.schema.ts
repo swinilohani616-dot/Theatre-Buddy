@@ -115,6 +115,13 @@ export const envSchema = z
       .regex(/^smtps?:\/\//, 'SMTP_URL must be an smtp:// or smtps:// URL')
       .optional(),
     EMAIL_FROM: z.string().min(3).default('Theatre Buddy <tickets@theatrebuddy.local>'),
+
+    // --- Web app (Phase 7b) ---
+    /** Public URL of the web app: payment return links and links in emails point here. */
+    WEB_BASE_URL: z
+      .url({ protocol: /^https?$/, error: 'WEB_BASE_URL must be an http(s) URL' })
+      .default('http://localhost:5173')
+      .transform((value) => value.replace(/\/+$/, '')),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.AUTH_JWT_PRIVATE_KEY) {
@@ -197,4 +204,6 @@ export interface AppConfig {
     verifyPublicKeyPems: string[];
   };
   email: { smtpUrl: string; from: string };
+  /** The web app's public URL, without a trailing slash. */
+  web: { baseUrl: string };
 }

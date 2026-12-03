@@ -17,6 +17,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
+import { bookings } from './bookings.js';
 import { halls, seatCategories, shows } from './catalog.js';
 import { timestamps, uuidv7Pk } from './columns.js';
 import { users } from './identity.js';
@@ -176,8 +177,8 @@ export const layoutElements = pgTable('layout_elements', {
 
 /**
  * Per-show seat inventory (docs/03 §6, docs/07): the single lockable record of who owns
- * a seat for a show. Created when sales open. `hold_id` references `seat_holds` (Phase 6);
- * `booking_id` gains its foreign key with the bookings table (Phase 7). The CHECKs forbid
+ * a seat for a show. Created when sales open. `hold_id` references `seat_holds` (Phase 6),
+ * `booking_id` references `bookings` (Phase 7b). The CHECKs forbid
  * impossible states such as HELD without a hold.
  */
 export const showSeats = pgTable(
@@ -195,7 +196,7 @@ export const showSeats = pgTable(
     status: seatStatus().notNull().default('AVAILABLE'),
     holdId: uuid().references((): AnyPgColumn => seatHolds.id),
     heldUntil: timestamp({ withTimezone: true }),
-    bookingId: uuid(),
+    bookingId: uuid().references((): AnyPgColumn => bookings.id),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

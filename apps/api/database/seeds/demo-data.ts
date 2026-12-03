@@ -226,3 +226,22 @@ export const DEMO_MOVIES: DemoMovie[] = [
 /** Local start times for each hall. Spacing allows the longest movie plus the 15-minute turnaround. */
 export const SHOW_TIMES = ['10:00', '13:30', '17:00', '20:30'] as const;
 export const DAYS_AHEAD = 7;
+
+/** Demo coupons (docs/03 §6): 10 % off capped at ₹150, and ₹100 off orders of ₹500 or more. */
+export const DEMO_COUPONS = [
+  {
+    code: 'WELCOME10',
+    description: '10% off, up to ₹150',
+    discountType: 'PERCENT' as const,
+    discountValue: 1000,
+    maxDiscountMinor: 15000,
+    usageLimitPerUser: 1,
+  },
+  {
+    code: 'FLAT100',
+    description: '₹100 off orders of ₹500 or more',
+    discountType: 'FLAT' as const,
+    discountValue: 10000,
+    minOrderMinor: 50000,
+  },
+];

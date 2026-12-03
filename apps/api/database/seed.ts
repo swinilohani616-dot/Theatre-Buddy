@@ -14,6 +14,7 @@ import * as schema from './schema/index.js';
 import {
   DAYS_AHEAD,
   DEFAULT_DEMO_PASSWORD,
+  DEMO_COUPONS,
   DEMO_CITIES,
   DEMO_MOVIES,
   DEMO_PASSWORD_ENV,
@@ -25,6 +26,7 @@ import { DEMO_LAYOUTS, demoLayoutKey } from './seeds/demo-layouts.js';
 
 const {
   cities,
+  coupons,
   events,
   halls,
   seatCategories,
@@ -267,6 +269,9 @@ export async function runSeed(
           }
         }
       }
+
+      // Demo coupons for trying checkout (Phase 7b); left unchanged if they already exist.
+      await tx.insert(coupons).values(DEMO_COUPONS).onConflictDoNothing({ target: coupons.code });
 
       return {
         users: DEMO_USERS.length,

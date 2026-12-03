@@ -12,7 +12,7 @@ import {
   simpleSpec,
   userWithRole,
 } from '../helpers/catalog-fixtures.js';
-import { holdSeatsDirectly } from '../helpers/reservations.js';
+import { bookSeatsDirectly, holdSeatsDirectly } from '../helpers/reservations.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
@@ -257,7 +257,6 @@ describe('GET /shows/{id}/seat-map', () => {
         )
       ).rows[0]!.id;
     const [b1, b2, b3, b4] = await Promise.all(['B1', 'B2', 'B3', 'B4'].map(seatId));
-    const fakeId = '01900000-0000-7000-8000-000000000001';
     await sql.query(
       `UPDATE show_seats SET status = 'BLOCKED' WHERE show_id = $1 AND seat_id = $2`,
       [ids.show, b1],
@@ -265,10 +264,8 @@ describe('GET /shows/{id}/seat-map', () => {
     // Holds are real seat_holds rows (show_seats.hold_id has a foreign key since Phase 6).
     await holdSeatsDirectly(sql, ids.show!, [b2!]);
     await holdSeatsDirectly(sql, ids.show!, [b3!], { expired: true });
-    await sql.query(
-      `UPDATE show_seats SET status = 'BOOKED', booking_id = $3 WHERE show_id = $1 AND seat_id = $2`,
-      [ids.show, b4, fakeId],
-    );
+    // Bookings are real rows too (show_seats.booking_id has a foreign key since Phase 7b).
+    await bookSeatsDirectly(sql, ids.show!, [b4!]);
     await sql.query('UPDATE shows SET availability_version = 7 WHERE id = $1', [ids.show]);
 
     const res = await get(`/shows/${ids.show}/seat-map`).expect(200);

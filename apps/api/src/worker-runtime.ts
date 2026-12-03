@@ -1,6 +1,20 @@
 import { createServer, type Server } from 'node:http';
 import type pg from 'pg';
 import type { Logger } from 'pino';
+import {
+  sendQueuedConfirmationEmails,
+  type EmailJobDeps,
+} from './modules/notifications/application/confirmation-email.job.js';
+import type { PaymentDeps } from './modules/payments/application/record-payment-status.js';
+import {
+  expireOverdueBookings,
+  reconcileOpenPayments,
+} from './modules/payments/application/reconciliation.js';
+import { submitDueRefunds } from './modules/payments/application/refunds.js';
+import {
+  drainWebhookInbox,
+  PAYMENT_WEBHOOKS_CHANNEL,
+} from './modules/payments/application/webhooks.js';
 import { LIVE_EVENTS_CHANNEL } from './modules/realtime/live-message.js';
 import {
   findInvariantViolations,
@@ -23,6 +37,15 @@ export interface WorkerIntervals {
   sweepMs: number;
   invariantMs: number;
   purgeMs: number;
+  /** Webhook inbox poll safety net; LISTEN 'payment_webhooks' wakes it immediately. */
+  webhookPollMs: number;
+  /** Booking expiry with provider reconciliation first (docs/07 §8.2). */
+  bookingExpiryMs: number;
+  /** Reconciliation of open payments and unsettled refunds. */
+  reconcileMs: number;
+  refundsMs: number;
+  /** Confirmation email queue poll; outbox notifications also wake it. */
+  emailPollMs: number;
 }
 
 export const DEFAULT_INTERVALS: WorkerIntervals = {
@@ -31,7 +54,18 @@ export const DEFAULT_INTERVALS: WorkerIntervals = {
   sweepMs: 15_000,
   invariantMs: 5 * 60_000,
   purgeMs: 60 * 60_000,
+  webhookPollMs: 1_000,
+  bookingExpiryMs: 30_000,
+  reconcileMs: 5 * 60_000,
+  refundsMs: 60_000,
+  emailPollMs: 5_000,
 };
+
+/** Checkout jobs (Phase 7b). Optional so the worker can run without payments configured. */
+export interface CheckoutJobs {
+  payments: PaymentDeps;
+  email: EmailJobDeps;
+}
 
 export interface WorkerOptions {
   pool: pg.Pool;
@@ -43,6 +77,7 @@ export interface WorkerOptions {
   lockKey?: bigint;
   /** Instance label for logs and the status endpoint. */
   instanceId?: string;
+  checkout?: CheckoutJobs;
 }
 
 export interface WorkerStatus {
@@ -58,7 +93,10 @@ export interface WorkerStatus {
  *   - outbox relay: LISTEN 'outbox' + 1 s poll → pg_notify('live_events'),
  *   - hold sweeper: every 15 s,
  *   - invariant checker: every 5 min (violations are logged at error level and exposed),
- *   - outbox retention: hourly.
+ *   - outbox retention: hourly,
+ *   - with `checkout` (Phase 7b): webhook inbox (LISTEN 'payment_webhooks' + 1 s poll), booking
+ *     expiry with reconciliation (30 s), payment reconciliation (5 min), refund retries (1 min)
+ *     and confirmation emails (woken by outbox notifications, 5 s poll).
  */
 export class WorkerRuntime {
   readonly instanceId: string;
@@ -67,6 +105,8 @@ export class WorkerRuntime {
   private readonly jobs: JobLoop[];
   private readonly relay: JobLoop;
   private readonly outboxListener: PgListener;
+  private readonly webhookListener: PgListener | undefined;
+  private readonly email: JobLoop | undefined;
   private violations: InvariantViolation[] = [];
   private transition: Promise<void> = Promise.resolve();
   private server: Server | undefined;
@@ -120,11 +160,67 @@ export class WorkerRuntime {
     );
     this.jobs = [this.relay, sweeper, invariants, purge];
 
+    const checkout = options.checkout;
+    if (checkout) {
+      // Webhook inbox (docs/07 §7.3), booking expiry (§8.2), reconciliation, refunds, emails.
+      const inbox = new JobLoop(
+        'webhook-inbox',
+        intervals.webhookPollMs,
+        () => drainWebhookInbox(checkout.payments),
+        onError('webhook-inbox'),
+      );
+      const email = new JobLoop(
+        'confirmation-email',
+        intervals.emailPollMs,
+        () => sendQueuedConfirmationEmails(checkout.email),
+        onError('confirmation-email'),
+      );
+      this.email = email;
+      this.jobs.push(
+        inbox,
+        new JobLoop(
+          'booking-expiry',
+          intervals.bookingExpiryMs,
+          async () => {
+            const result = await expireOverdueBookings(checkout.payments);
+            if (result.expired + result.confirmed > 0) this.relay.trigger();
+            return result;
+          },
+          onError('booking-expiry'),
+        ),
+        new JobLoop(
+          'payment-reconciliation',
+          intervals.reconcileMs,
+          () => reconcileOpenPayments(checkout.payments),
+          onError('payment-reconciliation'),
+        ),
+        new JobLoop(
+          'refunds',
+          intervals.refundsMs,
+          async () => ({ submitted: await submitDueRefunds(checkout.payments) }),
+          onError('refunds'),
+        ),
+        email,
+      );
+      this.webhookListener = new PgListener({
+        url: options.databaseUrl,
+        channel: PAYMENT_WEBHOOKS_CHANNEL,
+        applicationName: 'theatre-buddy-worker-webhooks',
+        onNotification: () => inbox.trigger(),
+        onReconnect: () => inbox.trigger(),
+        onError: (error) => this.logger.warn({ err: error }, 'Webhook LISTEN connection error'),
+      });
+    }
+
     this.outboxListener = new PgListener({
       url: options.databaseUrl,
       channel: 'outbox',
       applicationName: 'theatre-buddy-worker-outbox',
-      onNotification: () => this.relay.trigger(),
+      onNotification: () => {
+        this.relay.trigger();
+        // booking.confirmed queues an email in the same transaction as its outbox event.
+        this.email?.trigger();
+      },
       onReconnect: () => this.relay.trigger(),
       onError: (error) => this.logger.warn({ err: error }, 'Outbox LISTEN connection error'),
     });
@@ -185,12 +281,16 @@ export class WorkerRuntime {
       // The poll keeps the relay going; the listener reconnects on its own.
       this.logger.warn({ err: error }, 'Could not LISTEN on outbox; relying on polling');
     });
+    await this.webhookListener?.start().catch((error: unknown) => {
+      this.logger.warn({ err: error }, 'Could not LISTEN on payment_webhooks; relying on polling');
+    });
     for (const job of this.jobs) job.start();
   }
 
   private async stepDown(): Promise<void> {
     await Promise.all(this.jobs.map((job) => job.stop()));
     await this.outboxListener.stop();
+    await this.webhookListener?.stop();
   }
 
   private async startStatusServer(port: number): Promise<void> {

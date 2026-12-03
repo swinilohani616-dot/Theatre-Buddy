@@ -8,7 +8,11 @@ import { ConfigValidationError, loadConfig } from './platform/config/load-config
 async function bootstrap(): Promise<void> {
   const config = loadConfig(process.env);
   // bufferLogs: startup logs are held until the pino logger is attached, so they share its format.
-  const app = await NestFactory.create(AppModule.forRoot(config), { bufferLogs: true });
+  // rawBody: payment webhooks verify their signature over the exact bytes received.
+  const app = await NestFactory.create(AppModule.forRoot(config), {
+    bufferLogs: true,
+    rawBody: true,
+  });
   configureHttpApp(app, config);
   await app.listen(config.http.port);
   app.get(Logger).log(`Theatre Buddy API listening on http://localhost:${config.http.port}`);

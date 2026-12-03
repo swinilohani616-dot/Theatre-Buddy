@@ -19,7 +19,7 @@ export function createTicketSigner(config: AppConfig): TicketSigner {
 
 /**
  * Ticket signing and verification (docs/08 §5). Inject `TicketSigner` directly.
- * Ticket issuing, listing and the scanner endpoint arrive in Phase 7b.
+ * Issuing, listing and the scanner endpoint live in application/ and http/ (Phase 7b).
  */
 @Module({
   providers: [{ provide: TicketSigner, useFactory: createTicketSigner, inject: [APP_CONFIG] }],

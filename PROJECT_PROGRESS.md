@@ -13,7 +13,7 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 4. Intelligent group seating            | ✅ Complete, **awaiting approval** |
 | 5. 3D theatre experience                | ✅ Complete, awaiting approval     |
 | 6. Real-time reservation engine         | ✅ Complete, awaiting approval     |
-| 7. Payment and tickets                  | 7a core done; 7b pending           |
+| 7. Payment and tickets                  | ✅ Complete, awaiting approval     |
 | 8. Admin dashboard                      | Pending                            |
 | 9. Testing and deployment               | Pending                            |
 
@@ -115,17 +115,20 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 - [x] Booking confirmation email (escaped, CID QR images) and SMTP sender, tested end to end through Mailpit
 - [x] Config: `PAYMENT_PROVIDER`, `STRIPE_*`, `TICKET_*`, `SMTP_URL`, `EMAIL_FROM`
 
-### Remaining for Phase 7b
+## Phase 7b: checkout, payments, webhooks and tickets
 
-- [ ] Migrations: `bookings`, `booking_seats` (partial unique index), `coupons`, `coupon_redemptions`, `payments`, `payment_webhook_events`, `refunds`, `tickets`, `ticket_scans`
-- [ ] `POST /bookings/quote` and `POST /bookings` (checkout transaction, `PRICE_CHANGED`, coupon locking, booking reference generator); `GET /bookings/{id}`; `POST /bookings/{id}/cancel` with a cancellation policy
-- [ ] `POST /bookings/{id}/payments`, `GET …/payments/latest`, `POST …/payments/confirm-return`; zero-total bookings skip the provider
-- [ ] `POST /payments/webhooks/{provider}` with a raw-body parser, durable inbox, worker processing (§7.3), late payments, duplicate-charge refunds
-- [ ] Booking expiry with provider reconciliation (§8.2) and the 5-minute reconciliation job
-- [ ] Ticket issuing on confirmation, `GET /bookings/{id}/tickets`, `GET /tickets/{id}/qr.svg`, `POST /tickets/verify` (first scan wins), tickets PDF
-- [ ] Confirmation email job (deduplicated per booking), wired to the outbox
-- [ ] Checkout UI: summary, payment (Stripe Payment Element or FAKE page), pending, booked
-- [ ] End-to-end run in Stripe test mode once keys are available (`stripe listen` for webhooks)
+- [x] Migrations `0009`–`0010`: `bookings`, `booking_seats` (partial unique index `booking_seats_one_active`), `coupons`, `coupon_redemptions`, `payments`, `payment_webhook_events` (unique per provider event), `refunds`, `tickets`, `ticket_scans`, `notification_log`; `show_seats.booking_id → bookings`; booking rules added to the invariant checker
+- [x] `POST /bookings/quote` and `POST /bookings` (checkout transaction, `PRICE_CHANGED`, coupon locking and usage limits, booking reference generator, zero-total bookings confirmed directly); `GET /bookings/{id}`; `GET /me/bookings`; `POST /bookings/{id}/cancel` with the cancellation policy
+- [x] `POST /bookings/{id}/payments`, `GET …/payments/latest`, `POST …/payments/confirm-return`
+- [x] `POST /payments/webhooks/{provider}` with the raw body, durable inbox, worker processing (§7.3), late payments, duplicate-charge refunds, idempotent under duplicate and out-of-order events
+- [x] Booking expiry with provider reconciliation (§8.2), the 5-minute reconciliation job and refund retries
+- [x] Ticket issuing on confirmation, `GET /bookings/{id}/tickets`, `GET /tickets/{id}/qr.svg`, `POST /tickets/verify` (first scan wins)
+- [ ] Tickets PDF (optional; not built: the email and the confirmation page carry the QR codes)
+- [x] Confirmation email job (queued once per booking, sent by the worker through `EMAIL_SENDER`)
+- [x] Web: "Continue to payment", checkout summary, FAKE payment page (Stripe Payment Element when configured), pending page, confirmation page with QR codes, My bookings
+- [x] `docs/04 §8` price example corrected (tax on subtotal − discount + fee: total 191,750)
+- [x] Tests, manual end-to-end run, Phase 7 completion report
+- [!] End-to-end run in Stripe test mode: blocked, no Stripe keys (the adapter is tested only against the SDK with a mocked HTTP layer)
 
 ## Phases 8–9
 
@@ -563,3 +566,43 @@ Tasks and test plans for each phase are listed in [docs/09-development-roadmap.m
    - **Ephemeral ticket keys in development.** QR codes stop verifying after a restart unless `TICKET_SIGNING_PRIVATE_KEY` is set.
    - **`GUEST_NOT_VERIFIED`** is not added yet, to avoid clashing with Phase 6's error codes.
 10. **Next phase:** Phase 7b (database-backed checkout, payments, webhooks, tickets and the checkout UI), after Phase 6 merges. See the remaining-work checklist under "Phase 7a" above.
+
+### Phase 7 report: payment and tickets (2026-12-04)
+
+1. **What was implemented?** Customers can now pay for the seats they reserved and get their tickets.
+   - **Checkout:** "Continue to payment" on the reserved-seats panel opens a summary with the seats, the server's price (tickets, discount, convenience fee, tax), a coupon field and the countdown. "Pay ₹X" turns the reservation into a booking that must be paid within 7 minutes (never more than 20 minutes after the seats were first reserved). If the price changed, the customer sees the new total before paying. A booking that costs nothing is confirmed at once.
+   - **Payment:** in development a clearly marked test page offers "Pay successfully" and "Decline the card"; with `PAYMENT_PROVIDER=STRIPE` and a publishable key, the Stripe Payment Element is shown instead. A pending page asks the provider for the result and polls until the booking is confirmed, the card was declined ("Try again" or "Release seats"), or the payment came too late (explained, and refunded).
+   - **Confirmation:** booking reference, seats, totals and a QR code per seat; the same codes arrive by email. "My bookings" lists every booking, newest first.
+   - **Cancellation:** unpaid bookings can be released any time; paid bookings get a full refund until 2 hours before the show.
+   - **Door scanning:** theatre staff verify a QR code with `POST /tickets/verify`; the first scan is accepted and every later scan says "already used".
+   - **Behind the scenes:** provider webhooks are stored in a durable inbox and processed by the worker. Duplicate and out-of-order events change nothing. A payment that arrives after the seats were given to someone else is refunded automatically; so is a second charge for the same booking. Before a booking expires, the provider is asked whether it was paid after all, and a 5-minute job catches webhooks that never arrived.
+2. **Files created:**
+   - **Database:** `apps/api/database/schema/{bookings,payments,ticketing}.ts`, migrations `0009_bookings_payments_tickets.sql` and `0010_booking_triggers_and_invariants.sql` (with snapshots).
+   - **API, bookings:** `modules/bookings/{bookings.module,checkout-deps}.ts`, `domain/{booking-ref,cancellation-policy,checkout-timing}.ts` (+ specs), `application/{checkout,booking-transitions,cancel-booking,read-bookings}.ts`, `infrastructure/{bookings.repo,pricing.repo,seat-label-order}.ts`, `http/{bookings.controller,idempotency-key}.ts`.
+   - **API, payments:** `domain/payment-status.ts` (+ spec), `application/{payment-attempts,record-payment-status,refunds,webhooks,reconciliation}.ts`, `infrastructure/payments.repo.ts`, `http/payments.controller.ts`, `providers/fake-webhook-loopback.ts` (+ spec).
+   - **API, tickets and email:** `modules/ticketing/application/{issue-tickets,tickets}.ts`, `http/tickets.controller.ts`, `modules/notifications/application/{enqueue,confirmation-email.job}.ts`, `platform/logging/log-sink.ts`.
+   - **API tests:** `test/helpers/checkout.ts`, `test/integration/{checkout,payments,tickets,checkout-worker}.int.test.ts`.
+   - **Web:** `api/bookings.ts`, `lib/useNow.ts`, `features/checkout/*` (checkout, coupon, payment, Stripe loader, pending), `features/bookings/*` (confirmation, tickets, cancel, My bookings), `test/checkout-fixtures.ts`, and their tests.
+3. **Files modified:**
+   - **Contracts:** `checkout.ts` (cancellation info, history, webhook acknowledgement, FAKE page) and its test.
+   - **API:** schema barrel and `show_seats.booking_id` FK (`layouts.ts`), seed (two demo coupons), `app.module.ts`, `main.ts` (`rawBody: true`), config (`WEB_BASE_URL`), reservations facade (`releaseBookedSeats`, `rebookSeatsForLatePayment`, idempotency exports), payments module (FAKE webhook loopback), FAKE provider (`complete()` takes an optional outcome), worker runtime and entry point (checkout jobs), module comments, `vitest.config.ts` (integration files run 4 at a time).
+   - **API tests (behaviour intentionally changed):** `group-seating`, `layouts` and `holds` integration tests create real booking rows instead of a made-up `booking_id` (the new foreign key forbids it); the migrations test expects the new tables and 11 migrations; the config unit test expects the new `web` setting; `test/helpers/app.ts` boots with `rawBody: true`; `test/helpers/reservations.ts` gained `insertBookingRow` and `bookSeatsDirectly`.
+   - **Web:** hold panel ("Continue to payment"; a hold in checkout links to My bookings), routes, header and account links, `api/client.ts` (`apiBlob`), and the reservation test that asserted the old "Payment opens in the next release" text.
+   - **Docs and config:** docs/03 §13, docs/04 §8 example and §17, docs/07 §13–§14, `.env.example`.
+4. **How does it work?** See docs/07 §14 and docs/04 §17. In short: every state change is one PostgreSQL transaction with a fixed lock order (payment → booking → hold → seats → show → coupon); seats move only through the reservations facade; payment statuses only move forward; provider calls never run inside a transaction; the outbox and the email queue are written in the same transaction as the change they describe.
+5. **Dependencies introduced:** none. The Stripe Payment Element is loaded from `js.stripe.com` by a small script loader.
+6. **Database changes:** migrations `0009` (ten tables, enums, indexes, the `show_seats.booking_id` foreign key) and `0010` (`updated_at` triggers, booking invariants). Details in docs/03 §13.
+7. **Tests performed:**
+   - **Automated, 666 in total:** 517 unit and component tests (contracts 46, venue-geometry 23, group-seating 22, API 263, web 163) and 149 API integration tests against real PostgreSQL. The invariant checker (now with the booking rules) passes after every integration file.
+   - **New integration coverage:** the happy path (hold → booking → FAKE webhook → CONFIRMED, seats BOOKED, tickets, one email queued and sent once); a webhook delivered 10 times concurrently and one success observed 10 times concurrently (one confirmation, one ticket set, one email); out-of-order events; an event that overtakes our own write; `PRICE_CHANGED`; `COUPON_INVALID`; two checkouts racing for a coupon's last use (exactly one wins); late payment with the seats gone (refunded) and after expiry (seats re-booked); a duplicate charge (refunded); reconciliation without a webhook; reconcile-before-expire; expiry; zero total; cancel inside and outside the window; history paging; ticket verify with 10 concurrent scans (one ACCEPTED, nine ALREADY_USED); wrong show, forged and garbled codes; the worker's jobs end to end.
+   - **Manual end to end** on `theatre_buddy_p7b` (API 3108, worker 3109, Vite 5178): signed in as the demo customer, reserved seats, checked out with a coupon, paid on the FAKE page, saw the confirmation page with QR codes and the booking in My bookings; the email arrived in Mailpit with two inline QR images; the admin verified a ticket (ACCEPTED, then ALREADY_USED). Headless-Chrome screenshots were checked by eye.
+8. **Did all tests pass?** Yes: lint, typecheck, format, unit, integration and build. Fixed during verification: two queries used one parameter as both an enum and text (PostgreSQL rejects that), seat labels sorted as text (B10 before B9), and integration files running all at once could exhaust PostgreSQL's 100 connections on the shared server (now four files at a time).
+9. **Known issues:**
+   - **Stripe has not been run against real Stripe** (no keys). The Payment Element path and the adapter are tested only with mocks.
+   - **The FAKE provider is per process.** In development the worker cannot see payments created by the API, so its reconciliation treats them as unknown (cancelled after the deadline) and it cannot refund them; the success path does not need it. Tests run all jobs in one process.
+   - **No tickets PDF** (optional); the QR codes are on the confirmation page and in the email.
+   - **No `booking:status_changed` WebSocket event:** the pending page polls every 2 seconds.
+   - **Web bundle:** the main chunk is 650 KB (198 KB gzipped), up from 582 KB; code splitting is Phase 9 work.
+   - **Refunds of a used ticket:** the policy refunds a confirmed booking until 2 hours before the show even if a ticket was already scanned (only possible for early entry); revisit with the admin tools.
+   - **No admin coupon API yet** (Phase 8): coupons come from the seed or SQL.
+10. **Next phase:** Phase 8, the admin dashboard, after approval.

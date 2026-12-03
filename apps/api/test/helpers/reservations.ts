@@ -208,3 +208,71 @@ export async function lapseHold(client: pg.Client, holdId: string, secondsAgo = 
     [holdId],
   );
 }
+
+/** A new customer and a CONVERTED hold for them (what a booking row needs to point at). */
+async function convertedHold(client: pg.Client, showId: string, seatCount: number) {
+  const { rows: users } = await client.query<{ id: string }>(
+    `INSERT INTO users (email, full_name)
+     VALUES ('booker-' || gen_random_uuid() || '@example.com', 'Booker') RETURNING id`,
+  );
+  const { rows } = await client.query<{ id: string }>(
+    `INSERT INTO seat_holds (show_id, user_id, status, seat_count, expires_at, idempotency_key)
+     VALUES ($1, $2, 'CONVERTED', $3, now(), gen_random_uuid()::text) RETURNING id`,
+    [showId, users[0]!.id, Math.max(1, seatCount)],
+  );
+  return { userId: users[0]!.id, holdId: rows[0]!.id };
+}
+
+/**
+ * A real booking row (PENDING_PAYMENT, no seats) for tests that point `show_seats.booking_id`
+ * at a booking by hand (the column has a foreign key since Phase 7b). The caller must give
+ * such seats back before the file ends, or the invariant checker reports them.
+ */
+export async function insertBookingRow(client: pg.Client, showId: string): Promise<string> {
+  const { userId, holdId } = await convertedHold(client, showId, 1);
+  const { rows } = await client.query<{ id: string }>(
+    `INSERT INTO bookings (booking_ref, show_id, hold_id, user_id, contact_email, subtotal_minor,
+       discount_minor, fee_minor, tax_minor, total_minor, currency, payment_deadline)
+     VALUES (upper(substr(md5(gen_random_uuid()::text), 1, 8)), $1, $2, $3, 'b@example.com',
+             0, 0, 0, 0, 0, 'INR', now() + interval '7 minutes')
+     RETURNING id`,
+    [showId, holdId, userId],
+  );
+  return rows[0]!.id;
+}
+
+/**
+ * Books seats directly and consistently (a free CONFIRMED booking with ACTIVE booking seats
+ * and BOOKED show seats), for tests of readers such as the seat map.
+ */
+export async function bookSeatsDirectly(
+  client: pg.Client,
+  showId: string,
+  seatIds: string[],
+): Promise<string> {
+  const { userId, holdId } = await convertedHold(client, showId, seatIds.length);
+  const { rows } = await client.query<{ id: string }>(
+    `INSERT INTO bookings (booking_ref, show_id, hold_id, user_id, contact_email, status,
+       subtotal_minor, discount_minor, fee_minor, tax_minor, total_minor, currency,
+       payment_deadline, confirmed_at)
+     VALUES (upper(substr(md5(gen_random_uuid()::text), 1, 8)), $1, $2, $3, 'b@example.com',
+             'CONFIRMED', 0, 0, 0, 0, 0, 'INR', now(), now())
+     RETURNING id`,
+    [showId, holdId, userId],
+  );
+  const bookingId = rows[0]!.id;
+  await client.query(
+    `INSERT INTO booking_seats (booking_id, show_id, seat_id, category_id, seat_label,
+       category_name, price_minor)
+     SELECT $1, ss.show_id, ss.seat_id, ss.category_id, st.display_label, 'Regular', 0
+     FROM show_seats ss JOIN seats st ON st.id = ss.seat_id
+     WHERE ss.show_id = $2 AND ss.seat_id = ANY($3::uuid[])`,
+    [bookingId, showId, seatIds],
+  );
+  await client.query(
+    `UPDATE show_seats SET status = 'BOOKED', booking_id = $3, hold_id = NULL, held_until = NULL
+     WHERE show_id = $1 AND seat_id = ANY($2::uuid[])`,
+    [showId, seatIds, bookingId],
+  );
+  return bookingId;
+}

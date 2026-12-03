@@ -12,7 +12,10 @@ export async function bootApp(
   overrides: Record<string, string> = {},
 ): Promise<INestApplication> {
   const config = testConfig(databaseUrl, overrides);
-  const app = await NestFactory.create(AppModule.forRoot(config), { logger: false });
+  const app = await NestFactory.create(AppModule.forRoot(config), {
+    logger: false,
+    rawBody: true,
+  });
   configureHttpApp(app, config);
   await app.init();
   return app;

@@ -94,7 +94,10 @@ describe('reserving seats', () => {
     const timer = within(panel()).getByRole('timer');
     expect(timer.textContent).toMatch(/^[78]:\d{2}$/);
     expect(within(panel()).getByText('2 seats: B4–B5')).toBeTruthy();
-    expect(within(panel()).getByText(/Payment opens in the next release/)).toBeTruthy();
+    // Payment is the next step: the panel leads to the checkout summary for this hold.
+    expect(
+      within(panel()).getByRole('link', { name: 'Continue to payment' }).getAttribute('href'),
+    ).toBe(`/checkout/${HOLD_ID}`);
     expect(within(panel()).queryByRole('button', { name: /^Pay/ })).toBeNull();
     expect(seat('B4').getAttribute('aria-label')).toContain('reserved for you');
     expect(seat('B4').querySelector('[data-mine]')).toBeTruthy();
@@ -188,6 +191,21 @@ describe('reserving seats', () => {
     await waitFor(() =>
       expect(seat('B9').getAttribute('aria-label')).toContain('reserved for you'),
     );
+  });
+
+  it('points to My bookings when the seats are already in checkout', async () => {
+    setup({
+      [`GET /api/v1/shows/${SHOW_ID}/my-hold`]: {
+        body: { hold: hold(['seat-B9'], { status: 'CHECKOUT', extensionsRemaining: 0 }) },
+      },
+    });
+    const aside = await screen.findByRole('complementary', { name: 'Your selection' });
+    expect(await within(aside).findByText('Your booking awaits payment')).toBeTruthy();
+    expect(
+      within(aside).getByRole('link', { name: 'Go to My bookings' }).getAttribute('href'),
+    ).toBe('/bookings');
+    expect(within(aside).queryByRole('button', { name: 'Reserve seats' })).toBeNull();
+    expect(within(aside).queryByRole('link', { name: 'Continue to payment' })).toBeNull();
   });
 });
 

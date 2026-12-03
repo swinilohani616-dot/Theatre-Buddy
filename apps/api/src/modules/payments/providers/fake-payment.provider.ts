@@ -151,12 +151,16 @@ export class FakePaymentProvider implements PaymentProvider {
     this.unavailable = unavailable;
   }
 
-  /** The customer submits the payment. Returns the resulting status. */
-  complete(providerPaymentId: string): PaymentStatus {
+  /**
+   * The customer submits the payment. Returns the resulting status. `outcome` overrides the
+   * outcome chosen at creation (the development payment page's "decline" button).
+   */
+  complete(providerPaymentId: string, outcome?: FakeOutcome): PaymentStatus {
     const payment = this.mustFind(providerPaymentId);
     if (payment.status !== 'CREATED' && payment.status !== 'FAILED') {
       throw new Error(`Cannot complete a ${payment.status} fake payment`);
     }
+    if (outcome) payment.outcome = outcome;
     switch (payment.outcome) {
       case 'SUCCEED':
         this.moveTo(payment, 'SUCCEEDED');

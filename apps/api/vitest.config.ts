@@ -33,6 +33,10 @@ export default defineConfig({
           // but tests inside a file share that database and run sequentially.
           testTimeout: 30_000,
           hookTimeout: 60_000,
+          // Each file holds up to ~15 connections (API pool, LISTEN, worker, clients); four files
+          // at a time stay well under PostgreSQL's default max_connections (100), which the
+          // development server shares with other databases.
+          maxWorkers: 4,
         },
       },
     ],

@@ -1,5 +1,10 @@
 import { DomainError } from '../../../platform/http/domain-error.js';
-import { lockHold, lockSeats, publishSeatChanges } from '../infrastructure/holds.repo.js';
+import {
+  expireTakenOverHolds,
+  lockHold,
+  lockSeats,
+  publishSeatChanges,
+} from '../infrastructure/holds.repo.js';
 import type { TxClient } from '../infrastructure/transaction.js';
 import { releaseLockedHold } from './release-hold.js';
 import { assertOwned } from './shared.js';
@@ -130,4 +135,71 @@ export async function releaseHoldForBooking(
     input.reason === 'EXPIRED' ? 'EXPIRED' : 'RELEASED',
     input.reason,
   );
+}
+
+/**
+ * A confirmed booking is cancelled or refunded (docs/07 §3.1 BOOKED → AVAILABLE): its seats
+ * are locked in seat_id order, given back, and the change (`A`) is published with a version
+ * bump. Only rows still BOOKED for this booking are touched. Returns the freed seats.
+ */
+export async function releaseBookedSeats(
+  client: TxClient,
+  input: { showId: string; bookingId: string },
+): Promise<string[]> {
+  await client.query(
+    `SELECT seat_id FROM show_seats WHERE show_id = $1 AND booking_id = $2
+     ORDER BY seat_id FOR UPDATE`,
+    [input.showId, input.bookingId],
+  );
+  const { rows } = await client.query<{ seat_id: string }>(
+    `UPDATE show_seats
+     SET status = 'AVAILABLE', booking_id = NULL, updated_at = now()
+     WHERE show_id = $1 AND booking_id = $2 AND status = 'BOOKED'
+     RETURNING seat_id`,
+    [input.showId, input.bookingId],
+  );
+  const seatIds = rows.map((r) => r.seat_id).sort();
+  if (seatIds.length > 0) {
+    await publishSeatChanges(
+      client,
+      input.showId,
+      seatIds.map((id) => [id, 'A']),
+    );
+  }
+  return seatIds;
+}
+
+/**
+ * Late payment for a booking whose hold already ended (docs/07 §8.3): try to book the same
+ * seats again. Locks them in seat_id order (step 2 of the lock order; the booking's hold is
+ * over, so there is no hold row to lock) and succeeds only if every seat is logically
+ * available (free, or held by a hold whose time has run out). Holds whose lapsed seats are
+ * taken over are closed like in create-hold. All-or-nothing: returns false and changes
+ * nothing when any seat is gone.
+ */
+export async function rebookSeatsForLatePayment(
+  client: TxClient,
+  input: { showId: string; seatIds: readonly string[]; bookingId: string },
+): Promise<boolean> {
+  const locked = await lockSeats(client, input.showId, input.seatIds);
+  if (locked.length !== input.seatIds.length || locked.some((s) => !s.available)) return false;
+  const lapsedHolds = [...new Set(locked.flatMap((s) => (s.holdId ? [s.holdId] : [])))];
+  const { rowCount } = await client.query(
+    `UPDATE show_seats
+     SET status = 'BOOKED', booking_id = $3, hold_id = NULL, held_until = NULL, updated_at = now()
+     WHERE show_id = $1 AND seat_id = ANY($2::uuid[])
+       AND (status = 'AVAILABLE' OR (status = 'HELD' AND held_until <= now()))`,
+    [input.showId, input.seatIds, input.bookingId],
+  );
+  if (rowCount !== input.seatIds.length) {
+    // Cannot happen while we hold the row locks; asserted anyway (belt and braces).
+    throw new Error(`Re-booking took ${rowCount} of ${input.seatIds.length} locked seats`);
+  }
+  await expireTakenOverHolds(client, lapsedHolds);
+  await publishSeatChanges(
+    client,
+    input.showId,
+    [...input.seatIds].sort().map((id) => [id, 'B']),
+  );
+  return true;
 }

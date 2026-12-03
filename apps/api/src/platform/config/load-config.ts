@@ -55,5 +55,6 @@ export function loadConfig(rawEnv: Record<string, string | undefined>): AppConfi
     },
     // Mailpit (infra/docker) in development; required in production (validated).
     email: { smtpUrl: env.SMTP_URL ?? 'smtp://localhost:1025', from: env.EMAIL_FROM },
+    web: { baseUrl: env.WEB_BASE_URL },
   };
 }
