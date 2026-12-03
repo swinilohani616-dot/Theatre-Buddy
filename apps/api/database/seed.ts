@@ -18,6 +18,7 @@ import {
   DEMO_PASSWORD_ENV,
   DEMO_USERS,
 } from './seeds/accounts.js';
+import { DEMO_COUPONS } from './seeds/coupons.js';
 import { BENGALURU_LAYOUTS, hallLayoutKey } from './seeds/bengaluru-layouts.js';
 import { seatPriceMinor } from './seeds/bengaluru-pricing.js';
 import { hallDaySchedule, type ScheduleFilm } from './seeds/bengaluru-schedule.js';
@@ -25,6 +26,7 @@ import { BENGALURU_VENUES } from './seeds/bengaluru-venues.js';
 
 const {
   cities,
+  coupons,
   events,
   halls,
   seatCategories,
@@ -298,6 +300,9 @@ export async function runSeed(
           }
         }
       }
+
+      // Demo coupons for trying checkout (Phase 7b); left unchanged if they already exist.
+      await tx.insert(coupons).values(DEMO_COUPONS).onConflictDoNothing({ target: coupons.code });
 
       return {
         users: DEMO_USERS.length,

@@ -5,6 +5,9 @@ import {
   clientActionSchema,
   createBookingRequestSchema,
   createBookingResponseSchema,
+  fakePaymentCompleteRequestSchema,
+  myBookingsQuerySchema,
+  myBookingsResponseSchema,
   paymentIntentResponseSchema,
   quoteRequestSchema,
   quoteResponseSchema,
@@ -159,6 +162,14 @@ describe('booking detail', () => {
       paymentDeadline: null,
       payment: { status: 'SUCCEEDED', provider: 'STRIPE' },
       tickets: [{ ticketId: ID, seatLabel: 'G9', status: 'VALID' }],
+      createdAt: '2026-12-20T13:02:11Z',
+      coupon: null,
+      cancellation: {
+        allowed: true,
+        blockedReason: null,
+        deadline: '2026-12-20T12:30:00Z',
+        refund: inr(35000),
+      },
     };
     expect(bookingDetailSchema.parse(detail)).toEqual(detail);
     expect(bookingDetailSchema.safeParse({ ...detail, payment: null }).success).toBe(true);
@@ -270,5 +281,49 @@ describe('tickets', () => {
         firstScannedAt: null,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('booking history', () => {
+  it('accepts a page of bookings and bounds the page size', () => {
+    const page = {
+      items: [
+        {
+          bookingId: ID,
+          bookingRef: 'TB7K3M9Q',
+          status: 'PENDING_PAYMENT',
+          show: {
+            id: ID,
+            startsAt: '2026-12-20T14:30:00Z',
+            eventTitle: 'The Long Night',
+            posterUrl: null,
+            venueName: 'Galaxy',
+            hallName: 'Audi 3',
+            timezone: 'Asia/Kolkata',
+          },
+          seatLabels: ['G9', 'G10'],
+          total: inr(70000),
+          paymentDeadline: '2026-12-20T13:09:11Z',
+          createdAt: '2026-12-20T13:02:11Z',
+        },
+      ],
+      nextCursor: null,
+    };
+    expect(myBookingsResponseSchema.parse(page)).toEqual(page);
+    expect(myBookingsQuerySchema.parse({})).toEqual({ limit: 20 });
+    expect(myBookingsQuerySchema.safeParse({ limit: '51' }).success).toBe(false);
+    expect(myBookingsQuerySchema.parse({ limit: '5', cursor: 'abc' })).toEqual({
+      limit: 5,
+      cursor: 'abc',
+    });
+  });
+});
+
+describe('FAKE provider page', () => {
+  it('accepts only the two outcomes the page offers', () => {
+    expect(fakePaymentCompleteRequestSchema.parse({ outcome: 'SUCCEED' })).toEqual({
+      outcome: 'SUCCEED',
+    });
+    expect(fakePaymentCompleteRequestSchema.safeParse({ outcome: 'DELAY' }).success).toBe(false);
   });
 });

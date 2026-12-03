@@ -596,3 +596,13 @@ The schema is in 3NF, with these deliberate exceptions:
 - **Dimensions** use `double precision` rather than `numeric(7,3)`: far more than millimetre accuracy, and simpler to work with in application code.
 - **Immutability:** triggers reject any insert, update or delete of seats, rows, sections, elements or screens of a layout that is not `DRAFT`, and any change to a published layout's geometry columns (SQLSTATE `55000`). Tested at the database level.
 - **`show_seats`:** created when sales open, one row per sellable seat. `hold_id` and `booking_id` exist with their consistency CHECKs, but their foreign keys arrive with the `seat_holds` (Phase 6) and `bookings` (Phase 7) tables. `fillfactor = 80`.
+
+## 13. Implementation notes (Phase 7b)
+
+- Migrations `0009_bookings_payments_tickets` (generated) and `0010_booking_triggers_and_invariants` (hand-written: `updated_at` triggers and the extended invariant checker) add `bookings`, `booking_seats` (partial unique index `booking_seats_one_active`), `coupons`, `coupon_redemptions`, `payments`, `payment_webhook_events` (UNIQUE `(provider, provider_event_id)`), `refunds`, `tickets`, `ticket_scans`, `notification_log` (UNIQUE `(booking_id, template)`), and the `show_seats.booking_id → bookings` foreign key.
+- `bookings.user_id` is NOT NULL and there is no `guest_contact_id` (guest checkout is off, D3); the booking keeps `contact_email`/`contact_phone`. Extra columns: `expired_at`, `updated_at`; CHECKs on the total identity, non-negative amounts, discount ≤ subtotal, the reference alphabet and `confirmed_at` for CONFIRMED bookings.
+- `coupons.discount_value` is basis points for PERCENT (1–10,000) and minor units for FLAT; limits are positive when set; `redeemed_count` counts REDEEMED redemptions only.
+- `booking_seats` also snapshots `category_name` and `discount_minor` (the seat's share of the discount).
+- `payments.status_at` records the provider time of the last applied status (out-of-order events); `payment_webhook_events` also stores our normalised `event`, plus `next_attempt_at` and `locked_until` for leased processing; `refunds` gained `currency`, `failure_message`, `attempts`, `next_attempt_at` and the `SUBMITTED` state.
+- `tickets` stores `show_id` and `signing_key_id`, not the QR token (it is re-signed from the row); `ticket_scans.ticket_id` is NULL for unverifiable codes and the row has `show_id`.
+- `notification_log` doubles as the email queue (`status`, `attempts`, `next_attempt_at`, `locked_until`, `last_error`, `sent_at`).

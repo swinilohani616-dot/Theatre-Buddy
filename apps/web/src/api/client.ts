@@ -163,3 +163,42 @@ export async function apiRequest<TSchema extends z.ZodType>(
     throw error;
   }
 }
+
+/**
+ * Fetches a binary resource (for example a ticket QR image) with the same authentication and
+ * one-time token refresh as `apiRequest`. Images behind authentication cannot be loaded with a
+ * bare `<img src>`, because the browser would not send the access token.
+ */
+export async function apiBlob(path: string, options: { signal?: AbortSignal } = {}): Promise<Blob> {
+  const attempt = async (token: string | null): Promise<Blob> => {
+    let response: Response;
+    try {
+      response = await fetch(path, {
+        ...(options.signal && { signal: options.signal }),
+        headers: { ...(token && { Authorization: `Bearer ${token}` }) },
+      });
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+      throw new ApiError({
+        code: 'NETWORK_ERROR',
+        message: 'Could not reach Theatre Buddy. Check your connection and try again.',
+        cause,
+      });
+    }
+    if (!response.ok) throw await errorFromResponse(response);
+    return response.blob();
+  };
+  try {
+    return await attempt(authHooks?.getAccessToken() ?? null);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.code === 'TOKEN_EXPIRED' &&
+      authHooks &&
+      (await authHooks.refresh())
+    ) {
+      return attempt(authHooks.getAccessToken());
+    }
+    throw error;
+  }
+}

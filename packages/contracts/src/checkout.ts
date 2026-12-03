@@ -144,6 +144,33 @@ export const createBookingResponseSchema = z.object({
 });
 export type CreateBookingResponse = z.infer<typeof createBookingResponseSchema>;
 
+// --- Cancellation policy ---
+
+/**
+ * Cancellation policy (docs/04 §8): an unpaid booking can always be cancelled (the seats are
+ * released); a confirmed booking can be cancelled for a full refund until
+ * CANCELLATION_CUTOFF_MINUTES before the show starts.
+ */
+export const CANCELLATION_CUTOFF_MINUTES = 120;
+
+export const CANCELLATION_BLOCKED_REASONS = [
+  'WINDOW_CLOSED',
+  'NOT_CANCELLABLE',
+  'PAYMENT_IN_PROGRESS',
+] as const;
+export type CancellationBlockedReason = (typeof CANCELLATION_BLOCKED_REASONS)[number];
+
+export const cancellationInfoSchema = z.object({
+  allowed: z.boolean(),
+  /** Why cancelling is not possible; null when it is. */
+  blockedReason: z.enum(CANCELLATION_BLOCKED_REASONS).nullable(),
+  /** Last moment a confirmed booking can be cancelled; null for unpaid or ended bookings. */
+  deadline: z.iso.datetime({ offset: true }).nullable(),
+  /** Amount refunded if cancelled now; null when nothing was paid. */
+  refund: moneySchema.nullable(),
+});
+export type CancellationInfo = z.infer<typeof cancellationInfoSchema>;
+
 // --- Booking detail (GET /bookings/{id}) ---
 
 export const bookingTicketSummarySchema = z.object({
@@ -178,6 +205,11 @@ export const bookingDetailSchema = z.object({
     .object({ status: z.enum(PAYMENT_STATUSES), provider: z.enum(PAYMENT_PROVIDERS) })
     .nullable(),
   tickets: z.array(bookingTicketSummarySchema),
+  createdAt: z.iso.datetime({ offset: true }),
+  /** The coupon applied at checkout, if any. */
+  coupon: z.object({ code: z.string() }).nullable(),
+  /** What "Cancel booking" would do right now (docs/04 §8, cancellation policy). */
+  cancellation: cancellationInfoSchema,
 });
 export type BookingDetail = z.infer<typeof bookingDetailSchema>;
 
@@ -278,3 +310,64 @@ export const ticketVerifyResponseSchema = z.object({
   firstScannedAt: z.iso.datetime({ offset: true }).nullable(),
 });
 export type TicketVerifyResponse = z.infer<typeof ticketVerifyResponseSchema>;
+
+// --- Booking history (GET /me/bookings) ---
+
+export const bookingListItemSchema = z.object({
+  bookingId: z.string(),
+  bookingRef: bookingRefSchema,
+  status: z.enum(BOOKING_STATUSES),
+  show: z.object({
+    id: z.string(),
+    startsAt: z.iso.datetime({ offset: true }),
+    eventTitle: z.string(),
+    posterUrl: z.string().nullable(),
+    venueName: z.string(),
+    hallName: z.string(),
+    timezone: z.string(),
+  }),
+  seatLabels: z.array(z.string()),
+  total: moneySchema,
+  /** Set while the booking is PENDING_PAYMENT. */
+  paymentDeadline: z.iso.datetime({ offset: true }).nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+});
+export type BookingListItem = z.infer<typeof bookingListItemSchema>;
+
+export const myBookingsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  cursor: z.string().min(1).max(200).optional(),
+});
+export type MyBookingsQuery = z.infer<typeof myBookingsQuerySchema>;
+
+export const myBookingsResponseSchema = z.object({
+  items: z.array(bookingListItemSchema),
+  nextCursor: z.string().nullable(),
+});
+export type MyBookingsResponse = z.infer<typeof myBookingsResponseSchema>;
+
+// --- Webhooks (POST /payments/webhooks/{provider}) ---
+
+export const webhookAckSchema = z.object({
+  received: z.literal(true),
+  /** True when this provider event id was already stored (a retry): nothing more happens. */
+  duplicate: z.boolean(),
+});
+export type WebhookAck = z.infer<typeof webhookAckSchema>;
+
+// --- FAKE provider page (development only, PAYMENT_PROVIDER=FAKE) ---
+
+/** What the FAKE payment page's buttons do: pay successfully, or have the card declined. */
+export const FAKE_PAYMENT_OUTCOMES = ['SUCCEED', 'DECLINE'] as const;
+export type FakePaymentOutcome = (typeof FAKE_PAYMENT_OUTCOMES)[number];
+
+export const fakePaymentCompleteRequestSchema = z.object({
+  outcome: z.enum(FAKE_PAYMENT_OUTCOMES),
+});
+export type FakePaymentCompleteRequest = z.infer<typeof fakePaymentCompleteRequestSchema>;
+
+export const fakePaymentCompleteResponseSchema = z.object({
+  paymentId: z.string(),
+  status: z.enum(PAYMENT_STATUSES),
+});
+export type FakePaymentCompleteResponse = z.infer<typeof fakePaymentCompleteResponseSchema>;

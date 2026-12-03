@@ -16,6 +16,7 @@ import {
   createCustomers,
   createOnSaleShow,
   holdsApi,
+  insertBookingRow,
   lapseHold,
   resetHolds,
   type OnSaleShow,
@@ -402,7 +403,8 @@ describe('Phase 7 facade', () => {
       (await alice.create(show.showId, [show.seat('A10'), show.seat('A11')]).expect(201)).body,
     );
     const pool = app.get<pg.Pool>(DB_POOL);
-    const bookingId = '01900000-0000-7000-8000-0000000000b1';
+    // A real booking row: show_seats.booking_id has a foreign key since Phase 7b.
+    const bookingId = await insertBookingRow(sql, show.showId);
     const result = await inReservationTransaction(pool, async (client) => {
       const locked = await lockHoldForCheckout(client, { holdId: created.holdId, userId: aliceId });
       expect(locked.seats.map((s) => s.label).sort()).toEqual(['A10', 'A11']);

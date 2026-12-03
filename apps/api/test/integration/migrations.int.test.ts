@@ -34,7 +34,11 @@ describe('migrations', () => {
     );
     expect(tables.rows.map((r) => r.table_name)).toEqual([
       'audit_logs',
+      'booking_seats',
+      'bookings',
       'cities',
+      'coupon_redemptions',
+      'coupons',
       'events',
       'hall_layouts',
       'halls',
@@ -42,8 +46,12 @@ describe('migrations', () => {
       'layout_elements',
       'layout_rows',
       'layout_sections',
+      'notification_log',
       'outbox_events',
+      'payment_webhook_events',
+      'payments',
       'refresh_sessions',
+      'refunds',
       'screens',
       'seat_categories',
       'seat_hold_items',
@@ -52,6 +60,8 @@ describe('migrations', () => {
       'show_category_prices',
       'show_seats',
       'shows',
+      'ticket_scans',
+      'tickets',
       'users',
       'venue_staff_roles',
       'venues',
@@ -72,7 +82,7 @@ describe('migrations', () => {
     const before = await count();
     await runMigrations(db.url);
     expect(await count()).toBe(before);
-    expect(before).toBe(9);
+    expect(before).toBe(11);
   });
 });
 

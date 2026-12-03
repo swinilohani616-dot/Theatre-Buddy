@@ -1,19 +1,9 @@
 import { formatMoney, type Money } from '@theatre-buddy/contracts';
-import { useEffect, useState } from 'react';
-import { Button } from '../../design-system/Button';
+import { Button, ButtonLink } from '../../design-system/Button';
 import { InlineAlert } from '../../design-system/InlineAlert';
 import { formatTime } from '../../lib/format';
+import { useNow } from '../../lib/useNow';
 import { formatCountdown, remainingMs, type TimedHold } from './countdown';
-
-/** Re-renders every second while mounted. */
-function useNow(intervalMs = 1_000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(timer);
-  }, [intervalMs]);
-  return now;
-}
 
 interface HoldPanelProps {
   timedHold: TimedHold;
@@ -31,8 +21,8 @@ interface HoldPanelProps {
 
 /**
  * The reserved state (docs/11 §9): "Seats reserved until 8:12 pm" with a countdown on the
- * server's clock, the one-time extension and "Change seats". Payment arrives in Phase 7, so
- * the panel says so instead of showing a button that cannot work yet.
+ * server's clock, "Continue to payment", the one-time extension and "Change seats". A hold in
+ * CHECKOUT already has a booking awaiting payment, so the panel points to it instead.
  */
 export function HoldPanel({
   timedHold,
@@ -52,6 +42,20 @@ export function HoldPanel({
   const { hold } = timedHold;
   // The clock time on the server, shown in the theatre's time zone.
   const until = formatTime(hold.expiresAt, timeZone);
+
+  if (hold.status === 'CHECKOUT') {
+    return (
+      <div className="flex flex-col gap-4">
+        <div>
+          <p className="font-display text-xl font-bold text-aisle">Your booking awaits payment</p>
+          <p className="mt-1 text-sm text-projector-muted">
+            {seatSummary}. Pay by {until} to keep these seats.
+          </p>
+        </div>
+        <ButtonLink to="/bookings">Go to My bookings</ButtonLink>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,9 +82,9 @@ export function HoldPanel({
           Less than a minute left. Your seats will be released when the timer ends.
         </p>
       )}
-      <p className="text-sm text-projector-muted">
-        Payment opens in the next release. Your seats stay reserved until the timer runs out.
-      </p>
+      <ButtonLink to={`/checkout/${hold.holdId}`} className="py-3 text-base">
+        Continue to payment
+      </ButtonLink>
       {(extendError || releaseError) && (
         <InlineAlert tone="danger" title={(extendError ?? releaseError)!} />
       )}

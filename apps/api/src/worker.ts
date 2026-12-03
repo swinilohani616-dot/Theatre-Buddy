@@ -3,6 +3,11 @@ import { pino } from 'pino';
 import { ConfigValidationError, loadConfig } from './platform/config/load-config.js';
 import { createPool } from './platform/database/database.js';
 import { REDACT_PATHS } from './platform/logging/logger-options.js';
+import { ingestWebhook } from './modules/payments/application/webhooks.js';
+import { createPaymentProvider } from './modules/payments/payments.module.js';
+import { FakeWebhookLoopback } from './modules/payments/providers/fake-webhook-loopback.js';
+import { SmtpEmailSender } from './modules/notifications/smtp-email-sender.js';
+import { createTicketSigner } from './modules/ticketing/ticketing.module.js';
 import { WorkerRuntime } from './worker-runtime.js';
 
 /**
@@ -26,11 +31,22 @@ async function bootstrap(): Promise<void> {
   });
   pool.on('error', (error) => logger.error({ err: error }, 'Idle PostgreSQL client error'));
 
+  // Checkout jobs: the same provider, ticket key and SMTP settings as the API process.
+  const loopback = new FakeWebhookLoopback();
+  const provider = createPaymentProvider(config, loopback);
+  loopback.attach((delivery) => ingestWebhook(pool, provider, delivery.rawBody, delivery.headers));
+  const signer = createTicketSigner(config);
+  const sender = new SmtpEmailSender(config.email);
+
   const worker = new WorkerRuntime({
     pool,
     databaseUrl: config.database.url,
     logger,
     statusPort: config.worker.statusPort,
+    checkout: {
+      payments: { pool, provider, signingKeyId: signer.keyId, logger },
+      email: { pool, sender, signer, webBaseUrl: config.web.baseUrl, logger },
+    },
   });
 
   let stopping = false;
@@ -42,6 +58,7 @@ async function bootstrap(): Promise<void> {
     setTimeout(() => process.exit(1), 15_000).unref();
     worker
       .stop()
+      .then(() => sender.close())
       .then(() => pool.end())
       .then(() => process.exit(0))
       .catch((error: unknown) => {

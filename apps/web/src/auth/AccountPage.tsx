@@ -1,6 +1,6 @@
 import { updateProfileSchema } from '@theatre-buddy/contracts';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { logout, updateProfile } from '../api/auth';
 import { Button } from '../design-system/Button';
 import { InlineAlert } from '../design-system/InlineAlert';
@@ -85,7 +85,11 @@ export function AccountPage() {
 
       <h2 className="mt-12 font-display text-xl font-bold">Your bookings</h2>
       <p className="mt-2 text-sm text-projector-muted">
-        You haven't booked anything yet. Bookings you make will appear here.
+        Your tickets, payments and cancellations are in{' '}
+        <Link to="/bookings" className="underline">
+          My bookings
+        </Link>
+        .
       </p>
     </section>
   );

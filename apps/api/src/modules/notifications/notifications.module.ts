@@ -6,7 +6,7 @@ import { EMAIL_SENDER, SmtpEmailSender, type EmailSender } from './smtp-email-se
 /**
  * Email delivery. Inject with `@Inject(EMAIL_SENDER)`. The SMTP connection is opened lazily on
  * the first send, so booting the API does not require a mail server.
- * The booking-confirmation job that calls it arrives in Phase 7b.
+ * The booking-confirmation job (application/confirmation-email.job.ts) runs in the worker.
  */
 @Module({
   providers: [

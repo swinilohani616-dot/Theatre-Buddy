@@ -61,9 +61,14 @@ function AccountLink() {
   if (status === 'unknown') return <span className="w-16" aria-hidden="true" />;
   if (status === 'authenticated' && user) {
     return (
-      <NavLink to="/account" className={navClass}>
-        {user.fullName.split(' ')[0]}
-      </NavLink>
+      <>
+        <NavLink to="/bookings" className={navClass}>
+          My bookings
+        </NavLink>
+        <NavLink to="/account" className={navClass}>
+          {user.fullName.split(' ')[0]}
+        </NavLink>
+      </>
     );
   }
   return (

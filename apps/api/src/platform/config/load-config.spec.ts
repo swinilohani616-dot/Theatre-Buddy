@@ -41,7 +41,15 @@ describe('loadConfig', () => {
         smtpUrl: 'smtp://localhost:1025',
         from: 'Theatre Buddy <tickets@theatrebuddy.local>',
       },
+      web: { baseUrl: 'http://localhost:5173' },
     });
+  });
+
+  it('reads the web app URL used in payment return links and emails', () => {
+    expect(loadConfig({ ...VALID, WEB_BASE_URL: 'https://tickets.example/' }).web.baseUrl).toBe(
+      'https://tickets.example',
+    );
+    expect(() => loadConfig({ ...VALID, WEB_BASE_URL: 'tickets.example' })).toThrow(/WEB_BASE_URL/);
   });
 
   it('requires a signing key in production and accepts one-line PEMs', () => {

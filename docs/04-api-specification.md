@@ -344,21 +344,23 @@ Errors:
   "subtotal": { "amountMinor": 175000, "currency": "INR" },
   "discount": { "amountMinor": 17500, "currency": "INR" },
   "fees":     { "amountMinor": 5000, "currency": "INR" },
-  "tax":      { "amountMinor": 28350, "currency": "INR" },
-  "total":    { "amountMinor": 190850, "currency": "INR" },
+  "tax":      { "amountMinor": 29250, "currency": "INR" },
+  "total":    { "amountMinor": 191750, "currency": "INR" },
   "coupon": { "code": "WEEKEND10", "applied": true }
 }
 ```
+
+Worked example (5 Premium seats at ₹350, `WEEKEND10` = 10 % off, ₹50 convenience fee, 18 % tax): subtotal 175,000 − discount 17,500 = 157,500; + fee 5,000 = 162,500; tax 18 % of 162,500 = 29,250 (tax is charged on subtotal − discount + fee: the convenience fee is taxable); total 157,500 + 5,000 + 29,250 = **191,750** (₹1,917.50). All amounts are integer minor units; each percentage is rounded half up once (docs/07 §13).
 
 **POST /bookings** (header `Idempotency-Key`)
 
 ```json
 // request
-{ "holdId": "...", "couponCode": "WEEKEND10", "quotedTotalMinor": 190850, "contact": { "email": "a@b.com" } }
+{ "holdId": "...", "couponCode": "WEEKEND10", "quotedTotalMinor": 191750, "contact": { "email": "a@b.com" } }
 // 201
 {
   "bookingId": "...", "bookingRef": "TB7K3M9Q", "status": "PENDING_PAYMENT",
-  "total": { "amountMinor": 190850, "currency": "INR" },
+  "total": { "amountMinor": 191750, "currency": "INR" },
   "paymentDeadline": "2026-12-20T13:12:11Z"
 }
 ```
@@ -383,7 +385,7 @@ Errors: `409 HOLD_EXPIRED`, `409 PRICE_CHANGED`, `422 COUPON_INVALID`, `403 GUES
   "seats": [
     { "label": "G9", "category": "PREMIUM", "price": { "amountMinor": 35000, "currency": "INR" } }
   ],
-  "total": { "amountMinor": 190850, "currency": "INR" },
+  "total": { "amountMinor": 191750, "currency": "INR" },
   "payment": { "status": "SUCCEEDED", "provider": "RAZORPAY" },
   "tickets": [{ "ticketId": "...", "seatLabel": "G9", "status": "VALID" }]
 }
@@ -416,7 +418,7 @@ Errors: `404` (also for bookings owned by someone else).
     "publicKey": "rzp_live_...",
     "redirectUrl": null
   },
-  "amount": { "amountMinor": 190850, "currency": "INR" }
+  "amount": { "amountMinor": 191750, "currency": "INR" }
 }
 ```
 
@@ -575,3 +577,25 @@ What is built and how it differs from the design above:
 | Error codes                          | Added: `SEAT_UNAVAILABLE`, `SEATS_NOT_IN_SHOW`, `TOO_MANY_SEATS`, `HOLD_LIMIT_REACHED` (`meta.existingHoldId`), `HOLD_EXPIRED`, `EXTENSION_LIMIT`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_IN_PROGRESS`, `IDEMPOTENCY_KEY_REUSED`. `ORPHAN_SEAT_RULE` is not implemented (no theatre enforces it yet)                                                                                                                                                                                                                                                                                                |
 | Socket.IO                            | Namespace `/live`, path `/socket.io`; contracts in `packages/contracts/src/realtime.ts`. `show:subscribe` acks `{ ok, currentVersion, resync }` (`resync` is true only when `knownVersion` was sent and differs); unknown shows ack `{ ok: false, error: 'NOT_FOUND' }`. `hold:subscribe { holdId, token? }` checks ownership against the database, using the handshake token or a fresh `token` in the payload; failures ack `UNAUTHENTICATED` or `NOT_FOUND`. `ping` answers with the API server's clock                                                                                            |
 | Events                               | `seat:status_changed`, `show:resync_required` (oversized deltas and after the API's `LISTEN` connection reconnects), `hold:expiring` (once per expiry time, 45–60 s before), `hold:expired` (`releasedSeatIds` = the hold's seats; empty when the owner's own new hold closed a lapsed one). `show:status_changed` and `booking:status_changed` are not emitted yet                                                                                                                                                                                                                                   |
+
+## 17. Implementation notes (Phase 7b)
+
+| Endpoint                                   | As built                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owners                                     | Signed-in users only (D3). Others' bookings, payments and tickets are `404`                                                                                                                                                                                                                                                                                                                     |
+| `POST /bookings/quote`                     | `200` quote (§8). A rejected coupon is reported in `coupon` with `reason` (`NOT_FOUND`, `INACTIVE`, `NOT_STARTED`, `EXPIRED`, `WRONG_THEATRE`, `WRONG_MOVIE`, `MIN_ORDER_NOT_MET`, `USAGE_LIMIT_REACHED`), never as an error. A hold already in checkout → `409 INVALID_STATE_TRANSITION` with `meta.bookingId`                                                                                 |
+| `POST /bookings`                           | `Idempotency-Key` required; replays return the stored `201` with `Idempotent-Replayed: true`. `422 COUPON_INVALID` (`meta.reason`, `meta.quote`) is checked before `409 PRICE_CHANGED` (`meta.quote`). A zero-total booking is returned already `CONFIRMED` (no payment step). `contact` is optional; the account email is used otherwise. `GUEST_NOT_VERIFIED` is not used (no guest checkout) |
+| `GET /bookings/{id}`                       | Adds `createdAt`, `coupon`, and `cancellation { allowed, blockedReason, deadline, refund }`. Staff with `VENUE_MANAGER` or `BOX_OFFICE` at the theatre (and platform admins) can read it too                                                                                                                                                                                                    |
+| `GET /me/bookings`                         | **New.** Booking history, newest first: `?limit=1..50` (default 20) and an opaque `cursor` → `{ items, nextCursor }`                                                                                                                                                                                                                                                                            |
+| `POST /bookings/{id}/cancel`               | `Idempotency-Key` required. `200 { status: CANCELLED, refund: null }` for unpaid bookings; `202 { status: REFUND_PENDING, refund }` for paid ones; `409 CANCELLATION_WINDOW_CLOSED` from 2 hours before the show (`meta.deadline`); `409 INVALID_STATE_TRANSITION` otherwise                                                                                                                    |
+| `POST /bookings/{id}/payments`             | `Idempotency-Key` required; a retry with the same key returns the same provider payment. The hold already moved to `CHECKOUT` at `POST /bookings`, not here (§9 "side effect" is done by checkout). `409 HOLD_EXPIRED` once the payment deadline has passed; `409 INVALID_STATE_TRANSITION` for a booking that is not `PENDING_PAYMENT`, costs nothing, or has a payment PROCESSING/SUCCEEDED   |
+| `GET …/payments/latest`                    | `PaymentStatusResponse`; `404` before the first attempt                                                                                                                                                                                                                                                                                                                                         |
+| `POST …/payments/confirm-return`           | Asks the provider (`getPayment`) and records the answer like a webhook; returns the same shape as `latest`                                                                                                                                                                                                                                                                                      |
+| `POST /payments/webhooks/{provider}`       | `{provider}` is the configured provider in lower case (`fake`, `stripe`); others `404`. Body must be `application/json` (signature over the raw bytes). `200 { received: true, duplicate }`                                                                                                                                                                                                     |
+| `POST /payments/fake/{paymentId}/complete` | **New, development only** (`PAYMENT_PROVIDER=FAKE`, never in production): `{ outcome: SUCCEED \| DECLINE }` for the owner's attempt; the FAKE provider then sends its signed webhook                                                                                                                                                                                                            |
+| `GET /bookings/{id}/tickets`               | Owner only. `qr` is the signed token; `qrSvgUrl` the image URL                                                                                                                                                                                                                                                                                                                                  |
+| `GET /tickets/{id}/qr.svg`                 | Owner only (`Authorization` header, so the web app fetches it rather than using a bare `<img src>`); `Cache-Control: private, no-store`                                                                                                                                                                                                                                                         |
+| `GET /bookings/{id}/tickets.pdf`           | **Not built** (optional in Phase 7b); the confirmation email carries the QR codes as images                                                                                                                                                                                                                                                                                                     |
+| `POST /tickets/verify`                     | `STAFF` with `SCANNER`, `BOX_OFFICE` or `VENUE_MANAGER` at the show's theatre, or `PLATFORM_ADMIN`; others `403`. Always `200` with `result`; `firstScannedAt` for `ALREADY_USED`                                                                                                                                                                                                               |
+| Rate limits                                | Per IP: quote 60/min, checkout 30/min, payments 30/min, cancel 20/min, confirm-return 60/min, webhooks 600/min, ticket verify 600/min                                                                                                                                                                                                                                                           |
+| WebSocket                                  | `booking:status_changed` is still not emitted: the outbox carries `booking.*` events, and the web app polls `payments/latest` on the pending screen                                                                                                                                                                                                                                             |

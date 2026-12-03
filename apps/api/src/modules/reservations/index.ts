@@ -20,10 +20,20 @@ export {
   convertHoldToBooking,
   lockHoldForCheckout,
   moveHoldToCheckout,
+  rebookSeatsForLatePayment,
+  releaseBookedSeats,
   releaseHoldForBooking,
   type CheckoutHold,
 } from './application/hold-lifecycle.js';
-export { inReservationTransaction, type TxClient } from './infrastructure/transaction.js';
+export { inReservationTransaction, isoSql, type TxClient } from './infrastructure/transaction.js';
+// Idempotency-Key storage, shared with the booking endpoints (docs/04 §1).
+export {
+  abandonIdempotent,
+  beginIdempotent,
+  completeIdempotent,
+  requestHash,
+} from './infrastructure/idempotency.repo.js';
+export { ownerKeyOf } from './application/shared.js';
 
 // Jobs run by the worker.
 export { sweepExpiredHolds, type SweepResult } from './jobs/hold-sweeper.job.js';

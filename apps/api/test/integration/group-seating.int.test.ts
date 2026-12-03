@@ -10,13 +10,15 @@ import {
   publishSimpleLayout,
   userWithRole,
 } from '../helpers/catalog-fixtures.js';
-import { holdSeatsDirectly, resetHolds } from '../helpers/reservations.js';
+import { holdSeatsDirectly, insertBookingRow, resetHolds } from '../helpers/reservations.js';
 import { createTestDatabase, type TestDatabase } from '../helpers/test-database.js';
 
 let db: TestDatabase;
 let app: INestApplication;
 let sql: pg.Client;
 const ids: Record<string, string> = {};
+/** A real booking for BOOKED seats (show_seats.booking_id has a foreign key since Phase 7b). */
+let bookingId: string;
 const FAKE_ID = '01900000-0000-7000-8000-000000000001';
 
 const ask = (body: object, showId = ids.show!) =>
@@ -43,7 +45,7 @@ async function setSeats(
   }
   const assignments = {
     BLOCKED: `status = 'BLOCKED', hold_id = NULL, held_until = NULL, booking_id = NULL`,
-    BOOKED: `status = 'BOOKED', booking_id = '${FAKE_ID}', hold_id = NULL, held_until = NULL`,
+    BOOKED: `status = 'BOOKED', booking_id = '${bookingId}', hold_id = NULL, held_until = NULL`,
     AVAILABLE: `status = 'AVAILABLE', hold_id = NULL, held_until = NULL, booking_id = NULL`,
   }[state];
   await sql.query(
@@ -117,6 +119,7 @@ beforeAll(async () => {
   });
   await admin.post(`/shows/${ids.cancelled}/open-sales`).expect(200);
   await admin.post(`/shows/${ids.cancelled}/cancel`).expect(200);
+  bookingId = await insertBookingRow(sql, ids.show);
 });
 
 afterAll(async () => {
