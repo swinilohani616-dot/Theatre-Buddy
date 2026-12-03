@@ -1,18 +1,34 @@
 import {
   AMENITY_LABELS,
   formatMoney,
+  SHOW_FORMATS,
   type EventSummary,
-  type Showtime,
   type VenueSummary,
 } from '@theatre-buddy/contracts';
 import { Link } from 'react-router';
-import { formatDuration, formatTime, relativeDayLabel } from '../../lib/format';
 
-/** Movie poster with title underneath. Posters carry no text; the title is real text. */
+/** Shared page frame for discovery pages: same width and gutters everywhere. */
+export const PAGE = 'mx-auto w-full max-w-7xl px-4 sm:px-6';
+
+/** Certificate badge, e.g. "UA16+": a small outlined tag next to film facts. */
+export function Certificate({ value, tone = 'light' }: { value: string; tone?: 'light' | 'dark' }) {
+  return (
+    <span
+      className={`inline-flex items-center rounded-sm border px-1.5 text-xs font-semibold leading-5 ${
+        tone === 'light' ? 'border-ink-muted text-ink' : 'border-bone-muted text-bone'
+      }`}
+    >
+      <span className="sr-only">Certificate </span>
+      {value}
+    </span>
+  );
+}
+
+/** Movie poster card: poster, then the title and certificate/language as real text. */
 export function PosterCard({ event }: { event: EventSummary }) {
   return (
     <Link to={`/movies/${event.slug}`} className="group flex flex-col gap-3 rounded-md">
-      <div className="aspect-[2/3] overflow-hidden rounded-md bg-house-800">
+      <div className="aspect-[2/3] overflow-hidden rounded-md border border-line bg-sunk">
         {event.posterUrl ? (
           <img
             src={event.posterUrl}
@@ -20,90 +36,40 @@ export function PosterCard({ event }: { event: EventSummary }) {
             width={400}
             height={600}
             loading="lazy"
-            className="h-full w-full object-cover transition-opacity duration-[120ms] group-hover:opacity-90"
+            className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
-        ) : null}
+        ) : (
+          <div className="flex h-full items-end p-3 font-display text-xl text-ink-muted">
+            {event.title}
+          </div>
+        )}
       </div>
       <div>
-        <p className="font-semibold leading-snug group-hover:text-aisle">{event.title}</p>
-        <p className="text-sm text-projector-muted">
-          {[event.certification, event.language, formatDuration(event.durationMinutes)]
-            .filter(Boolean)
-            .join(', ')}
+        <p className="font-semibold leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
+          {event.title}
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+          {event.certification && <Certificate value={event.certification} />}
+          <span>{event.language}</span>
         </p>
       </div>
     </Link>
   );
 }
 
-/** Horizontal list of the next few days; the selected one is marked with aria-current. */
-export function DateStrip({
-  dates,
-  selected,
-  timeZone,
-  onSelect,
+export function AmenityList({
+  amenities,
+  label = 'Amenities',
 }: {
-  dates: string[];
-  selected: string;
-  timeZone: string;
-  onSelect: (date: string) => void;
+  amenities: VenueSummary['amenities'];
+  label?: string;
 }) {
-  return (
-    <nav aria-label="Choose a date" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-      {dates.map((date) => {
-        const active = date === selected;
-        return (
-          <button
-            key={date}
-            type="button"
-            aria-current={active ? 'date' : undefined}
-            onClick={() => onSelect(date)}
-            className={`shrink-0 rounded-md border px-4 py-2 text-sm whitespace-nowrap ${
-              active
-                ? 'border-aisle bg-aisle font-semibold text-house-950'
-                : 'border-house-600 text-projector-muted hover:text-projector'
-            }`}
-          >
-            {relativeDayLabel(date, timeZone)}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
-
-/** Show-time links: time, format and starting price, in the theatre's time zone. */
-export function ShowtimeList({ shows, timeZone }: { shows: Showtime[]; timeZone: string }) {
-  return (
-    <ul className="flex flex-wrap gap-2">
-      {shows.map((show) => (
-        <li key={show.id}>
-          <Link
-            to={`/shows/${show.id}`}
-            className="flex flex-col rounded-md border border-house-600 px-3 py-2 hover:border-aisle"
-          >
-            <span className="tabular font-semibold">{formatTime(show.startsAt, timeZone)}</span>
-            <span className="text-xs text-projector-muted">
-              {show.format}
-              {show.priceFrom ? `, from ${formatMoney(show.priceFrom)}` : ''}
-              <span className="sr-only">, {show.hall.name}</span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function AmenityList({ amenities }: { amenities: VenueSummary['amenities'] }) {
   if (amenities.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Amenities">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted" aria-label={label}>
       {amenities.map((amenity) => (
-        <li
-          key={amenity}
-          className="rounded-sm bg-house-800 px-2 py-1 text-xs text-projector-muted"
-        >
+        <li key={amenity} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="size-1 rounded-full bg-ink-faint" />
           {AMENITY_LABELS[amenity]}
         </li>
       ))}
@@ -111,26 +77,35 @@ export function AmenityList({ amenities }: { amenities: VenueSummary['amenities'
   );
 }
 
-export function TheatreCard({ venue }: { venue: VenueSummary }) {
+export function TheatreCard({
+  venue,
+  headingLevel = 2,
+}: {
+  venue: VenueSummary;
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = `h${headingLevel}` as const;
+  const formats = SHOW_FORMATS.filter((f) => venue.halls.some((h) => h.formats.includes(f)));
   return (
-    <article className="flex flex-col gap-3 rounded-lg bg-house-900 p-5 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">
-          <Link to={`/theatres/${venue.slug}`} className="hover:text-aisle">
+    <article className="flex flex-col gap-3 rounded-lg border border-line bg-paper p-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-2">
+        <Heading className="text-lg font-semibold leading-snug">
+          <Link to={`/theatres/${venue.slug}`} className="hover:underline hover:underline-offset-4">
             {venue.name}
           </Link>
-        </h2>
-        <p className="text-sm text-projector-muted">
+        </Heading>
+        <p className="text-sm text-ink-muted">
           {venue.address.line1}, {venue.city.name}
         </p>
         <AmenityList amenities={venue.amenities} />
       </div>
-      <div className="text-sm text-projector-muted sm:text-right">
+      <div className="flex shrink-0 flex-col gap-1 text-sm text-ink-muted sm:items-end sm:text-right">
         <p>
           {venue.halls.length} {venue.halls.length === 1 ? 'screen' : 'screens'}
+          {formats.length > 0 && <span>, {formats.join(', ')}</span>}
         </p>
         {venue.priceFrom && (
-          <p className="tabular text-projector">From {formatMoney(venue.priceFrom)}</p>
+          <p className="tabular font-semibold text-ink">From {formatMoney(venue.priceFrom)}</p>
         )}
       </div>
     </article>

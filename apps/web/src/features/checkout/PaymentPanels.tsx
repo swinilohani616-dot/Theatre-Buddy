@@ -19,13 +19,11 @@ export function FakePaymentPanel({
   onComplete: (outcome: FakePaymentOutcome) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-dashed border-aisle/70 p-5">
-      <p className="text-xs font-semibold tracking-wide text-aisle uppercase">
-        Test payment (development only)
-      </p>
-      <p className="text-sm text-projector-muted">
+    <div className="flex flex-col gap-4 rounded-lg border border-dashed border-signal p-5">
+      <p className="text-sm font-semibold text-signal-text">Test payment (development only)</p>
+      <p className="text-sm text-ink-muted">
         No real money moves. Choose what the simulated payment provider should do with{' '}
-        <span className="font-semibold text-projector">{formatMoney(amount)}</span>.
+        <span className="font-semibold text-ink">{formatMoney(amount)}</span>.
       </p>
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => onComplete('SUCCEED')} disabled={busy}>
@@ -69,7 +67,7 @@ export function StripePaymentPanel({
       .then((factory) => {
         if (cancelled || !mountRef.current) return;
         const client = factory(publicKey);
-        const elements = client.elements({ clientSecret, appearance: { theme: 'night' } });
+        const elements = client.elements({ clientSecret, appearance: { theme: 'stripe' } });
         const element = elements.create('payment');
         element.mount(mountRef.current);
         destroy = () => element.destroy();

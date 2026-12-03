@@ -29,7 +29,7 @@ export function CancelBooking({ booking }: { booking: BookingDetail }) {
   if (!cancellation.allowed) {
     if (cancellation.blockedReason === 'WINDOW_CLOSED' && cancellation.deadline) {
       return (
-        <p className="text-sm text-projector-muted">
+        <p className="text-sm text-ink-muted">
           Cancellation closed at {formatDateTime(cancellation.deadline, booking.show.timezone)}.
         </p>
       );
@@ -51,7 +51,7 @@ export function CancelBooking({ booking }: { booking: BookingDetail }) {
           {unpaid ? 'Release seats' : 'Cancel booking'}
         </Button>
         {!unpaid && cancellation.deadline && (
-          <p className="text-xs text-projector-muted">
+          <p className="text-xs text-ink-muted">
             Free cancellation until {formatDateTime(cancellation.deadline, booking.show.timezone)}.
           </p>
         )}

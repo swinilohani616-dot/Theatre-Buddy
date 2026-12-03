@@ -2,15 +2,24 @@ import { ButtonLink } from '../design-system/Button';
 
 export function NotFoundPage() {
   return (
-    <section className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-6 py-20 text-center">
+    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center px-4 py-20 sm:px-6">
       <title>Page not found – Theatre Buddy</title>
-      <h1 className="font-display text-3xl font-bold">This page doesn't exist</h1>
-      <p className="mt-3 text-projector-muted">
+      <p
+        aria-hidden="true"
+        className="font-display text-[7rem] leading-none text-line sm:text-[10rem]"
+      >
+        404
+      </p>
+      <h1 className="mt-2 font-display text-4xl sm:text-5xl">This page doesn't exist</h1>
+      <p className="mt-4 max-w-md text-lg text-ink-muted">
         The link may be old, or the address may have a typo.
       </p>
-      <ButtonLink to="/" className="mt-8">
-        Go to the home page
-      </ButtonLink>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <ButtonLink to="/">Go to the home page</ButtonLink>
+        <ButtonLink to="/movies" variant="secondary">
+          See what's showing
+        </ButtonLink>
+      </div>
     </section>
   );
 }

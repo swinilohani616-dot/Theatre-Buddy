@@ -1,6 +1,7 @@
 import { formatMoney, type ShowDetail } from '@theatre-buddy/contracts';
 import { SEAT_PATH } from '../../design-system/SeatGlyph';
 import { WheelchairMark } from '../../design-system/WheelchairIcon';
+import { stageOutline } from './stage-colours';
 
 function Swatch({
   fill,
@@ -18,7 +19,7 @@ function Swatch({
         <path
           d="M8.5 15.5l2.6 2.6 4.6-5.2"
           fill="none"
-          stroke="var(--color-house-950)"
+          stroke="var(--color-ink)"
           strokeWidth={2.4}
           strokeLinecap="round"
         />
@@ -30,13 +31,13 @@ function Swatch({
             cy="15.5"
             r="4.6"
             fill="none"
-            stroke="var(--color-house-950)"
+            stroke="var(--color-ink)"
             strokeWidth={1.6}
           />
           <path
             d="M12 13.2v2.5l1.7 1"
             fill="none"
-            stroke="var(--color-house-950)"
+            stroke="var(--color-ink)"
             strokeWidth={1.6}
             strokeLinecap="round"
           />
@@ -45,7 +46,7 @@ function Swatch({
       {mark === 'cross' && (
         <path
           d="M9 13l6 6M15 13l-6 6"
-          stroke="var(--color-house-500)"
+          stroke="var(--color-bone-muted)"
           strokeWidth={1.8}
           strokeLinecap="round"
         />
@@ -54,10 +55,13 @@ function Swatch({
   );
 }
 
-/** Categories with prices, then seat states, each drawn the way the map draws them. */
+/**
+ * The legend on the stage: categories with prices, then seat states, each drawn the way the
+ * map draws them (shape and mark as well as colour).
+ */
 export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-3 text-sm text-bone">
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <defs>
           <pattern
@@ -67,45 +71,49 @@ export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
             height="4"
             patternTransform="rotate(45)"
           >
-            <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-house-500)" strokeWidth="1.6" />
+            <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-bone-muted)" strokeWidth="1.6" />
           </pattern>
         </defs>
       </svg>
       <ul aria-label="Seat categories" className="flex flex-wrap gap-x-5 gap-y-2">
         {prices.map((category) => (
           <li key={category.id} className="flex items-center gap-2">
-            <Swatch fill="transparent" stroke={category.colorHex} />
+            <Swatch fill="transparent" stroke={stageOutline(category.colorHex)} />
             <span>
               {category.name}{' '}
-              <span className="tabular text-projector-muted">{formatMoney(category.price)}</span>
+              <span className="tabular text-bone-muted">{formatMoney(category.price)}</span>
             </span>
           </li>
         ))}
       </ul>
-      <ul aria-label="Seat states" className="flex flex-wrap gap-x-5 gap-y-2 text-projector-muted">
+      <ul aria-label="Seat states" className="flex flex-wrap gap-x-5 gap-y-2 text-bone-muted">
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-aisle)" stroke="var(--color-aisle)" mark="check" />
+          <Swatch fill="transparent" stroke="var(--color-bone)" />
+          Available
+        </li>
+        <li className="flex items-center gap-2">
+          <Swatch fill="var(--color-signal)" stroke="var(--color-signal)" mark="check" />
           Your selection
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-aisle)" stroke="var(--color-aisle)" mark="clock" />
+          <Swatch fill="var(--color-signal)" stroke="var(--color-signal)" mark="clock" />
           Reserved for you
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="url(#legend-hatch)" stroke="var(--color-house-500)" />
+          <Swatch fill="url(#legend-hatch)" stroke="var(--color-bone-muted)" />
           Someone is booking
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-house-800)" stroke="var(--color-house-800)" />
+          <Swatch fill="var(--color-stage-line)" stroke="var(--color-stage-line)" />
           Booked
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-house-800)" stroke="var(--color-house-800)" mark="cross" />
+          <Swatch fill="var(--color-stage-line)" stroke="var(--color-stage-line)" mark="cross" />
           Not for sale
         </li>
         <li className="flex items-center gap-2">
           <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden="true">
-            <WheelchairMark color="var(--color-projector-muted)" />
+            <WheelchairMark color="var(--color-bone)" />
           </svg>
           Wheelchair space
         </li>

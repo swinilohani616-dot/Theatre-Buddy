@@ -1,178 +1,84 @@
 # 11 — Design System
 
-## 1. Design concept: "the house lights are down"
+The redesign brief, flow and ownership are in [docs/13](13-redesign.md). This document is the reference for the tokens and components in `apps/web/src/design-system`.
 
-Theatre Buddy should feel like sitting in an auditorium a minute before the film starts. The room is dark, the screen is the only real light, the seats are velvet, and small amber step lights show you the way. Every visual choice comes from that room:
+## 1. Concept: "a bright lobby around a black auditorium"
 
-| Room element                                                        | Becomes                                                             |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| The dark house (a deep, slightly purple darkness, never flat black) | Background surfaces                                                 |
-| Projector light on the screen (warm white)                          | Primary text, and the glow at the top of the seat map               |
-| Velvet seats                                                        | Premium category colour and surface warmth                          |
-| Amber aisle step lights                                             | The single action colour: buttons, focus rings, your selected seats |
-| The marquee and title card                                          | Display typography for movie titles                                 |
+The page is a quiet, warm bone lobby with ink type and one signal orange for actions. The **stage** (seat map, 3D view, ticket stub) is a black box set into the page, the way a dark auditorium sits inside a bright lobby. Boldness is spent on the stage; everything else stays disciplined: 1 px borders instead of shadows, small radii, no gradients except the stage's screen glow, sentence case, no all-caps or eyebrow labels.
 
-**Where we spend boldness:** in one place only, the seat map. Its screen glows and casts light down over the rows. When you open the 3D view, the interface "dims the house lights" (chrome fades to near-dark) while the camera moves to your seat. That is the single orchestrated moment of motion. Everything else stays quiet, legible and disciplined.
+Structure and flow follow the familiar Indian booking-site pattern (top bar with search and city, banner, poster rows, show times by cinema, seat layout, summary). We copy structure only, never another site's name, logo, colours, icons, illustrations or copy.
 
-**Defaults we deliberately avoided:** flat near-black with one neon accent; a uniform card kit with identical shadows; ALL-CAPS eyebrow labels; gradient washes as decoration; stats-style hero. The hero is instead the product's signature: a real view from a seat.
+## 2. Colour tokens (`theme.css`)
 
-## 2. Colour tokens
+| Token                                   | Hex                         | Use                                                                        |
+| --------------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| `canvas`                                | #EEEDE8                     | Page background (warm bone)                                                |
+| `paper`                                 | #FAF9F6                     | Cards, sheets, inputs                                                      |
+| `sunk`                                  | #E4E2DB                     | Hover, pressed, quiet fills, skeletons                                     |
+| `line`                                  | #CFCCC2                     | Borders, dividers, unselected chip outlines                                |
+| `ink`                                   | #0D0D0D                     | Text, the top bar, primary outlines, selected chips                        |
+| `ink-soft`                              | #222220                     | Raised surfaces on ink (top-bar hover, dividers)                           |
+| `ink-muted`                             | #484640                     | Secondary text, placeholders                                               |
+| `ink-faint`                             | #8A877D                     | Disabled graphics only (3.1:1, never text)                                 |
+| `signal`                                | #FF4F1F                     | Primary actions. **Ink text on signal**, never white; never text on bone   |
+| `signal-deep`                           | #D93D12                     | Pressed primary (momentary)                                                |
+| `signal-text`                           | #B8330C                     | The rare signal-coloured text or link on bone                              |
+| `marquee`                               | #F4C21B                     | "Filling fast" and highlights, never text                                  |
+| `stage` / `stage-raised` / `stage-line` | #0D0D0D / #1A1A18 / #3A3935 | The black stage box                                                        |
+| `bone` / `bone-muted`                   | #EEEDE8 / #A9A69C           | Text on ink and on the stage                                               |
+| `success` / `success-bright`            | #1F7A4A / #3CCF7F           | Available show times, confirmations (on bone) / available seats (on stage) |
+| `danger`                                | #C42B14                     | Errors, destructive actions                                                |
+| `velvet` / `lagoon`                     | #E0607E / #4FC1B6           | Premium / recliner seat graphics on the stage                              |
 
-### Base palette
+Checked pairs (WCAG 2.2): ink on canvas 16.6:1; ink-muted on canvas 8.0:1 (9.0:1 on paper); ink on signal 5.9:1; signal-text on canvas 5.1:1 (5.7:1 on paper); bone on ink 16.6:1; bone-muted on ink 8.0:1; danger on paper 5.4:1; success on canvas 4.5:1. Signal as text on bone is 2.8:1 and is never used. Ink on `signal-deep` is only 4.3:1, so the primary button's hover is an ink inset ring and `signal-deep` is only the momentary pressed state.
 
-| Token             | Hex       | Use                                                                                                       |
-| ----------------- | --------- | --------------------------------------------------------------------------------------------------------- |
-| `house-950`       | `#120F1A` | App background (the dark house)                                                                           |
-| `house-900`       | `#1A1624` | Raised surfaces: panels, sheets                                                                           |
-| `house-800`       | `#252033` | Inputs, hover surfaces, dividers on dark                                                                  |
-| `house-600`       | `#4A4360` | Decorative borders and dividers only (2.0:1, not for meaningful graphics)                                 |
-| `house-500`       | `#7A7294` | Hatching for seats held by others, inactive icons (4.2:1)                                                 |
-| `projector`       | `#F3ECDF` | Primary text, screen glow                                                                                 |
-| `projector-muted` | `#B9B0C4` | Secondary text                                                                                            |
-| `aisle`           | `#E9A23B` | Primary action, focus ring, **your** selected seats                                                       |
-| `aisle-deep`      | `#B87A1E` | Pressed state of primary actions                                                                          |
-| `velvet`          | `#B4485F` | Premium category (seat strokes and fills, 3.6:1; use `velvet-text` `#D9728A`, 6.1:1, when it labels text) |
-| `lagoon`          | `#4FA8A0` | Recliner category                                                                                         |
-| `success`         | `#5DBB7E` | Confirmed booking, ticket valid                                                                           |
-| `danger`          | `#E25C4B` | Errors, destructive actions                                                                               |
-
-Contrast, computed with the WCAG 2.2 formula: `projector` on `house-950` 16.1:1; `projector-muted` on `house-950` 9.1:1; `house-950` text on `aisle` buttons 8.7:1; `lagoon` 6.7:1; `velvet` 3.6:1; `house-500` 4.2:1. All text pairs meet AA (body text AAA). All meaningful seat graphics meet the 3:1 non-text minimum.
-
-Categories are venue-configurable (`seat_categories.color_hex`). The defaults above were chosen to stay distinct from `aisle` (selected) and from each other under the common colour-vision deficiencies. **Colour is never the only signal** (§4).
-
-### Light usage
-
-A subtle radial "screen glow" (`projector` at 6–10% opacity) appears only at the top of the seat map and behind the hero seat view. No other gradients.
+The old names (`house-*`, `projector*`, `aisle*`) are temporary aliases onto the light theme; code that is touched moves to the names above.
 
 ## 3. Typography
 
-| Role                                              | Typeface                            | Why                                                                                                                         |
-| ------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Display: movie titles, hero headline, page titles | **Big Shoulders Display** (600–800) | Tall, condensed letterforms descended from marquee and signage lettering: cinematic without imitating any studio's branding |
-| Text and UI                                       | **Hanken Grotesk** (400, 500, 600)  | Calm, legible at small sizes on dark backgrounds; has tabular figures for prices, times and countdowns                      |
+| Role                                    | Face                                    | Notes                                                                      |
+| --------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------- |
+| Headlines, film titles (`font-display`) | Archivo Variable, condensed (72 %), 800 | Never below 25 px                                                          |
+| Wordmark only (`font-wordmark`)         | Archivo Variable, expanded (125 %), 900 | "Theatre Buddy"; tagline "Find your seat. Feel your view. Enjoy the show." |
+| Body and UI                             | Hanken Grotesk Variable                 | `line-height: 1.55`                                                        |
+| Ticket data only (`font-mono`)          | JetBrains Mono Variable                 | Seat numbers, show times and prices on tickets, booking references         |
 
-Both are open-source (SIL OFL) and self-hosted via `@fontsource` packages, so there are no third-party font requests.
+All self-hosted (OFL). Scale 1.25 on 16 px: 12 · 14 · 16 · 20 · 25 · 31 · 39 · 49 · 61. Numbers that change use `tabular`.
 
-**Type scale** (1.25 ratio, 16 px base): 12 · 14 · 16 · 20 · 25 · 31 · 39 · 49 · 61 px. Display sizes use the display face with `letter-spacing: 0.01em`; text uses `line-height: 1.55` for body and 1.2 for headings. Line length ≤ 72 characters.
+## 4. Shape, focus, motion
 
-**Rules:** sentence case everywhere (no all-caps labels); prices, times, seat counts and countdowns use `font-variant-numeric: tabular-nums` so they do not jitter; the display face never goes below 25 px.
+- Radii `sm` 4, `md` 8, `lg` 12, `sheet` 16 (top corners of bottom sheets). Borders, not shadows (the one exception is a floating popover).
+- **Focus:** one 2 px ring, 2 px offset, colour `var(--focus-ring)`: ink on the page. Dark surfaces add `focus-on-dark` (bone ring); paper panels inside them add `focus-on-light`. The stage box should carry `focus-on-dark`.
+- **Touch targets:** interactive controls are at least 44 px on phones (`Button` md, `Chip`, `IconButton`, top-bar controls).
+- **Motion:** hover 120 ms colour only; sheets 220 ms `--ease-panel`; the banner rotates every 7 s and never with reduced motion. `prefers-reduced-motion` turns all transitions off globally.
 
-## 4. Seat visual language (the most important component)
+## 5. Components
 
-Each seat state has its own **shape treatment** as well as its own colour, so the map works in greyscale and for colour-blind users.
+| Component                     | API                                                                                                                                                                                                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Button`, `ButtonLink`        | `variant`: `primary` (signal, ink text), `secondary` (ink outline on paper), `quiet` (= `ghost`), `danger`, `stage` (bone outline on the stage). `size`: `sm` 36 px (dense desktop only), `md` 44 px, `lg` 48 px. `buttonClasses(variant, extra, size)` for other elements                                                      |
+| `IconButton`                  | Round 44 px; `label` (required accessible name), `tone`: `paper`, `ink` (top bar), `stage`                                                                                                                                                                                                                                      |
+| `Icon`                        | Our own 24 px line icons: search, chevrons, menu, close, pause, play, pin, user, ticket, arrow. Hidden from assistive tech unless given `label`                                                                                                                                                                                 |
+| `Chip`                        | Toggle pill for filters: `selected` (sets `aria-pressed`). Off: `line` outline on paper; on: ink fill, bone text. `chipClasses(selected)` for custom elements                                                                                                                                                                   |
+| `ChipLink`                    | A chip that navigates (e.g. an experience filter)                                                                                                                                                                                                                                                                               |
+| `Tag`                         | Static pill for formats, languages, certificates; `tone="stage"` on the stage                                                                                                                                                                                                                                                   |
+| `TextField`                   | Labelled input with hint and error wired to `aria-describedby` / `aria-invalid`                                                                                                                                                                                                                                                 |
+| `InlineAlert`                 | `tone` success / danger / neutral; danger uses `role="alert"`                                                                                                                                                                                                                                                                   |
+| `EmptyState`, `QueryError`    | `QueryError` offers "Try again", except for 403, where it says "You don't have access to this" and offers no retry                                                                                                                                                                                                              |
+| `Skeleton`                    | Pulse placeholder; `tone="stage"` on the stage                                                                                                                                                                                                                                                                                  |
+| `Sheet`                       | Modal: bottom sheet on phones, centred dialog from 640 px. `open`, `onClose`, `title` (accessible name), `description?`, `footer?`, `size` sm/md/lg, `initialFocus?`. Focus moves to the first control in the content, Tab is trapped, Escape and the backdrop close it, the app behind is `inert`, focus returns to the opener |
+| `Rail`                        | Horizontal scroller list (`label`, `<li>` children with fixed widths, `arrowTop`). Swipe with snap points on phones, previous / next buttons from 768 px                                                                                                                                                                        |
+| `Wordmark`                    | `size` sm / md; inherits colour                                                                                                                                                                                                                                                                                                 |
+| `SeatGlyph`, `WheelchairMark` | Seat and access symbols for the seat map (stage graphics)                                                                                                                                                                                                                                                                       |
 
-| State                        | Treatment                                                        | Meaning for the user               |
-| ---------------------------- | ---------------------------------------------------------------- | ---------------------------------- |
-| Available                    | Outlined seat glyph, stroke in category colour, transparent fill | You can pick this                  |
-| Selected (by me)             | Solid `aisle` fill, dark check mark                              | In your selection                  |
-| Held by me (after reserving) | Solid `aisle` fill with a small clock badge                      | Reserved for you, timer running    |
-| Held by someone else         | Diagonal hatching in `house-500`                                 | Someone is booking it, may free up |
-| Booked                       | Solid `house-800` fill, no outline                               | Taken                              |
-| Blocked                      | `house-800` fill with a small ×                                  | Not for sale                       |
-| Wheelchair space / companion | Accessibility symbol inside the glyph                            | Accessible seating                 |
-| Group suggestion             | Soft `aisle` halo around the suggested seats                     | Recommended for your group         |
+Every data-driven section ships loading (skeleton), empty and error states.
 
-The seat glyph is a rounded rectangle with a slightly raised back edge, so seats read as seats and their facing direction is visible on curved rows. The legend is always visible on desktop and one tap away on mobile.
+## 6. App shell
 
-**Screen reader label:** "Row B, seat 7, Premium, ₹350, available". Arrow keys move between seats, Enter selects. Focus uses a 2 px `aisle` ring with a 2 px offset.
+- **Top bar** (ink, sticky): wordmark, search ("Search for movies and cinemas"), city picker, Sign in (primary) or the account menu (My bookings, Your account, Admin for staff, Sign out). A slim second row: Movies, Cinemas, and on the right My bookings and Admin. Under 768 px: menu button (sections and city), search icon opening a full-width field, account.
+- **Footer** (bone, quiet): wordmark, tagline, links, OpenStreetMap and TMDB attributions, service status.
+- **Home:** banner carousel of films now showing (blurred poster backdrop under a flat ink veil, poster, facts, our own one-line pitch, Book tickets); "Now showing in {city}" poster rail with language chips; "Cinemas in {city}" with experience chips (IMAX, Dolby Atmos, recliners, wheelchair access) and a cinema rail; a stage panel explaining seat preview.
 
-## 5. Shape, spacing and elevation
+## 7. Voice
 
-| Token          | Value                                                                           | Use                                           |
-| -------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
-| Spacing scale  | 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96 px                                     |                                               |
-| Radius `sm`    | 6 px                                                                            | Inputs, chips, seat glyphs                    |
-| Radius `md`    | 10 px                                                                           | Buttons, list rows                            |
-| Radius `lg`    | 16 px                                                                           | Panels, dialogs                               |
-| Radius `sheet` | 20 px (top corners)                                                             | Mobile bottom sheets                          |
-| Elevation      | Surfaces step up in lightness (`house-950 → 900 → 800`) instead of drop shadows | Dark UIs show depth through light, not shadow |
-
-Content is **left-aligned**. Centred text is reserved for the hero headline and empty states.
-
-## 6. Layout
-
-Breakpoints: `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280 · `2xl` 1536. Max content width 1280 px.
-
-### Show page (seat selection), desktop ≥ 1024 px
-
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│ Header: logo · city · search · account                               │
-├──────────────────────────────────────────────┬───────────────────────┤
-│              ╭──── screen glow ────╮         │ Movie title (display) │
-│                                              │ Galaxy Central, Audi 3│
-│   A  ○ ○ ○ ○   ○ ○ ○ ○ ○ ○ ○ ○   ○ ○ ○ ○     │ Sat 20 Dec, 8:00 pm   │
-│   B  ○ ○ ○ ○   ○ ○ ● ● ○ ○ ○ ○   ○ ○ ○ ○     │───────────────────────│
-│   C  ○ ○ ▨ ▨   ○ ○ ○ ○ ○ ○ ○ ○   ○ ○ ○ ○     │ Group finder          │
-│   …  (drawn to scale from coordinates)       │ [ 4 people ] [Find]   │
-│                                              │───────────────────────│
-│   Legend · zoom controls                     │ B7, B8 · Premium      │
-│                                              │ ₹700        [Reserve] │
-│                                              │ View from B7 (3D)     │
-└──────────────────────────────────────────────┴───────────────────────┘
-```
-
-### Show page, mobile < 768 px
-
-```
-┌──────────────────────────┐
-│ ← Title, time            │
-│   ╭─ screen glow ─╮      │
-│  pinch-zoom seat map     │
-│  (fills the viewport)    │
-│                          │
-├──────────────────────────┤  ← bottom sheet, drag up for
-│ B7, B8   ₹700  [Reserve] │     group finder, legend, 3D view
-└──────────────────────────┘
-```
-
-### Home
-
-The hero is a rendered view from a good seat in one of our own procedurally generated auditoriums, with the headline "See the screen from your seat before you book." and the search field (city, movie or theatre) directly beneath. Below: now showing (poster rail), theatres near you, and a short three-step explanation of group seating and 3D view. The three steps are a real sequence, so numbering them is appropriate.
-
-## 7. Motion
-
-| Motion                                   | Duration / easing                                              | Notes                                            |
-| ---------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| Hover, press                             | 120 ms ease-out                                                | Colour and lightness only, no movement           |
-| Panels, sheets, dialogs opening          | 220 ms `cubic-bezier(0.2, 0.8, 0.2, 1)`                        | Responds to a user action                        |
-| Seat selected                            | 160 ms fill transition                                         | No bounce                                        |
-| Seat taken by someone else (live update) | Single 600 ms pulse, then hatched                              | Draws attention to a change the user didn't make |
-| **House lights down** (2D → 3D)          | 900 ms; chrome fades to 15% while the camera flies to the seat | The one orchestrated moment                      |
-
-No scroll-triggered entrance animations. `prefers-reduced-motion`: all transitions become instant cross-fades, and the camera cuts directly to the seat.
-
-## 8. Imagery
-
-- **Our own renders first:** hero and theatre-card imagery are rendered from the procedural 3D auditoriums. They are original, always match the real layouts, and need no licensing.
-- **Theatre photography:** openly licensed only (e.g. Unsplash licence), recorded with source and author in `apps/web/public/images/CREDITS.md`.
-- **Movie artwork:** seed movies are fictional, with original artwork (no copyrighted posters). Images use explicit `width`/`height` and AVIF/WebP with lazy loading below the fold.
-
-## 9. Voice and copy
-
-- Name things as users see them: "Theatre", "Show time", "Reserve seats", not "venue" or "hold".
-- One action keeps one name through the flow: **Reserve seats** → "Seats reserved for 8:00" → **Pay ₹1,908** → "Booked".
-- Errors say what happened and what to do: "B7 was just taken. We've picked the closest seats that are still free." No apologies, no vague "Something went wrong" without a next step.
-- Empty states invite an action: "No shows on this date. Try tomorrow or another theatre."
-- Sentence case, plain verbs, no filler, no arrows appended to buttons.
-
-## 10. Components (in `apps/web/src/design-system`)
-
-| Group      | Components                                                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Primitives | Button (primary, secondary, ghost, danger), IconButton, Input, Select, Stepper (group size), Chip, Badge, Tooltip, Skeleton, Spinner |
-| Containers | Panel, Dialog, BottomSheet, Drawer (admin), Tabs                                                                                     |
-| Feedback   | Toast, InlineAlert, EmptyState, ErrorState, Countdown                                                                                |
-| Domain     | SeatGlyph, SeatLegend, PriceTag, ShowTimeChip, PosterCard, TheatreRow, TicketCard (with QR), BookingSummary                          |
-| Admin      | DataTable (sorting, cursor pagination), FilterBar, FormSection, StatTile (used only where a number is the point)                     |
-
-Every data-driven component ships with loading (skeleton), empty and error states as part of its API, not as an afterthought.
-
-## 11. Page inventory
-
-| Area     | Pages                                                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Public   | Home, Theatres (search + filters), Theatre detail, Movies, Movie detail with show times, Show (seat selection + group finder + 3D view) |
-| Account  | Sign in, Create account, Profile, My bookings, Booking detail with tickets                                                              |
-| Checkout | Summary, Payment, Payment pending, Booked (confirmation with QR)                                                                        |
-| Admin    | Overview, Theatres, Halls, Layout editor, Shows and pricing, Bookings, Live seat monitor, Users, Audit log                              |
+Name things as people see them ("Cinema", "Show time", "Book tickets"). One action keeps one name through the flow. Errors say what happened and what to do. Empty states invite an action. Sentence case, plain verbs, no arrows appended to buttons.

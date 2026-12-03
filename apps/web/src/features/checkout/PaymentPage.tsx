@@ -76,13 +76,14 @@ export function PaymentPage() {
 
   const header = (
     <>
-      <h1 className="font-display text-3xl font-bold">Payment</h1>
-      <p className="mt-2 text-projector-muted">
+      <h1 className="font-display text-4xl">Payment</h1>
+      <p className="mt-2 text-ink-muted">
         {detail.show.eventTitle} · {formatDateTime(detail.show.startsAt, detail.show.timezone)} ·{' '}
         {detail.show.venueName}, {detail.show.hallName}
       </p>
-      <p className="mt-1 text-sm text-projector-muted">
-        Booking {detail.bookingRef} · Seats {detail.seats.map((s) => s.label).join(', ')}
+      <p className="mt-1 text-sm text-ink-muted">
+        Booking <span className="font-mono">{detail.bookingRef}</span> · Seats{' '}
+        <span className="font-mono">{detail.seats.map((s) => s.label).join(', ')}</span>
       </p>
     </>
   );
@@ -112,14 +113,14 @@ export function PaymentPage() {
   const returnUrl = `${window.location.origin}/bookings/${bookingId}/pending`;
 
   return (
-    <CheckoutFrame title="Payment">
+    <CheckoutFrame title="Payment" wide>
       {header}
       {detail.paymentDeadline && (
         <div className="mt-3">
           <DeadlineCountdown deadline={detail.paymentDeadline} suffix="left to pay." />
         </div>
       )}
-      <div className="mt-8 grid gap-6 md:grid-cols-[1fr_16rem]">
+      <div className="mt-8 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-4">
           {intent.isPending ? (
             <PageSkeleton label="Preparing your payment" />
@@ -171,7 +172,7 @@ export function PaymentPage() {
             </InlineAlert>
           )}
         </div>
-        <div className="rounded-lg bg-house-900 p-5">
+        <div className="rounded-lg bg-paper border border-line p-5">
           <PriceBreakdown price={detail} couponCode={detail.coupon?.code ?? null} />
         </div>
       </div>

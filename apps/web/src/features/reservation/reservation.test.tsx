@@ -47,13 +47,16 @@ function setup(extra: Routes = {}, { signedIn = true } = {}) {
 
 const seat = (label: string) => document.querySelector<SVGGElement>(`[data-seat="${label}"]`)!;
 const panel = () => screen.getByRole('complementary', { name: 'Your selection' });
+/** The fixed bottom bar: "Pay ₹…" for a selection, the countdown while reserved. */
+const payBar = () => screen.getByRole('region', { name: 'Your booking' });
+const PAY = /^Pay ₹/;
 const holdRequests = (requests: MockRequest[]) =>
   requests.filter((r) => r.method === 'POST' && r.path === `/api/v1/shows/${SHOW_ID}/holds`);
 
 async function selectAndReserve(labels: string[]) {
   await screen.findByRole('group', { name: /Seat map/ });
   for (const label of labels) fireEvent.click(seat(label));
-  fireEvent.click(within(panel()).getByRole('button', { name: 'Reserve seats' }));
+  fireEvent.click(within(payBar()).getByRole('button', { name: PAY }));
 }
 
 describe('reserving seats', () => {
@@ -89,16 +92,17 @@ describe('reserving seats', () => {
     });
     await selectAndReserve(['B4', 'B5']);
     expect(
-      await within(panel()).findByText(/^Seats reserved until \d{1,2}:\d{2} [ap]m$/),
+      await within(payBar()).findByText(/^Seats reserved until \d{1,2}:\d{2} [ap]m$/),
     ).toBeTruthy();
-    const timer = within(panel()).getByRole('timer');
+    const timer = within(payBar()).getByRole('timer');
     expect(timer.textContent).toMatch(/^[78]:\d{2}$/);
-    expect(within(panel()).getByText('2 seats: B4–B5')).toBeTruthy();
-    // Payment is the next step: the panel leads to the checkout summary for this hold.
+    expect(within(payBar()).getByText('2 seats: B4–B5')).toBeTruthy();
+    // Payment is the next step: the bar leads to the checkout summary for this hold.
     expect(
-      within(panel()).getByRole('link', { name: 'Continue to payment' }).getAttribute('href'),
+      within(payBar()).getByRole('link', { name: 'Continue to payment' }).getAttribute('href'),
     ).toBe(`/checkout/${HOLD_ID}`);
-    expect(within(panel()).queryByRole('button', { name: /^Pay/ })).toBeNull();
+    expect(within(payBar()).queryByRole('button', { name: /^Pay/ })).toBeNull();
+    expect(within(panel()).getByText('Your seats are reserved')).toBeTruthy();
     expect(seat('B4').getAttribute('aria-label')).toContain('reserved for you');
     expect(seat('B4').querySelector('[data-mine]')).toBeTruthy();
 
@@ -124,7 +128,7 @@ describe('reserving seats', () => {
     expect(seat('B4').getAttribute('aria-pressed')).toBe('true');
     expect(seat('B5').getAttribute('aria-pressed')).toBe('false');
     expect(within(panel()).getByText('1 seat: B4')).toBeTruthy();
-    expect(within(panel()).getByRole('button', { name: 'Reserve seats' })).toBeTruthy();
+    expect(within(payBar()).getByRole('button', { name: 'Pay ₹350.00' })).toBeTruthy();
   });
 
   it('retries a lost request with the same Idempotency-Key', async () => {
@@ -138,7 +142,7 @@ describe('reserving seats', () => {
     });
     await selectAndReserve(['C4']);
     expect(
-      await within(panel()).findByText(/^Seats reserved until/, {}, { timeout: 4000 }),
+      await within(payBar()).findByText(/^Seats reserved until/, {}, { timeout: 4000 }),
     ).toBeTruthy();
     const attempts = holdRequests(requests);
     expect(attempts).toHaveLength(2);
@@ -158,14 +162,16 @@ describe('reserving seats', () => {
       [`POST /api/v1/holds/${HOLD_ID}/extend`]: { body: extended },
     });
     await selectAndReserve(['C5']);
-    const extend = await within(panel()).findByRole('button', { name: 'Keep them 2 more minutes' });
+    const extend = await within(payBar()).findByRole('button', {
+      name: 'Keep them 2 more minutes',
+    });
     fireEvent.click(extend);
     await waitFor(() =>
       expect(
-        within(panel()).queryByRole('button', { name: 'Keep them 2 more minutes' }),
+        within(payBar()).queryByRole('button', { name: 'Keep them 2 more minutes' }),
       ).toBeNull(),
     );
-    expect(within(panel()).getByRole('timer').textContent).toMatch(/^(9|10):\d{2}$/);
+    expect(within(payBar()).getByRole('timer').textContent).toMatch(/^(9|10):\d{2}$/);
     expect(requests.some((r) => r.path === `/api/v1/holds/${HOLD_ID}/extend`)).toBe(true);
   });
 
@@ -175,8 +181,8 @@ describe('reserving seats', () => {
       [`DELETE /api/v1/holds/${HOLD_ID}`]: { status: 204, body: null },
     });
     await selectAndReserve(['C7', 'C8']);
-    fireEvent.click(await within(panel()).findByRole('button', { name: 'Change seats' }));
-    expect(await within(panel()).findByRole('button', { name: 'Reserve seats' })).toBeTruthy();
+    fireEvent.click(await within(payBar()).findByRole('button', { name: 'Change seats' }));
+    expect(await within(payBar()).findByRole('button', { name: PAY })).toBeTruthy();
     expect(seat('C7').getAttribute('aria-pressed')).toBe('true');
     expect(within(panel()).getByText('2 seats: C7–C8')).toBeTruthy();
     expect(requests.some((r) => r.method === 'DELETE')).toBe(true);
@@ -186,8 +192,8 @@ describe('reserving seats', () => {
     setup({
       [`GET /api/v1/shows/${SHOW_ID}/my-hold`]: { body: { hold: hold(['seat-B9']) } },
     });
-    const aside = await screen.findByRole('complementary', { name: 'Your selection' });
-    expect(await within(aside).findByText(/^Seats reserved until/)).toBeTruthy();
+    const bar = await screen.findByRole('region', { name: 'Your booking' });
+    expect(await within(bar).findByText(/^Seats reserved until/)).toBeTruthy();
     await waitFor(() =>
       expect(seat('B9').getAttribute('aria-label')).toContain('reserved for you'),
     );
@@ -199,13 +205,13 @@ describe('reserving seats', () => {
         body: { hold: hold(['seat-B9'], { status: 'CHECKOUT', extensionsRemaining: 0 }) },
       },
     });
-    const aside = await screen.findByRole('complementary', { name: 'Your selection' });
-    expect(await within(aside).findByText('Your booking awaits payment')).toBeTruthy();
-    expect(
-      within(aside).getByRole('link', { name: 'Go to My bookings' }).getAttribute('href'),
-    ).toBe('/bookings');
-    expect(within(aside).queryByRole('button', { name: 'Reserve seats' })).toBeNull();
-    expect(within(aside).queryByRole('link', { name: 'Continue to payment' })).toBeNull();
+    const bar = await screen.findByRole('region', { name: 'Your booking' });
+    expect(await within(bar).findByText('Your booking awaits payment')).toBeTruthy();
+    expect(within(bar).getByRole('link', { name: 'Go to My bookings' }).getAttribute('href')).toBe(
+      '/bookings',
+    );
+    expect(within(bar).queryByRole('button', { name: PAY })).toBeNull();
+    expect(within(bar).queryByRole('link', { name: 'Continue to payment' })).toBeNull();
   });
 });
 
@@ -217,7 +223,7 @@ describe('when the reservation expires', () => {
     setup({ [`POST /api/v1/shows/${SHOW_ID}/holds`]: { status: 201, body: hold(['seat-B2']) } });
     act(() => socket.serverConnect());
     await selectAndReserve(['B2']);
-    await within(panel()).findByText(/^Seats reserved until/);
+    await within(payBar()).findByText(/^Seats reserved until/);
     await waitFor(() =>
       expect(socket.emitted).toContainEqual({
         event: 'hold:subscribe',
@@ -227,7 +233,7 @@ describe('when the reservation expires', () => {
     act(() =>
       socket.serverEmit('hold:expiring', { holdId: HOLD_ID, expiresAt: 'x', secondsLeft: 60 }),
     );
-    expect(await within(panel()).findByText(/Less than a minute left/)).toBeTruthy();
+    expect(await within(payBar()).findByText(/Less than a minute left/)).toBeTruthy();
     act(() => socket.serverEmit('hold:expired', { holdId: HOLD_ID, releasedSeatIds: ['seat-B2'] }));
     expect(await screen.findByText('Your reservation expired')).toBeTruthy();
     expect(within(panel()).getByText('No seats selected yet')).toBeTruthy();
@@ -245,7 +251,7 @@ describe('when the reservation expires', () => {
       },
     });
     await selectAndReserve(['B3']);
-    await within(panel()).findByText(/^Seats reserved until/);
+    await within(payBar()).findByText(/^Seats reserved until/);
     expect(await screen.findByText('Your reservation expired', {}, { timeout: 3000 })).toBeTruthy();
   });
 });

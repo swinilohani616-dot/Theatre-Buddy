@@ -34,12 +34,27 @@ describe('confirmation page', () => {
   it('shows the booking with a QR code per ticket, fetched with the access token', async () => {
     const { requests } = setup(`/bookings/${BOOKING_ID}`);
     expect(await screen.findByText("You're booked!")).toBeTruthy();
-    expect(screen.getByText('TB7K3M9Q')).toBeTruthy();
+    // The reference is in the page header and again on every ticket stub.
+    expect(screen.getAllByText('TB7K3M9Q').length).toBeGreaterThanOrEqual(1);
     const qr = await screen.findByAltText('Entry QR code for seat B4');
     expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
     expect(await screen.findByAltText('Entry QR code for seat B5')).toBeTruthy();
     const qrRequest = requests.find((r) => r.path.endsWith('/qr.svg'))!;
     expect(qrRequest.headers.Authorization).toBe('Bearer access-token');
+  });
+
+  it('renders each ticket as a stub with seat, row, show time and booking reference', async () => {
+    setup(`/bookings/${BOOKING_ID}`);
+    const stub = await screen.findByRole('listitem', { name: 'Ticket for seat B4' });
+    const field = (term: string) =>
+      within(stub).getByText(term, { selector: 'dt' }).nextElementSibling!.textContent;
+    expect(field('Seat')).toBe('B4');
+    expect(field('Row')).toBe('B');
+    expect(field('Booking ref')).toBe('TB7K3M9Q');
+    expect(field('Show')).toMatch(/\d{1,2}:\d{2} [ap]m$/);
+    expect(within(stub).getByText('Valid')).toBeTruthy();
+    expect(await within(stub).findByAltText('Entry QR code for seat B4')).toBeTruthy();
+    expect(screen.getAllByRole('listitem', { name: /^Ticket for seat / })).toHaveLength(2);
   });
 
   it('cancels a confirmed booking after confirming, showing the refund', async () => {

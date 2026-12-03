@@ -6,11 +6,9 @@ describe('app shell and routing', () => {
   it('renders the home page inside the layout', async () => {
     stubReadiness(READY);
     renderRoute('/');
+    expect(screen.getByRole('heading', { level: 1, name: 'Movies and cinemas' })).toBeTruthy();
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'See the screen from your seat before you book.',
-      }),
+      screen.getByRole('heading', { name: 'See the screen from your seat before you book.' }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Theatre Buddy home' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toBeTruthy();

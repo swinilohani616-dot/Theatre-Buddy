@@ -2,6 +2,7 @@ import { memo, type KeyboardEvent } from 'react';
 import { SEAT_PATH } from '../../design-system/SeatGlyph';
 import { WheelchairMark } from '../../design-system/WheelchairIcon';
 import type { MapSeat } from './model';
+import { stageOutline } from './stage-colours';
 
 /** The seat glyph occupies this share of the seat's width, leaving a gap between neighbours. */
 const GLYPH_FILL = 0.86;
@@ -24,11 +25,12 @@ interface SeatShapeProps {
 }
 
 /**
- * One seat, drawn at its real position and rotation (metres). State is shown by shape as
- * well as colour (docs/11 §4), so the map works without colour vision:
- *   available: category-coloured outline · selected: amber fill + check mark
- *   reserved by me: amber fill + clock badge
- *   held by someone: diagonal hatching · booked: solid dark · not for sale: dark + ×
+ * One seat on the stage, drawn at its real position and rotation (metres) with the screen at
+ * the bottom of the plan (y = −planZ). State is shown by shape as well as colour (docs/11 §4),
+ * so the map works without colour vision:
+ *   available: outline in the category colour · selected: signal fill + ink check mark
+ *   reserved by me: signal fill + ink clock badge
+ *   held by someone: diagonal hatching · booked: dim solid · not for sale: dim + ×
  */
 export const SeatShape = memo(function SeatShape({
   seat,
@@ -48,18 +50,19 @@ export const SeatShape = memo(function SeatShape({
   const scale = size / 24;
   const interactive = inspectable || seat.state === 'A' || selected;
 
+  const outline = stageOutline(seat.colorHex);
   let fill = 'transparent';
-  let stroke = seat.colorHex;
+  let stroke = outline;
   const mine = seat.state === 'M';
   if (selected || mine) {
-    fill = 'var(--color-aisle)';
-    stroke = 'var(--color-aisle)';
+    fill = 'var(--color-signal)';
+    stroke = 'var(--color-signal)';
   } else if (seat.state === 'H') {
     fill = 'url(#seat-hatch)';
-    stroke = 'var(--color-house-500)';
+    stroke = 'var(--color-bone-muted)';
   } else if (seat.state === 'B' || seat.state === 'X') {
-    fill = 'var(--color-house-800)';
-    stroke = 'var(--color-house-800)';
+    fill = 'var(--color-stage-line)';
+    stroke = 'var(--color-stage-line)';
   }
 
   return (
@@ -71,7 +74,9 @@ export const SeatShape = memo(function SeatShape({
       aria-pressed={selected}
       aria-disabled={interactive ? undefined : true}
       data-seat={seat.label}
-      transform={`translate(${seat.x} ${seat.planZ}) rotate(${-seat.rotationYDeg}) scale(${scale}) translate(-12 -12)`}
+      // The plan is mirrored top-to-bottom (screen at the bottom), so the turn of curved rows
+      // flips sign; the glyph itself stays upright.
+      transform={`translate(${seat.x} ${-seat.planZ}) rotate(${seat.rotationYDeg}) scale(${scale}) translate(-12 -12)`}
       className={`outline-none ${interactive ? 'cursor-pointer' : 'cursor-not-allowed'}`}
       onClick={() => onActivate(seat)}
       onKeyDown={(event) => onKeyDown(seat, event)}
@@ -82,7 +87,15 @@ export const SeatShape = memo(function SeatShape({
       {/* Invisible hit area covering the whole seat cell. */}
       <rect x="-1" y="-1" width="26" height="26" fill="transparent" />
       {highlighted && !selected && (
-        <rect x="-2" y="-2" width="28" height="28" rx="7" fill="var(--color-aisle)" opacity={0.3} />
+        <rect
+          x="-2"
+          y="-2"
+          width="28"
+          height="28"
+          rx="7"
+          fill="var(--color-marquee)"
+          opacity={0.3}
+        />
       )}
       <path
         d={SEAT_PATH}
@@ -90,16 +103,14 @@ export const SeatShape = memo(function SeatShape({
         stroke={stroke}
         strokeWidth={1.8}
         className={
-          interactive && !selected
-            ? 'transition-[stroke] duration-[120ms] hover:stroke-projector'
-            : ''
+          interactive && !selected ? 'transition-[stroke] duration-[120ms] hover:stroke-bone' : ''
         }
       />
       {selected && (
         <path
           d="M8.5 15.5l2.6 2.6 4.6-5.2"
           fill="none"
-          stroke="var(--color-house-950)"
+          stroke="var(--color-ink)"
           strokeWidth={2.4}
           strokeLinecap="round"
         />
@@ -112,13 +123,13 @@ export const SeatShape = memo(function SeatShape({
             cy="15.5"
             r="4.6"
             fill="none"
-            stroke="var(--color-house-950)"
+            stroke="var(--color-ink)"
             strokeWidth={1.6}
           />
           <path
             d="M12 13.2v2.5l1.7 1"
             fill="none"
-            stroke="var(--color-house-950)"
+            stroke="var(--color-ink)"
             strokeWidth={1.6}
             strokeLinecap="round"
           />
@@ -127,13 +138,13 @@ export const SeatShape = memo(function SeatShape({
       {seat.state === 'X' && !selected && (
         <path
           d="M9 13l6 6M15 13l-6 6"
-          stroke="var(--color-house-500)"
+          stroke="var(--color-bone-muted)"
           strokeWidth={1.8}
           strokeLinecap="round"
         />
       )}
       {seat.type === 'WHEELCHAIR_SPACE' && !selected && (
-        <WheelchairMark color={seat.colorHex} transform="translate(7.2 11.2) scale(0.42)" />
+        <WheelchairMark color={outline} transform="translate(7.2 11.2) scale(0.42)" />
       )}
       {showNumber && seat.type !== 'WHEELCHAIR_SPACE' && !selected && seat.state === 'A' && (
         <text
@@ -142,7 +153,7 @@ export const SeatShape = memo(function SeatShape({
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="7"
-          className="fill-projector-muted tabular"
+          className="fill-bone-muted font-mono"
           aria-hidden="true"
         >
           {seat.number}
@@ -156,8 +167,8 @@ export const SeatShape = memo(function SeatShape({
           height="23"
           rx="5"
           fill="none"
-          stroke="var(--color-aisle)"
-          strokeWidth={1.6}
+          stroke="var(--color-bone)"
+          strokeWidth={1.8}
         />
       )}
     </g>

@@ -17,27 +17,42 @@ export const bookingHref = (item: Pick<BookingListItem, 'bookingId' | 'status'>)
     : `/bookings/${item.bookingId}`;
 
 function BookingCard({ item }: { item: BookingListItem }) {
+  const when = formatDateTime(item.show.startsAt, item.show.timezone);
+  const split = when.lastIndexOf(', ');
   return (
     <li>
       <Link
         to={bookingHref(item)}
-        className="flex flex-col gap-1 rounded-lg bg-house-900 p-4 hover:bg-house-800"
+        className="flex overflow-hidden rounded-lg border border-line bg-paper transition-colors duration-[120ms] hover:border-ink"
       >
-        <span className="flex flex-wrap items-center justify-between gap-3">
-          <span className="font-display text-xl font-bold">{item.show.eventTitle}</span>
-          <BookingStatusChip status={item.status} />
+        {/* A sliver of the ticket stub: the show's date and time on the stage colour. */}
+        <span
+          aria-hidden="true"
+          className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 bg-stage px-2 py-4 text-center text-bone"
+        >
+          <span className="font-mono text-xs text-bone-muted">{when.slice(0, split)}</span>
+          <span className="font-mono text-base font-semibold">{when.slice(split + 2)}</span>
         </span>
-        <span>{formatDateTime(item.show.startsAt, item.show.timezone)}</span>
-        <span className="text-sm text-projector-muted">
-          {item.show.venueName}, {item.show.hallName} · Seats {item.seatLabels.join(', ')}
+        <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-display text-xl">{item.show.eventTitle}</span>
+            <BookingStatusChip status={item.status} />
+          </span>
+          <span className="font-mono text-sm">{when}</span>
+          <span className="text-sm text-ink-muted">
+            {item.show.venueName}, {item.show.hallName} · Seats{' '}
+            <span className="font-mono">{item.seatLabels.join(', ')}</span>
+          </span>
+          <span className="flex justify-between gap-3 text-sm text-ink-muted">
+            <span>
+              Ref <span className="font-mono">{item.bookingRef}</span>
+            </span>
+            <span className="tabular text-ink">{formatMoney(item.total)}</span>
+          </span>
+          {item.status === 'PENDING_PAYMENT' && (
+            <span className="text-sm font-semibold text-signal-text">Continue to payment →</span>
+          )}
         </span>
-        <span className="flex justify-between gap-3 text-sm text-projector-muted">
-          <span>Ref {item.bookingRef}</span>
-          <span className="tabular text-projector">{formatMoney(item.total)}</span>
-        </span>
-        {item.status === 'PENDING_PAYMENT' && (
-          <span className="text-sm font-semibold text-aisle">Continue to payment →</span>
-        )}
       </Link>
     </li>
   );
@@ -57,7 +72,7 @@ export function MyBookingsPage() {
   return (
     <section className="mx-auto w-full max-w-3xl px-6 py-10">
       <title>My bookings – Theatre Buddy</title>
-      <h1 className="font-display text-3xl font-bold">My bookings</h1>
+      <h1 className="font-display text-4xl">My bookings</h1>
       <div className="mt-6">
         {bookings.isPending ? (
           <div aria-label="Loading your bookings" className="flex flex-col gap-3">

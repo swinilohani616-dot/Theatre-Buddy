@@ -191,6 +191,13 @@ export const showtimeSchema = z.object({
   status: z.enum(SHOW_STATUSES),
   hall: z.object({ id: z.string(), name: z.string() }),
   priceFrom: moneySchema.nullable(),
+  /**
+   * Seat availability for show-time chips (available / filling fast / nearly sold out).
+   * `seatsTotal` counts sellable seats (blocked seats excluded); `seatsAvailable` counts
+   * seats nobody holds or has booked. Both are 0 before the show's inventory exists.
+   */
+  seatsAvailable: z.number().int().min(0),
+  seatsTotal: z.number().int().min(0),
 });
 export type Showtime = z.infer<typeof showtimeSchema>;
 
@@ -199,9 +206,9 @@ export const eventShowsResponseSchema = z.object({
   date: z.string(),
   venues: z.array(
     z.object({
-      venue: venueSummarySchema.pick({ id: true, slug: true, name: true, timezone: true }).extend({
-        city: z.object({ id: z.string(), name: z.string() }),
-      }),
+      venue: venueSummarySchema
+        .pick({ id: true, slug: true, name: true, timezone: true, address: true, amenities: true })
+        .extend({ city: z.object({ id: z.string(), name: z.string() }) }),
       shows: z.array(showtimeSchema),
     }),
   ),

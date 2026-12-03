@@ -5,7 +5,7 @@ import {
   type GroupPreference,
   type Recommendation,
 } from '@theatre-buddy/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchGroupRecommendations } from '../../api/seating';
 import { ApiError } from '../../api/client';
 import { Button } from '../../design-system/Button';
@@ -31,19 +31,47 @@ interface GroupFinderProps {
   seatMapVersion: number | undefined;
   onHighlight: (seatIds: string[]) => void;
   onChoose: (recommendation: Recommendation) => void;
+  /** Group size, when the page owns it (the "How many seats?" answer). */
+  size?: number;
+  onSizeChange?: (size: number) => void;
+  /** Changing this number runs a search, e.g. "Find the best 4 seats together" in the sheet. */
+  searchRequest?: number;
 }
 
 /**
  * "Find seats together" (docs/06): group size and a preference in, ranked suggestions out.
  * Hovering or focusing a suggestion highlights it on the map; choosing it selects the seats.
  */
-export function GroupFinder({ showId, seatMapVersion, onHighlight, onChoose }: GroupFinderProps) {
-  const [size, setSize] = useState(2);
+export function GroupFinder({
+  showId,
+  seatMapVersion,
+  onHighlight,
+  onChoose,
+  size: controlledSize,
+  onSizeChange,
+  searchRequest = 0,
+}: GroupFinderProps) {
+  const [ownSize, setOwnSize] = useState(2);
+  const size = controlledSize ?? ownSize;
+  const setSize = (update: (n: number) => number) => {
+    const next = update(size);
+    setOwnSize(next);
+    onSizeChange?.(next);
+  };
   const [preference, setPreference] = useState<GroupPreference>('BALANCED');
   const search = useMutation({
     mutationFn: () => fetchGroupRecommendations(showId, { groupSize: size, preference, limit: 5 }),
     onSuccess: () => onHighlight([]),
   });
+
+  // A search asked for from outside (the seat-count sheet) runs once per request.
+  const handled = useRef(searchRequest);
+  const { mutate } = search;
+  useEffect(() => {
+    if (searchRequest === handled.current) return;
+    handled.current = searchRequest;
+    mutate();
+  }, [searchRequest, mutate]);
 
   const result = search.data;
   const stale =
@@ -53,19 +81,24 @@ export function GroupFinder({ showId, seatMapVersion, onHighlight, onChoose }: G
 
   return (
     <section aria-labelledby="group-finder-title" className="flex flex-col gap-4">
-      <h3 id="group-finder-title" className="font-semibold">
-        Find seats together
-      </h3>
+      <div>
+        <h3 id="group-finder-title" className="font-display text-xl">
+          Find seats together
+        </h3>
+        <p className="mt-1 text-sm text-ink-muted">
+          Say what matters most and we suggest the best free seats for your group.
+        </p>
+      </div>
 
       <div className="flex items-center gap-3">
-        <span id="group-size-label" className="text-sm text-projector-muted">
+        <span id="group-size-label" className="text-sm text-ink-muted">
           People
         </span>
         <div role="group" aria-labelledby="group-size-label" className="flex items-center gap-2">
           <Button
             variant="secondary"
             aria-label="Fewer people"
-            className="size-9 px-0"
+            className="size-11 px-0 sm:size-9"
             disabled={size <= 1}
             onClick={() => setSize((n) => n - 1)}
           >
@@ -77,7 +110,7 @@ export function GroupFinder({ showId, seatMapVersion, onHighlight, onChoose }: G
           <Button
             variant="secondary"
             aria-label="More people"
-            className="size-9 px-0"
+            className="size-11 px-0 sm:size-9"
             disabled={size >= MAX_SEATS_PER_BOOKING}
             onClick={() => setSize((n) => n + 1)}
           >
@@ -115,16 +148,20 @@ export function GroupFinder({ showId, seatMapVersion, onHighlight, onChoose }: G
       )}
 
       {result && stale && (
-        <p className="text-sm text-projector-muted">
+        <p className="text-sm text-ink-muted">
           Seats have changed since this search.{' '}
-          <button type="button" className="text-aisle underline" onClick={() => search.mutate()}>
+          <button
+            type="button"
+            className="text-signal-text underline"
+            onClick={() => search.mutate()}
+          >
             Search again
           </button>
         </p>
       )}
 
       {result && result.recommendations.length === 0 && (
-        <p className="text-sm text-projector-muted">
+        <p className="text-sm text-ink-muted">
           No seats fit a group of {size} right now. Try a smaller group or another show time.
         </p>
       )}
@@ -136,22 +173,22 @@ export function GroupFinder({ showId, seatMapVersion, onHighlight, onChoose }: G
           onMouseLeave={() => onHighlight([])}
         >
           {result.fallbackUsed && (
-            <li className="text-sm text-projector-muted">
+            <li className="text-sm text-ink-muted">
               No row has {size} seats side by side. These are the closest options.
             </li>
           )}
           {result.recommendations.map((rec) => (
             <li
               key={rec.seatIds.join()}
-              className="rounded-md border border-house-600 p-3 hover:border-aisle focus-within:border-aisle"
+              className="rounded-md border border-line bg-paper p-3 hover:border-ink focus-within:border-ink"
               onMouseEnter={() => onHighlight(rec.seatIds)}
               onFocus={() => onHighlight(rec.seatIds)}
             >
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold">{blocksText(rec)}</p>
-                <p className="tabular text-sm">{formatMoney(rec.total)}</p>
+                <p className="tabular text-sm font-semibold">{formatMoney(rec.total)}</p>
               </div>
-              <p className="mt-1 text-sm text-projector-muted">{rec.reasons.join(', ')}</p>
+              <p className="mt-1 text-sm text-ink-muted">{rec.reasons.join(', ')}</p>
               <Button
                 variant="ghost"
                 className="mt-2 -ml-2 px-2 py-1"

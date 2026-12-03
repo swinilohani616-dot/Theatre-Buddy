@@ -10,6 +10,7 @@ import {
   summarize,
   toggleSeat,
 } from './selection';
+import { contrastRatio, formatShortPrice, stageOutline } from './stage-colours';
 import { clampView, ensureVisible, MAX_ZOOM, zoomAt, zoomLevel, type ViewBox } from './viewport';
 
 const layout = makeLayout();
@@ -48,6 +49,31 @@ describe('buildSeatModel', () => {
     expect(m.bounds.minZ).toBe(0);
     expect(m.bounds.minX).toBeLessThanOrEqual(-4);
     expect(m.bounds.maxX).toBeGreaterThanOrEqual(4);
+  });
+
+  it('groups rows into price-class bands and opens a gap for their headings', () => {
+    const plain = model();
+    const spaced = buildSeatModel(layout, makeSeatMap(layout), PRICES, undefined, {
+      priceClassGapM: 1,
+    });
+    // Row A is all Regular; rows B and C tie 6–6, so the dearer Premium leads the heading.
+    expect(spaced.priceClasses.map((band) => band.rowIds)).toEqual([['row-A'], ['row-B', 'row-C']]);
+    expect(spaced.priceClasses[1]!.classes.map((c) => [c.name, c.seats])).toEqual([
+      ['Premium', 12],
+      ['Regular', 12],
+    ]);
+    // Only the 2D plan moves: the band behind the first is pushed back by the gap.
+    expect(seat(spaced, 'A1').planZ).toBeCloseTo(seat(plain, 'A1').planZ, 6);
+    expect(seat(spaced, 'B1').planZ).toBeCloseTo(seat(plain, 'B1').planZ + 1, 6);
+    expect(seat(spaced, 'B1').z).toBe(seat(plain, 'B1').z);
+    // Each heading sits behind its band's back row, before the next band starts.
+    const [front, back] = spaced.priceClasses;
+    expect(front!.headingZ).toBeGreaterThan(seat(spaced, 'A1').planZ);
+    expect(front!.headingZ).toBeLessThan(seat(spaced, 'B1').planZ);
+    expect(back!.headingZ).toBeGreaterThan(seat(spaced, 'C1').planZ);
+    expect(spaced.bounds.maxZ).toBeGreaterThan(back!.headingZ);
+    // Without the option, nothing moves.
+    expect(plain.priceClasses).toHaveLength(2);
   });
 
   it('describes seats for screen readers', () => {
@@ -201,5 +227,18 @@ describe('plan layout for multi-floor halls', () => {
     expect(pillar).toMatchObject({ type: 'PILLAR', planZ: 4.5 });
     expect(edge!.planZ).toBeGreaterThan(at('D1').planZ); // drawn with the balcony band
     expect(m.bounds.maxZ).toBeGreaterThan(at('Q1').planZ);
+  });
+});
+
+describe('stage colours', () => {
+  it('keeps category colours that read on the stage and replaces dark ones', () => {
+    expect(stageOutline('#B9B0C4')).toBe('#B9B0C4');
+    expect(stageOutline('#2a2a2a')).toBe('var(--color-success-bright)');
+    expect(contrastRatio('#eeede8', '#0d0d0d')).toBeGreaterThan(15);
+  });
+
+  it('shortens whole prices for headings', () => {
+    expect(formatShortPrice({ amountMinor: 35000, currency: 'INR' })).toBe('₹350');
+    expect(formatShortPrice({ amountMinor: 35050, currency: 'INR' })).toBe('₹350.50');
   });
 });

@@ -19,16 +19,17 @@ import { STATUS_EXPLANATION } from '../checkout/messages';
 import { CancelBooking } from './CancelBooking';
 import { TicketCard } from './TicketCard';
 
-function Tickets({ bookingId }: { bookingId: string }) {
+function Tickets({ booking }: { booking: BookingDetail }) {
+  const { bookingId } = booking;
   const tickets = useQuery({
     queryKey: bookingKeys.tickets(bookingId),
     queryFn: ({ signal }) => fetchTickets(bookingId, { signal }),
   });
   if (tickets.isPending) {
     return (
-      <div aria-label="Loading your tickets" className="grid gap-4 sm:grid-cols-2">
-        <Skeleton className="h-64" />
-        <Skeleton className="h-64" />
+      <div aria-label="Loading your tickets" className="flex flex-col gap-4">
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
       </div>
     );
   }
@@ -43,9 +44,9 @@ function Tickets({ bookingId }: { bookingId: string }) {
     );
   }
   return (
-    <ul aria-label="Tickets" className="grid gap-4 sm:grid-cols-2">
+    <ul aria-label="Tickets" className="flex flex-col gap-4">
       {tickets.data.tickets.map((ticket) => (
-        <TicketCard key={ticket.ticketId} ticket={ticket} />
+        <TicketCard key={ticket.ticketId} ticket={ticket} booking={booking} />
       ))}
     </ul>
   );
@@ -58,9 +59,9 @@ function StatusSection({ booking }: { booking: BookingDetail }) {
         <InlineAlert tone="success" title="You're booked!">
           Show these QR codes at the entrance. We've also emailed them to you.
         </InlineAlert>
-        <h2 className="mt-8 font-display text-2xl font-bold">Your tickets</h2>
+        <h2 className="mt-8 font-display text-2xl">Your tickets</h2>
         <div className="mt-4">
-          <Tickets bookingId={booking.bookingId} />
+          <Tickets booking={booking} />
         </div>
       </>
     );
@@ -120,19 +121,20 @@ export function BookingPage() {
   const detail = booking.data;
   return (
     <CheckoutFrame title={`Booking ${detail.bookingRef}`}>
-      <Link to="/bookings" className="text-sm text-projector-muted underline">
+      <Link to="/bookings" className="text-sm text-ink-muted underline">
         My bookings
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-bold">{detail.show.eventTitle}</h1>
+        <h1 className="font-display text-4xl">{detail.show.eventTitle}</h1>
         <BookingStatusChip status={detail.status} />
       </div>
-      <p className="mt-2 text-lg">{formatDateTime(detail.show.startsAt, detail.show.timezone)}</p>
-      <p className="text-projector-muted">
+      <p className="mt-2 font-mono">{formatDateTime(detail.show.startsAt, detail.show.timezone)}</p>
+      <p className="text-ink-muted">
         {detail.show.venueName}, {detail.show.hallName}
       </p>
-      <p className="mt-1 text-sm text-projector-muted">
-        Booking reference <span className="font-semibold text-projector">{detail.bookingRef}</span>
+      <p className="mt-1 text-sm text-ink-muted">
+        Booking reference{' '}
+        <span className="font-mono font-semibold text-ink">{detail.bookingRef}</span>
       </p>
 
       <div className="mt-6" aria-live="polite">
@@ -140,21 +142,21 @@ export function BookingPage() {
       </div>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <div className="rounded-lg bg-house-900 p-5">
-          <h2 className="font-display text-xl font-bold">Seats</h2>
+        <div className="rounded-lg bg-paper border border-line p-5">
+          <h2 className="font-display text-xl">Seats</h2>
           <ul className="mt-3 flex flex-col gap-1">
             {detail.seats.map((seat) => (
               <li key={seat.label} className="flex justify-between gap-4 text-sm">
                 <span>
-                  <span className="font-semibold">{seat.label}</span>{' '}
-                  <span className="text-projector-muted">{seat.category}</span>
+                  <span className="font-mono font-semibold">{seat.label}</span>{' '}
+                  <span className="text-ink-muted">{seat.category}</span>
                 </span>
                 <span className="tabular">{formatMoney(seat.price)}</span>
               </li>
             ))}
           </ul>
         </div>
-        <div className="rounded-lg bg-house-900 p-5">
+        <div className="rounded-lg bg-paper border border-line p-5">
           <PriceBreakdown price={detail} couponCode={detail.coupon?.code ?? null} />
         </div>
       </div>

@@ -1,18 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatMoney } from '@theatre-buddy/contracts';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { catalogKeys, fetchShow } from '../../api/catalog';
 import { ApiError } from '../../api/client';
 import { NotFoundPage } from '../../app/NotFoundPage';
 import { InlineAlert } from '../../design-system/InlineAlert';
 import { Skeleton } from '../../design-system/Skeleton';
 import { QueryError } from '../../design-system/States';
-import { formatDateTime, formatDuration } from '../../lib/format';
 import { ShowSeatSelection } from '../seat-map/ShowSeatSelection';
+import { ShowTitleBar } from '../seat-map/ShowTitleBar';
 
 /**
- * Show summary, the interactive seat map and "Reserve seats" (Phase 6); the reserved state
- * leads to checkout (Phase 7).
+ * The seat layout page (docs/13 §3.5): a light title bar with the film, cinema, date and the
+ * day's other show times, then the stage with the seat map, the 3D view and the pay bar.
+ * Shows without a seat layout list their prices instead.
  */
 export function ShowPage() {
   const { showId = '' } = useParams();
@@ -24,77 +25,63 @@ export function ShowPage() {
   if (show.isError && show.error instanceof ApiError && show.error.status === 404)
     return <NotFoundPage />;
 
+  if (show.isPending || show.isError) {
+    return (
+      <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6">
+        {show.isPending ? (
+          <div aria-label="Loading show" className="space-y-3">
+            <Skeleton className="h-12 w-2/3" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        ) : (
+          <QueryError error={show.error} onRetry={() => void show.refetch()} />
+        )}
+      </section>
+    );
+  }
+
+  const data = show.data;
   return (
-    <section className="mx-auto w-full max-w-7xl px-6 py-10">
-      {show.isPending ? (
-        <div aria-label="Loading show" className="space-y-3">
-          <Skeleton className="h-12 w-2/3" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      ) : show.isError ? (
-        <QueryError error={show.error} onRetry={() => void show.refetch()} />
-      ) : (
-        <>
-          <title>{`${show.data.event.title} at ${show.data.venue.name} – Theatre Buddy`}</title>
-          <p className="text-sm text-projector-muted">
-            <Link to={`/movies/${show.data.event.slug}`} className="underline">
-              {show.data.event.title}
-            </Link>
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-extrabold">
-            {formatDateTime(show.data.startsAt, show.data.venue.timezone)}
-          </h1>
-          <p className="mt-3 text-lg">
-            <Link to={`/theatres/${show.data.venue.slug}`} className="hover:text-aisle">
-              {show.data.venue.name}
-            </Link>
-            , {show.data.hall.name}
-          </p>
-          <p className="mt-1 text-projector-muted">
-            {show.data.format}, {formatDuration(show.data.event.durationMinutes)},{' '}
-            {show.data.event.language}
-          </p>
+    <section className="flex w-full flex-col">
+      <title>{`${data.event.title} at ${data.venue.name} – Theatre Buddy`}</title>
+      <ShowTitleBar show={data} />
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+        {data.salesOpen && data.layoutId ? (
+          <ShowSeatSelection key={data.id} show={{ ...data, layoutId: data.layoutId }} />
+        ) : (
+          <div className="max-w-3xl">
+            <h2 className="font-display text-2xl">Ticket prices</h2>
+            <ul className="mt-4 rounded-lg border border-line bg-paper px-5">
+              {data.prices.map((price) => (
+                <li
+                  key={price.id}
+                  className="flex items-center justify-between border-b border-line py-3 last:border-b-0"
+                >
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 rounded-sm"
+                      style={{ backgroundColor: price.colorHex }}
+                    />
+                    {price.name}
+                  </span>
+                  <span className="tabular">{formatMoney(price.price)}</span>
+                </li>
+              ))}
+            </ul>
 
-          {show.data.salesOpen && show.data.layoutId ? (
-            <div className="mt-10">
-              <h2 className="mb-4 font-display text-2xl font-bold">Choose your seats</h2>
-              <ShowSeatSelection show={{ ...show.data, layoutId: show.data.layoutId }} />
+            <div className="mt-8">
+              <InlineAlert
+                title={
+                  data.salesOpen
+                    ? "Seat selection isn't available for this show yet"
+                    : 'Tickets are not on sale for this show'
+                }
+              />
             </div>
-          ) : (
-            <div className="max-w-3xl">
-              <h2 className="mt-10 font-display text-2xl font-bold">Ticket prices</h2>
-              <ul className="mt-4 rounded-lg bg-house-900 px-5">
-                {show.data.prices.map((price) => (
-                  <li
-                    key={price.id}
-                    className="flex items-center justify-between border-b border-house-800 py-3 last:border-b-0"
-                  >
-                    <span className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="size-3 rounded-sm"
-                        style={{ backgroundColor: price.colorHex }}
-                      />
-                      {price.name}
-                    </span>
-                    <span className="tabular">{formatMoney(price.price)}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-8">
-                <InlineAlert
-                  title={
-                    show.data.salesOpen
-                      ? "Seat selection isn't available for this show yet"
-                      : 'Tickets are not on sale for this show'
-                  }
-                />
-              </div>
-            </div>
-          )}
-        </>
-      )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

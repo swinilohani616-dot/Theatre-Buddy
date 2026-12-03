@@ -23,7 +23,7 @@ export function PriceBreakdown({
 }) {
   const row = (label: string, money: Money, negative = false) => (
     <div className="flex justify-between gap-4 text-sm">
-      <dt className="text-projector-muted">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="tabular">
         {negative ? '−' : ''}
         {formatMoney(money)}
@@ -37,22 +37,22 @@ export function PriceBreakdown({
         row(couponCode ? `Discount (${couponCode})` : 'Discount', price.discount, true)}
       {row('Convenience fee', price.fees)}
       {row('Taxes', price.tax)}
-      <div className="mt-1 flex justify-between gap-4 border-t border-house-800 pt-3 font-semibold">
+      <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-3 font-semibold">
         <dt>Total</dt>
-        <dd className="tabular text-lg">{formatMoney(price.total)}</dd>
+        <dd className="tabular text-xl">{formatMoney(price.total)}</dd>
       </div>
     </dl>
   );
 }
 
 const CHIP_TONES: Record<BookingStatus, string> = {
-  PENDING_PAYMENT: 'border-aisle text-aisle',
+  PENDING_PAYMENT: 'border-signal text-signal-text',
   CONFIRMED: 'border-success text-success',
-  EXPIRED: 'border-house-600 text-projector-muted',
+  EXPIRED: 'border-line text-ink-muted',
   FAILED: 'border-danger text-danger',
-  CANCELLED: 'border-house-600 text-projector-muted',
-  REFUND_PENDING: 'border-aisle text-aisle',
-  REFUNDED: 'border-house-600 text-projector-muted',
+  CANCELLED: 'border-line text-ink-muted',
+  REFUND_PENDING: 'border-signal text-signal-text',
+  REFUNDED: 'border-line text-ink-muted',
 };
 
 export function BookingStatusChip({ status }: { status: BookingStatus }) {
@@ -83,12 +83,12 @@ export function DeadlineCountdown({
   const now = useNow();
   const left = msUntil(deadline, now, offsetMs);
   return (
-    <p className="text-sm text-projector-muted">
+    <p className="text-sm text-ink-muted">
       <span
         role="timer"
         aria-live="off"
         aria-label={`${formatCountdown(left)} left`}
-        className={`tabular font-semibold ${left < 60_000 ? 'text-danger' : 'text-projector'}`}
+        className={`tabular font-semibold ${left < 60_000 ? 'text-danger' : 'text-ink'}`}
       >
         {formatCountdown(left)}
       </span>{' '}
@@ -107,10 +107,20 @@ export function PageSkeleton({ label }: { label: string }) {
   );
 }
 
-/** Page frame shared by the checkout screens. */
-export function CheckoutFrame({ title, children }: { title: string; children: ReactNode }) {
+/** Page frame shared by the checkout screens (`wide` for two-column pages). */
+export function CheckoutFrame({
+  title,
+  wide = false,
+  children,
+}: {
+  title: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className="mx-auto w-full max-w-3xl px-6 py-10">
+    <section
+      className={`mx-auto w-full px-4 py-8 sm:px-6 sm:py-10 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}
+    >
       <title>{`${title} – Theatre Buddy`}</title>
       {children}
     </section>
