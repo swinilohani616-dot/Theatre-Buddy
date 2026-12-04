@@ -57,7 +57,7 @@ function StatusSection({ booking }: { booking: BookingDetail }) {
     return (
       <>
         <InlineAlert tone="success" title="You're booked!">
-          Show these QR codes at the entrance. We've also emailed them to you.
+          Show these QR codes at the entrance. They're always here in My bookings.
         </InlineAlert>
         <h2 className="mt-12 font-display text-3xl font-light">Your tickets</h2>
         <div className="mt-4">
