@@ -24,6 +24,24 @@ export interface Fixture {
   rotationY: number;
   /** Step lights: height of the tread the light shines on. */
   floorY?: number;
+  /** Step lights: depth of that tread at the light (front of this step to the one below). */
+  treadDepth?: number;
+}
+
+/** A vertical warm-white LED strip on a side wall, in the reveal between two panels. */
+export interface LedStrip {
+  /** Centre of the strip, on the wall surface. */
+  centre: Vec3;
+  height: number;
+  /** Turns the default +z normal into the room, like a WallQuad. */
+  rotationY: number;
+}
+
+/** An intermediate aisle step: a box standing on the lower tread, half the rise high. */
+export interface AisleStep {
+  /** Box centre (y is the middle of its height). */
+  centre: Vec3;
+  size: Vec3;
 }
 
 export interface Dressing {
@@ -31,7 +49,20 @@ export interface Dressing {
   sconces: Fixture[];
   stepLights: Fixture[];
   exits: Fixture[];
+  /** Vertical LED strips between the side-wall panels. */
+  strips: LedStrip[];
+  /** Recessed ceiling downlights (points on the ceiling), over the aisles. */
+  downlights: Vec3[];
+  /** Half steps in the aisles where a row's rise is too tall to climb in one step. */
+  aisleSteps: AisleStep[];
 }
+
+/** Rises taller than this get an intermediate aisle step. */
+export const HALF_STEP_MIN_RISE_M = 0.22;
+/** Width of the stair run in an aisle (narrower than the narrowest aisle). */
+export const AISLE_STAIR_WIDTH_M = 0.55;
+const STRIP_EVERY = 2;
+const DOWNLIGHT_PITCH_M = 2.4;
 
 const PANEL_MODULE_M = 1.4;
 const PANEL_GAP_M = 0.12;
@@ -174,13 +205,21 @@ function stepLights(
         if (front === null) continue;
         // On the riser face, just under the nosing, facing the screen; it lights the tread
         // in front: the next lower step on the same floor, or the floor itself.
-        const below = steps
-          .filter((s) => s.floorLevel === step.floorLevel && s.topY < step.topY - 0.01)
-          .reduce((y, s) => Math.max(y, s.topY), step.floorLevel === 0 ? 0 : step.bottomY);
+        const lower = steps.filter(
+          (s) => s.floorLevel === step.floorLevel && s.topY < step.topY - 0.01,
+        );
+        const below = lower.reduce(
+          (y, s) => Math.max(y, s.topY),
+          step.floorLevel === 0 ? 0 : step.bottomY,
+        );
+        // The tread in front runs from the next lower step's front edge to this one.
+        const lowerStep = lower.find((s) => s.topY === below);
+        const lowerFront = lowerStep ? stepFrontAt(lowerStep, x) : null;
         lights.push({
           position: { x, y: step.topY - 0.07, z: front + 0.006 },
           rotationY: 0,
           floorY: below,
+          treadDepth: lowerFront === null ? 1 : Math.max(0, front - lowerFront),
         });
       } else if (seats.length > 0) {
         const nearest = seats.reduce((a, b) =>
@@ -197,6 +236,67 @@ function stepLights(
   return lights;
 }
 
+/** Vertical LED strips in every other reveal between consecutive side-wall panels. */
+export function ledStrips(panels: WallQuad[]): LedStrip[] {
+  const strips: LedStrip[] = [];
+  for (const side of [-1, 1]) {
+    const wall = panels
+      .filter(
+        (p) =>
+          Math.abs(Math.abs(p.rotationY) - Math.PI / 2) < 1e-6 && Math.sign(p.centre.x) === side,
+      )
+      .sort((a, b) => a.centre.z - b.centre.z);
+    for (let i = 0; i < wall.length - 1; i += STRIP_EVERY) {
+      const a = wall[i]!;
+      const b = wall[i + 1]!;
+      const bottom = Math.max(a.centre.y - a.height / 2, b.centre.y - b.height / 2);
+      const top = Math.min(a.centre.y + a.height / 2, b.centre.y + b.height / 2);
+      if (top - bottom < 0.5) continue;
+      strips.push({
+        centre: { x: a.centre.x, y: (top + bottom) / 2, z: (a.centre.z + b.centre.z) / 2 },
+        height: top - bottom,
+        rotationY: a.rotationY,
+      });
+    }
+  }
+  return strips;
+}
+
+/**
+ * Downlights on the ceiling in lines over the aisles (or at the quarter points of the hall
+ * when it has no aisles), every couple of metres from the screen to the back wall.
+ */
+export function downlightPoints(hall: Layout['hall'], stepLights: Fixture[]): Vec3[] {
+  const xs = [...new Set(stepLights.map((l) => Math.round(l.position.x * 10) / 10))]
+    .filter((x) => Math.abs(x) < hall.widthM / 2 - 0.4)
+    .sort((a, b) => a - b);
+  const lines = xs.length > 0 ? xs : [-hall.widthM / 4, hall.widthM / 4];
+  const points: Vec3[] = [];
+  for (let z = 2; z < hall.depthM - 0.8; z += DOWNLIGHT_PITCH_M) {
+    for (const x of lines) points.push({ x, y: hall.heightM, z });
+  }
+  return points;
+}
+
+/** Intermediate aisle steps, from the step lights (which know each aisle's rise and tread). */
+export function aisleSteps(stepLights: Fixture[]): AisleStep[] {
+  const out: AisleStep[] = [];
+  for (const light of stepLights) {
+    if (light.floorY === undefined) continue;
+    const top = light.position.y + 0.07; // the light sits 7 cm under the nosing
+    const rise = top - light.floorY;
+    if (rise <= HALF_STEP_MIN_RISE_M) continue;
+    const depth = Math.min(0.45, (light.treadDepth ?? 1) / 2);
+    if (depth < 0.2) continue;
+    const front = light.position.z - 0.006;
+    out.push({
+      centre: { x: light.position.x, y: light.floorY + rise / 4, z: front - depth / 2 },
+      size: { x: AISLE_STAIR_WIDTH_M, y: rise / 2, z: depth },
+    });
+  }
+  return out;
+}
+
 export function buildDressing(
   layout: Pick<Layout, 'hall' | 'rows' | 'seats' | 'sections'>,
   steps: RiserStep[],
@@ -206,10 +306,14 @@ export function buildDressing(
   const half = layout.hall.widthM / 2 - WALL_INSET_M - 0.01;
   const exitY = (z: number) => Math.min(layout.hall.heightM - 0.5, floorAt(z) + 2.4);
   const backZ = layout.hall.depthM - 1.2;
+  const lights = stepLights(layout, steps);
   return {
     panels,
     sconces,
-    stepLights: stepLights(layout, steps),
+    stepLights: lights,
+    strips: ledStrips(panels),
+    downlights: downlightPoints(layout.hall, lights),
+    aisleSteps: aisleSteps(lights),
     exits: [
       { position: { x: -half, y: exitY(1.2), z: 1.2 }, rotationY: Math.PI / 2 },
       { position: { x: half, y: exitY(1.2), z: 1.2 }, rotationY: -Math.PI / 2 },

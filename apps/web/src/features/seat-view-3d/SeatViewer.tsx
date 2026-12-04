@@ -10,6 +10,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { MotionConfig, motion } from 'framer-motion';
 import { useParams } from 'react-router';
 import { catalogKeys } from '../../api/catalog';
 import type { MapSeat, SeatModel } from '../seat-map/model';
@@ -18,6 +19,7 @@ import type { ViewMode } from './camera/CameraRig';
 import { seatCameraPose } from './camera/seatCamera';
 import { SightlineDiagram } from './fallback/SightlineDiagram';
 import { loadAuditoriumCanvas } from './loadCanvas';
+import { ControlsHint, Legend3D, SeatBadge, YourSeats } from './overlays/ViewerHud';
 import { ViewMetricsPanel } from './overlays/ViewMetricsPanel';
 import { detectQuality, probeWebGL, qualitySettings } from './quality/quality';
 import { audienceCaption, audienceSeats } from './scene/audience-seats';
@@ -28,7 +30,7 @@ import { useFullscreen } from './useFullscreen';
 import { useReducedMotion } from './useReducedMotion';
 import { ViewerErrorBoundary } from './ViewerErrorBoundary';
 import { ViewerSkeleton } from './ViewerSkeleton';
-import { ViewerToolbar } from './ViewerToolbar';
+import { GLASS, ViewerToolbar } from './ViewerToolbar';
 
 const AuditoriumCanvas = lazy(loadAuditoriumCanvas);
 
@@ -78,6 +80,19 @@ export function SeatViewer(props: SeatViewerProps) {
   const pose = useMemo(
     () => (layoutSeat ? seatCameraPose(layout, layoutSeat) : null),
     [layout, layoutSeat],
+  );
+  // The camera's destination: the seat's eye, facing the screen, and the seat's own
+  // rotation (the approach comes in from behind the seat along it).
+  const seatPose = useMemo(
+    () =>
+      pose?.ok && layoutSeat
+        ? {
+            eye: pose.eye,
+            target: pose.target,
+            rotationY: (layoutSeat.rotationYDeg * Math.PI) / 180,
+          }
+        : null,
+    [pose, layoutSeat],
   );
   const [probe] = useState(probeWebGL);
   const quality = useMemo(() => qualitySettings(detectQuality(probe)), [probe]);
@@ -150,6 +165,12 @@ export function SeatViewer(props: SeatViewerProps) {
     if (to) onChangeSeat(to);
   }
 
+  // The selection, in seat-map order, for the "your seats" chips (2D and 3D always agree).
+  const yourSeats = useMemo(
+    () => model.seats.filter((s) => props.selected.has(s.id) || s.state === 'M'),
+    [model, props.selected],
+  );
+
   const threeD = probe.supported && scene.ok && !crashed;
   const seatViewAvailable = pose?.ok === true;
   const viewMode: ViewMode = seatViewAvailable ? mode : 'overview';
@@ -159,10 +180,10 @@ export function SeatViewer(props: SeatViewerProps) {
   const hint =
     viewMode === 'seat'
       ? 'Drag or use the arrow keys to look around · Page Up / Page Down change seat'
-      : 'Drag to orbit, pinch or + / − to zoom · select a seat to view from it';
+      : 'Drag to orbit, scroll or pinch to zoom · click a seat to sit in it';
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* House lights down: the page around the viewer fades while the camera flies. */}
       <div
         aria-hidden="true"
@@ -170,28 +191,34 @@ export function SeatViewer(props: SeatViewerProps) {
           dimmed ? 'opacity-85 duration-[900ms]' : 'opacity-0 duration-[600ms]'
         }`}
       />
-      <section
+      <motion.section
         ref={root}
         aria-labelledby="seat-view-title"
         onKeyDown={onKeyDown}
-        className={`focus-on-dark @container flex scroll-mt-32 flex-col gap-4 bg-stage p-4 text-bone sm:p-5 ${
+        initial={{ opacity: 0, y: 14, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className={`focus-on-dark @container flex scroll-mt-32 flex-col gap-4 bg-stage p-3 text-bone sm:p-4 ${
           // Above the sticky top bar (z-30) only when it covers the page as an overlay;
           // in the page it scrolls under the bar like everything else.
-          fullscreen.overlay ? 'fixed inset-0 z-40 overflow-auto' : 'relative rounded-lg'
+          fullscreen.overlay ? 'fixed inset-0 z-40 overflow-auto' : 'relative rounded-xl'
         } ${fullscreen.active ? 'h-full' : ''}`}
       >
-        <header className={`flex flex-wrap items-start justify-between gap-3 ${chrome}`}>
-          <div>
+        <header className={`flex flex-wrap items-center justify-between gap-3 ${chrome}`}>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold tracking-[0.18em] text-bone-muted uppercase">
+              Seat preview
+            </p>
             <h2
               id="seat-view-title"
               ref={heading}
               tabIndex={-1}
-              className="font-display text-3xl text-bone outline-none"
+              className="font-display text-2xl text-bone outline-none sm:text-3xl"
             >
               {seat ? `View from ${seat.label}` : `View from ${label}`}
             </h2>
             {seat && (
-              <p className="mt-1 text-sm text-bone-muted">
+              <p className="mt-0.5 text-sm text-bone-muted">
                 Row {seat.rowLabel}, seat {seat.number}, {seat.categoryName}
                 {seat.price && seat.state === 'A' ? ', ' : ''}
                 {seat.price && seat.state === 'A' ? (
@@ -204,9 +231,23 @@ export function SeatViewer(props: SeatViewerProps) {
               </p>
             )}
           </div>
-          <Button variant="stage" onClick={props.onClose}>
+          <button
+            type="button"
+            onClick={props.onClose}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-bone transition-colors hover:bg-white/10 ${GLASS}`}
+          >
+            <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
+              <path
+                d="M10 3 5 8l5 5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
             Back to the seat map
-          </Button>
+          </button>
         </header>
 
         {!seat || !layoutSeat ? (
@@ -215,15 +256,81 @@ export function SeatViewer(props: SeatViewerProps) {
           </StageAlert>
         ) : (
           <>
-            <div className={chrome}>
-              <ViewerToolbar
-                previousLabel={previous?.label ?? null}
-                nextLabel={next?.label ?? null}
-                onPrevious={() => previous && onChangeSeat(previous)}
-                onNext={() => next && onChangeSeat(next)}
-                camera={
-                  threeD
-                    ? {
+            {pose && !pose.ok && (
+              <StageAlert tone="danger" title="Seat view isn't available for this seat">
+                {pose.reason} The overview still shows where it is.
+              </StageAlert>
+            )}
+
+            {threeD && scene.ok ? (
+              <div
+                className={`relative w-full overflow-hidden rounded-xl bg-[#040507] ring-1 ring-white/8 ${
+                  fullscreen.active ? 'min-h-[50dvh] flex-1' : 'h-[min(72dvh,680px)] min-h-96'
+                }`}
+              >
+                <ViewerErrorBoundary key={canvasKey} onError={() => setCrashed(true)}>
+                  <Suspense fallback={<ViewerSkeleton layout={layout} step="code" />}>
+                    <AuditoriumCanvas
+                      key={canvasKey}
+                      layout={layout}
+                      scene={scene.data}
+                      seats={model.byId}
+                      selected={props.selected}
+                      viewSeatId={seat.id}
+                      mode={viewMode}
+                      seatPose={seatPose}
+                      resetToken={resetToken}
+                      fitScreen={fitScreen && viewMode === 'seat'}
+                      showAudience={showAudience}
+                      quality={quality}
+                      reducedMotion={reducedMotion}
+                      poster={poster}
+                      {...(audience ? { audienceSeatIds: audience.seatIds } : {})}
+                      onFitScreen={setFitScreen}
+                      label={`3D view ${viewMode === 'seat' ? `from ${seat.label}` : 'of the hall'}. ${hint}.`}
+                      onPick={onPick}
+                      onTransition={onTransition}
+                      onReady={onReady}
+                      onContextLost={onContextLost}
+                      onContextRestored={restart}
+                    />
+                    {!ready && <ViewerSkeleton layout={layout} step="scene" />}
+                  </Suspense>
+                </ViewerErrorBoundary>
+
+                {/* Floating controls: they step aside while the camera flies. */}
+                <motion.div
+                  className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-2.5 sm:p-3.5"
+                  animate={{ opacity: dimmed ? 0 : 1 }}
+                  transition={{ duration: dimmed ? 0.35 : 0.6, ease: 'easeOut' }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-col items-start gap-2">
+                      <SeatBadge seat={seat} selected={props.selected.has(seat.id)} />
+                      <YourSeats seats={yourSeats} viewingId={seat.id} onView={onChangeSeat} />
+                    </div>
+                    <div className="hidden flex-col items-end gap-2 @lg:flex">
+                      <Legend3D />
+                      {fitScreen && viewMode === 'seat' && (
+                        <p className={`rounded-full px-3 py-1 text-xs text-bone ${GLASS}`}>
+                          Fit screen: wider than your eyes see, to show the whole picture
+                        </p>
+                      )}
+                      {audience && (
+                        <p className={`max-w-xs rounded-xl px-3 py-1 text-xs text-bone ${GLASS}`}>
+                          {audienceCaption(audience)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center gap-2">
+                    {ready && <ControlsHint text={hint} />}
+                    <ViewerToolbar
+                      previousLabel={previous?.label ?? null}
+                      nextLabel={next?.label ?? null}
+                      onPrevious={() => previous && onChangeSeat(previous)}
+                      onNext={() => next && onChangeSeat(next)}
+                      camera={{
                         mode: viewMode,
                         seatViewAvailable,
                         onMode: setMode,
@@ -232,84 +339,37 @@ export function SeatViewer(props: SeatViewerProps) {
                         onFitScreen: () => setFitScreen((on) => !on),
                         showAudience,
                         onShowAudience: () => setShowAudience((on) => !on),
-                      }
-                    : null
-                }
-                fullscreen={{ active: fullscreen.active, onToggle: fullscreen.toggle }}
-              />
-            </div>
-
-            {pose && !pose.ok && (
-              <StageAlert tone="danger" title="Seat view isn't available for this seat">
-                {pose.reason} The overview still shows where it is.
-              </StageAlert>
-            )}
-
-            {threeD && scene.ok ? (
-              <div className="flex flex-col gap-2">
-                <div
-                  className={`relative w-full overflow-hidden rounded-md border border-stage-line bg-stage ${
-                    fullscreen.active ? 'min-h-[50dvh] flex-1' : 'h-[min(66dvh,600px)] min-h-80'
-                  }`}
-                >
-                  <ViewerErrorBoundary key={canvasKey} onError={() => setCrashed(true)}>
-                    <Suspense fallback={<ViewerSkeleton layout={layout} step="code" />}>
-                      <AuditoriumCanvas
-                        key={canvasKey}
-                        layout={layout}
-                        scene={scene.data}
-                        seats={model.byId}
-                        selected={props.selected}
-                        viewSeatId={seat.id}
-                        mode={viewMode}
-                        seatPose={pose?.ok ? { eye: pose.eye, target: pose.target } : null}
-                        resetToken={resetToken}
-                        fitScreen={fitScreen && viewMode === 'seat'}
-                        showAudience={showAudience}
-                        quality={quality}
-                        reducedMotion={reducedMotion}
-                        poster={poster}
-                        {...(audience ? { audienceSeatIds: audience.seatIds } : {})}
-                        onFitScreen={setFitScreen}
-                        label={`3D view ${viewMode === 'seat' ? `from ${seat.label}` : 'of the hall'}. ${hint}.`}
-                        onPick={onPick}
-                        onTransition={onTransition}
-                        onReady={onReady}
-                        onContextLost={onContextLost}
-                        onContextRestored={restart}
-                      />
-                      {!ready && <ViewerSkeleton layout={layout} step="scene" />}
-                    </Suspense>
-                  </ViewerErrorBoundary>
-                  <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col items-start gap-1.5">
-                    {fitScreen && viewMode === 'seat' && (
-                      <p className="rounded-sm bg-stage/85 px-2 py-1 text-xs text-bone">
-                        Fit screen: wider than your eyes see, to show the whole picture
-                      </p>
-                    )}
-                    {audience && (
-                      <p className="rounded-sm bg-stage/85 px-2 py-1 text-xs text-bone">
-                        {audienceCaption(audience)}
-                      </p>
-                    )}
+                      }}
+                      fullscreen={{ active: fullscreen.active, onToggle: fullscreen.toggle }}
+                    />
                   </div>
-                  {contextLost && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-stage/95 p-6 text-center">
-                      <p className="font-semibold text-bone">The 3D view was paused</p>
-                      <p className="max-w-sm text-sm text-bone-muted">
-                        The browser took back the graphics memory, which often happens when a tab is
-                        in the background.
-                      </p>
-                      <Button variant="primary" onClick={restart}>
-                        Restart the 3D view
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                <p className={`text-xs text-bone-muted ${chrome}`}>{hint}</p>
+                </motion.div>
+
+                {contextLost && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-stage/95 p-6 text-center">
+                    <p className="font-semibold text-bone">The 3D view was paused</p>
+                    <p className="max-w-sm text-sm text-bone-muted">
+                      The browser took back the graphics memory, which often happens when a tab is
+                      in the background.
+                    </p>
+                    <Button variant="primary" onClick={restart}>
+                      Restart the 3D view
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
+                <div className={chrome}>
+                  <ViewerToolbar
+                    previousLabel={previous?.label ?? null}
+                    nextLabel={next?.label ?? null}
+                    onPrevious={() => previous && onChangeSeat(previous)}
+                    onNext={() => next && onChangeSeat(next)}
+                    camera={null}
+                    fullscreen={{ active: fullscreen.active, onToggle: fullscreen.toggle }}
+                  />
+                </div>
                 <p className="text-sm text-bone-muted">
                   {!scene.ok
                     ? `${scene.reason} Here is what we can show from the seat's position.`
@@ -343,8 +403,8 @@ export function SeatViewer(props: SeatViewerProps) {
             </div>
           </>
         )}
-      </section>
-    </>
+      </motion.section>
+    </MotionConfig>
   );
 }
 
@@ -367,7 +427,7 @@ function SelectButton({
   if (seat.state === 'M') {
     return (
       <p className="flex items-center gap-2 text-sm font-semibold text-bone">
-        <span aria-hidden="true" className="size-2.5 rounded-full bg-signal" />
+        <span aria-hidden="true" className="size-2.5 rounded-full bg-seat-blue" />
         {seat.label} is reserved for you.
       </p>
     );

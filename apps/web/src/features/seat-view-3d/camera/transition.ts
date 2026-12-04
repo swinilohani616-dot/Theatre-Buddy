@@ -1,10 +1,13 @@
 /**
- * Camera transition timing (docs/05 §6, docs/11 §7). The flight between the overview and
- * a seat is the "house lights down" moment; hopping to a neighbouring seat is shorter
- * because the camera only moves half a metre.
+ * Camera transition timing (docs/05 §6, docs/11 §7). The flight from the overview down into
+ * a seat is the "house lights down" moment, long enough to read as one continuous camera
+ * move; rising back out is quicker, and hopping to another seat is a short glide.
  */
-export const TRANSITION_MS = 900;
-export const SEAT_HOP_MS = 450;
+export const TRANSITION_MS = 2600;
+export const RETURN_MS = 1500;
+export const SEAT_HOP_MS = 750;
+/** On first open the top-down view holds this long before the camera starts to move. */
+export const INTRO_HOLD_MS = 450;
 
 /** Symmetric cubic ease-in-out: slow start, fast middle, gentle arrival. */
 export function easeInOutCubic(t: number): number {
@@ -28,6 +31,11 @@ export function transitionKind(
   return 'flight';
 }
 
-export function transitionDuration(kind: TransitionKind): number {
-  return kind === 'flight' ? TRANSITION_MS : kind === 'hop' ? SEAT_HOP_MS : 0;
+export function transitionDuration(
+  kind: TransitionKind,
+  toMode: 'overview' | 'seat' = 'seat',
+): number {
+  if (kind === 'cut') return 0;
+  if (kind === 'hop') return SEAT_HOP_MS;
+  return toMode === 'seat' ? TRANSITION_MS : RETURN_MS;
 }

@@ -28,8 +28,8 @@ interface SeatShapeProps {
  * One seat on the stage, drawn at its real position and rotation (metres) with the screen at
  * the bottom of the plan (y = −planZ). State is shown by shape as well as colour (docs/11 §4),
  * so the map works without colour vision:
- *   available: outline in the category colour · selected: signal fill + ink check mark
- *   reserved by me: signal fill + ink clock badge
+ *   available: outline in the category colour · selected: seat-blue fill + white check mark
+ *   reserved by me: seat-blue fill + white clock badge (the same blue as the 3D view)
  *   held by someone: diagonal hatching · booked: dim solid · not for sale: dim + ×
  */
 export const SeatShape = memo(function SeatShape({
@@ -55,8 +55,8 @@ export const SeatShape = memo(function SeatShape({
   let stroke = outline;
   const mine = seat.state === 'M';
   if (selected || mine) {
-    fill = 'var(--color-signal)';
-    stroke = 'var(--color-signal)';
+    fill = 'var(--color-seat-blue)';
+    stroke = 'var(--color-seat-blue)';
   } else if (seat.state === 'H') {
     fill = 'url(#seat-hatch)';
     stroke = 'var(--color-bone-muted)';
@@ -110,7 +110,7 @@ export const SeatShape = memo(function SeatShape({
         <path
           d="M8.5 15.5l2.6 2.6 4.6-5.2"
           fill="none"
-          stroke="var(--color-ink)"
+          stroke="var(--color-white)"
           strokeWidth={2.4}
           strokeLinecap="round"
         />
@@ -123,13 +123,13 @@ export const SeatShape = memo(function SeatShape({
             cy="15.5"
             r="4.6"
             fill="none"
-            stroke="var(--color-ink)"
+            stroke="var(--color-white)"
             strokeWidth={1.6}
           />
           <path
             d="M12 13.2v2.5l1.7 1"
             fill="none"
-            stroke="var(--color-ink)"
+            stroke="var(--color-white)"
             strokeWidth={1.6}
             strokeLinecap="round"
           />

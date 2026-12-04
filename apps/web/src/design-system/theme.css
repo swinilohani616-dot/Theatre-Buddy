@@ -45,6 +45,7 @@
   /* Seat categories (graphics on the stage). */
   --color-velvet: #e0607e; /* premium */
   --color-lagoon: #4fc1b6; /* recliner */
+  --color-seat-blue: #4c7dff; /* your seats (selected or reserved), on the 2D map and in 3D */
 
   /*
    * Legacy names from the first design, mapped to their light-theme equivalents so pages

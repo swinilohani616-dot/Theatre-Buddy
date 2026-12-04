@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { makeLayout, makeSeatMap, PRICES } from '../../../test/layout-fixture';
 import { buildSeatModel, type MapSeatState } from '../../seat-map/model';
 import { audienceCaption, audienceSeats } from './audience-seats';
-import { buildDressing, MIN_AISLE_M, rowAisles, stallsFloorAt } from './hall-dressing';
+import {
+  AISLE_STAIR_WIDTH_M,
+  aisleSteps,
+  buildDressing,
+  HALF_STEP_MIN_RISE_M,
+  MIN_AISLE_M,
+  rowAisles,
+  stallsFloorAt,
+} from './hall-dressing';
 import { categoryTones } from './palette';
 import { posterLayout, screenPicture, usablePosterUrl, wrapTitle } from './poster-screen';
 import { buildRiserSteps } from './riser-steps';
@@ -126,6 +134,56 @@ describe('hall dressing', () => {
     }
     expect(new Set(sides.map((p) => p.tone))).toEqual(new Set([0, 1]));
     expect(dressing.exits).toHaveLength(4);
+  });
+
+  it('sets vertical LED strips in the reveals between side-wall panels', () => {
+    expect(dressing.strips.length).toBeGreaterThan(0);
+    const sides = dressing.panels.filter((p) => Math.abs(p.rotationY) === Math.PI / 2);
+    for (const strip of dressing.strips) {
+      // On a side wall, facing into the room, between two panels, within their height.
+      expect(Math.abs(strip.centre.x)).toBeCloseTo(layout.hall.widthM / 2, 0);
+      expect(Math.sign(strip.rotationY)).toBe(-Math.sign(strip.centre.x));
+      const onWall = sides.filter((p) => Math.sign(p.centre.x) === Math.sign(strip.centre.x));
+      const behind = onWall.filter((p) => p.centre.z < strip.centre.z);
+      const ahead = onWall.filter((p) => p.centre.z > strip.centre.z);
+      expect(behind.length).toBeGreaterThan(0);
+      expect(ahead.length).toBeGreaterThan(0);
+      expect(strip.height).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('hangs downlights on the ceiling over the aisles', () => {
+    expect(dressing.downlights.length).toBeGreaterThan(0);
+    const aisles = new Set(dressing.stepLights.map((l) => Math.round(l.position.x * 10) / 10));
+    for (const light of dressing.downlights) {
+      expect(light.y).toBe(layout.hall.heightM);
+      expect(light.z).toBeGreaterThan(0);
+      expect(light.z).toBeLessThan(layout.hall.depthM);
+      expect(aisles.has(light.x)).toBe(true);
+    }
+  });
+
+  it('adds a half step in an aisle where a rise is too tall, standing on the tread below', () => {
+    // The fixture's 0.3 m rise is above the threshold: every raised aisle gets a half step.
+    expect(dressing.aisleSteps.length).toBe(
+      dressing.stepLights.filter(
+        (l) => l.position.y + 0.07 - (l.floorY ?? 0) > HALF_STEP_MIN_RISE_M,
+      ).length,
+    );
+    for (const step of dressing.aisleSteps) {
+      const light = dressing.stepLights.find(
+        (l) =>
+          l.position.x === step.centre.x &&
+          Math.abs(l.position.z - 0.006 - (step.centre.z + step.size.z / 2)) < 1e-9,
+      )!;
+      expect(light).toBeTruthy();
+      const rise = light.position.y + 0.07 - light.floorY!;
+      // Half the rise, on the lower tread, in front of the riser.
+      expect(step.size.y).toBeCloseTo(rise / 2, 9);
+      expect(step.centre.y - step.size.y / 2).toBeCloseTo(light.floorY!, 9);
+      expect(step.size.x).toBe(AISLE_STAIR_WIDTH_M);
+    }
+    expect(aisleSteps([{ position: { x: 0, y: 0.1, z: 5 }, rotationY: 0, floorY: 0 }])).toEqual([]);
   });
 
   it('reads the stalls floor height from the rake', () => {

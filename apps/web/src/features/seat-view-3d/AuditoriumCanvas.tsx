@@ -1,7 +1,11 @@
+import { Environment, Lightformer } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import type { Layout } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
+import { ToneMappingMode } from 'postprocessing';
 import { useEffect, useMemo, useRef } from 'react';
+import { ACESFilmicToneMapping } from 'three';
 import type { MapSeat } from '../seat-map/model';
 import { CameraRig, type ViewMode } from './camera/CameraRig';
 import { SEAT_FOV_DEG } from './camera/constraints';
@@ -11,8 +15,8 @@ import { Audience } from './scene/Audience';
 import { audienceSeats } from './scene/audience-seats';
 import { Elements } from './scene/Elements';
 import { Hall } from './scene/Hall';
-import { Lighting } from './scene/Lighting';
-import { categoryTones, STAGE } from './scene/palette';
+import { Lighting, StaticShadows } from './scene/Lighting';
+import { categoryTones, ROOM } from './scene/palette';
 import { Risers } from './scene/Risers';
 import type { SceneData } from './scene/scene-data';
 import { Screen } from './scene/Screen';
@@ -33,7 +37,8 @@ export interface AuditoriumCanvasProps {
   selected: ReadonlySet<string>;
   viewSeatId: string | null;
   mode: ViewMode;
-  seatPose: { eye: Vec3; target: Vec3 } | null;
+  /** The seated eye, the point it looks at (screen centre) and the seat's rotation. */
+  seatPose: { eye: Vec3; target: Vec3; rotationY?: number } | null;
   resetToken: number;
   fitScreen: boolean;
   showAudience: boolean;
@@ -54,7 +59,9 @@ export interface AuditoriumCanvasProps {
 }
 
 /** Halls with more seats than this draw the simpler seat model on every tier. */
-const DETAILED_SEAT_LIMIT = 2500;
+const DETAILED_SEAT_LIMIT = 1200;
+/** The darkness of the room beyond the light: background and haze. */
+const DARK = '#040507';
 
 export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
   const { layout, scene, quality } = props;
@@ -81,15 +88,21 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
     props.selected,
     props.viewSeatId,
   ]);
+  // Every seat that is yours (selected now, or reserved for you) gets the blue accent light.
   const mine = useMemo(
     () =>
       layout.seats
-        .filter((s) => props.seats.get(s.id)?.state === 'M' && scene.seats.index.has(s.id))
+        .filter(
+          (s) =>
+            scene.seats.index.has(s.id) &&
+            (props.selected.has(s.id) || props.seats.get(s.id)?.state === 'M'),
+        )
         .map(seatTransform),
-    [layout, props.seats, scene],
+    [layout, props.seats, props.selected, scene],
   );
-  const detail =
-    quality.seatDetail === 'high' && seatIds.length <= DETAILED_SEAT_LIMIT ? 'high' : 'low';
+  const rich = quality.postprocessing;
+  const shadowVersion = `${layout.id}:${detail(quality, seatIds.length)}:${audience.length}`;
+  const seatDetail = detail(quality, seatIds.length);
   const lit: ViewMode = props.mode === 'seat' && props.seatPose ? 'seat' : 'overview';
 
   return (
@@ -104,8 +117,14 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
       <Canvas
         frameloop="demand"
         dpr={quality.dpr}
-        flat
-        gl={{ antialias: quality.antialias, powerPreference: 'high-performance' }}
+        shadows={quality.shadows ? 'percentage' : false}
+        gl={{
+          // The composer multisamples on the high tier; the canvas itself needn't.
+          antialias: quality.antialias && !rich,
+          powerPreference: 'high-performance',
+          toneMapping: ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
         camera={{
           fov: SEAT_FOV_DEG,
           near: 0.05,
@@ -113,18 +132,40 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
           position: [overview.position.x, overview.position.y, overview.position.z],
         }}
       >
-        <color attach="background" args={[STAGE.stage]} />
+        <color attach="background" args={[DARK]} />
+        {/* A faint haze: depth in the dark, and the projector beam reads through it. */}
+        <fogExp2 attach="fog" args={[DARK, 0.011]} />
         <ContextWatch onLost={props.onContextLost} onRestored={props.onContextRestored} />
         <FirstFrame onReady={props.onReady} />
-        <Lighting mode={lit} reducedMotion={props.reducedMotion} />
-        <Hall hall={scene.hall} dressing={scene.dressing} washes={quality.atmosphere} />
-        <Risers steps={scene.steps} />
+        <Lighting
+          mode={lit}
+          reducedMotion={props.reducedMotion}
+          hall={scene.hall}
+          downlights={scene.dressing.downlights}
+          rich={quality.shadows}
+          shadowMapSize={quality.shadowMapSize}
+        />
+        {quality.shadows && <StaticShadows version={shadowVersion} />}
+        {rich && <RoomReflections />}
+        <Hall
+          hall={scene.hall}
+          dressing={scene.dressing}
+          washes={quality.atmosphere}
+          shadows={quality.shadows}
+        />
+        <Risers
+          steps={scene.steps}
+          dressing={scene.dressing}
+          washes={quality.atmosphere}
+          shadows={quality.shadows}
+        />
         <Screen
           screen={scene.screen}
           hall={scene.hall}
           columns={quality.curvedScreenColumns}
           poster={props.poster ?? null}
           textureWidth={quality.screenTextureWidth}
+          rich={quality.shadows}
         />
         <Elements elements={scene.elements} />
         <SeatInstances
@@ -132,7 +173,8 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
           seats={props.seats}
           selected={props.selected}
           tones={tones}
-          detail={detail}
+          detail={seatDetail}
+          shadows={quality.shadows}
           onPick={props.onPick}
         />
         <SeatHalos transforms={mine} />
@@ -154,8 +196,76 @@ export default function AuditoriumCanvas(props: AuditoriumCanvasProps) {
           {...(props.onFitScreen ? { onFitScreen: props.onFitScreen } : {})}
           onTransition={props.onTransition}
         />
+        {rich && (
+          <EffectComposer multisampling={4}>
+            <N8AO
+              halfRes
+              quality="performance"
+              aoRadius={0.7}
+              distanceFalloff={0.5}
+              intensity={2.4}
+              color={DARK}
+            />
+            <Bloom
+              mipmapBlur
+              luminanceThreshold={1}
+              luminanceSmoothing={0.25}
+              intensity={0.6}
+              radius={0.72}
+            />
+            <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+            <Vignette offset={0.28} darkness={0.5} />
+          </EffectComposer>
+        )}
       </Canvas>
     </div>
+  );
+}
+
+function detail(quality: QualitySettings, seats: number): 'high' | 'low' {
+  return quality.seatDetail === 'high' && seats <= DETAILED_SEAT_LIMIT ? 'high' : 'low';
+}
+
+/**
+ * Reflections for the satin and metal finishes (armrest covers, cupholders, seat sheen),
+ * from a tiny environment rendered once in the scene itself (no downloaded HDRI): the
+ * screen's teal glow ahead, warm LED strips either side, downlights above.
+ */
+function RoomReflections() {
+  return (
+    <Environment frames={1} resolution={64} environmentIntensity={0.22}>
+      <color attach="background" args={[DARK]} />
+      <Lightformer
+        form="rect"
+        color={ROOM.screenLight}
+        intensity={2.5}
+        scale={[12, 5, 1]}
+        position={[0, 3, -10]}
+      />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          {[-6, -2, 2, 6].map((z) => (
+            <Lightformer
+              key={z}
+              form="rect"
+              color={ROOM.led}
+              intensity={3}
+              scale={[0.15, 4, 1]}
+              position={[side * 8, 2.5, z]}
+              rotation={[0, (-side * Math.PI) / 2, 0]}
+            />
+          ))}
+        </group>
+      ))}
+      <Lightformer
+        form="circle"
+        color={ROOM.downlight}
+        intensity={2}
+        scale={1.2}
+        position={[0, 9, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+      />
+    </Environment>
   );
 }
 

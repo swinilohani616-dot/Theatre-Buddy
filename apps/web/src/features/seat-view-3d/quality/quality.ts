@@ -62,6 +62,14 @@ export interface QualitySettings {
   atmosphere: boolean;
   /** Width in pixels of the picture texture (the film's poster on the screen). */
   screenTextureWidth: number;
+  /**
+   * Cinematic post-processing: ambient occlusion, restrained bloom on the light sources,
+   * ACES filmic tone mapping in the composer and a soft vignette.
+   */
+  postprocessing: boolean;
+  /** Soft shadow maps (rendered once, not every frame) and the room's area lights. */
+  shadows: boolean;
+  shadowMapSize: number;
 }
 
 export function qualitySettings(tier: QualityTier): QualitySettings {
@@ -74,6 +82,9 @@ export function qualitySettings(tier: QualityTier): QualitySettings {
         seatDetail: 'high',
         atmosphere: true,
         screenTextureWidth: 1536,
+        postprocessing: true,
+        shadows: true,
+        shadowMapSize: 2048,
       }
     : {
         dpr: [1, 1],
@@ -83,6 +94,9 @@ export function qualitySettings(tier: QualityTier): QualitySettings {
         seatDetail: 'low',
         atmosphere: false,
         screenTextureWidth: 1024,
+        postprocessing: false,
+        shadows: false,
+        shadowMapSize: 512,
       };
 }
 

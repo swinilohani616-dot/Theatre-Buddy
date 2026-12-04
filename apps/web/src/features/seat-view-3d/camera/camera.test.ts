@@ -18,7 +18,7 @@ import {
   screenSurfaceZ,
   seatCameraPose,
 } from './seatCamera';
-import { easeInOutCubic, transitionDuration, transitionKind } from './transition';
+import { easeInOutCubic, TRANSITION_MS, transitionDuration, transitionKind } from './transition';
 
 const layout = makeLayout();
 const seat = (label: string) => layout.seats.find((s) => s.label === label)!;
@@ -181,14 +181,15 @@ describe('overview and transitions', () => {
     }
   });
 
-  it('flies for 900 ms between modes, hops between seats, and cuts for reduced motion', () => {
+  it('flies into a seat slowly, back out faster, hops between seats, and cuts for reduced motion', () => {
     expect(transitionKind('overview', 'seat', false)).toBe('flight');
     expect(transitionKind('seat', 'overview', false)).toBe('flight');
     expect(transitionKind('seat', 'seat', false)).toBe('hop');
     expect(transitionKind('overview', 'seat', true)).toBe('cut');
     expect(transitionKind(null, 'seat', false)).toBe('cut');
-    expect(transitionDuration('flight')).toBe(900);
-    expect(transitionDuration('hop')).toBeLessThan(900);
+    expect(transitionDuration('flight', 'seat')).toBe(TRANSITION_MS);
+    expect(transitionDuration('flight', 'overview')).toBeLessThan(TRANSITION_MS);
+    expect(transitionDuration('hop')).toBeLessThan(transitionDuration('flight', 'overview'));
     expect(transitionDuration('cut')).toBe(0);
     expect(easeInOutCubic(0)).toBe(0);
     expect(easeInOutCubic(0.5)).toBe(0.5);

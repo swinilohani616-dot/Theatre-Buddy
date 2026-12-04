@@ -6,7 +6,7 @@ import { buildSeatModel } from '../../seat-map/model';
 import { buildRiserSteps, riserTriangles, SLAB_THICKNESS_M } from './riser-steps';
 import { buildSceneData, elementBoxes } from './scene-data';
 import { screenMesh } from './screen-geometry';
-import { seatColour, seatGlow, STAGE } from './palette';
+import { mix, SEAT_3D, seatColour, seatGlow, STAGE } from './palette';
 import { buildSeatInstances, SEAT_WIDTH_FILL } from './seat-instances';
 
 /** A curved, raked hall with a curved screen, a recliner row, a pillar and a balcony. */
@@ -133,23 +133,25 @@ describe('seat instances', () => {
     expect(instances.index.size).toBe(small.seats.length - 4);
   });
 
-  it('colours seats from the same states as the 2D map, in the stage palette', () => {
-    expect(seatColour('A', STAGE.velvet, false)).toBe(STAGE.velvet);
-    // Your seats (selected, or reserved for you) are signal orange and glow.
-    expect(seatColour('A', STAGE.velvet, true)).toBe(STAGE.signal);
-    expect(seatColour('M', STAGE.velvet, false)).toBe(STAGE.signal);
-    expect(seatGlow('M', false)).toBeGreaterThan(seatGlow('A', true));
+  it('colours seats from the same states as the 2D map: charcoal, grey and your blue', () => {
+    // Available seats are dark charcoal, faintly tinted by their category.
+    const available = seatColour('A', STAGE.velvet, false);
+    expect(available).toBe(mix(SEAT_3D.available, STAGE.velvet, 0.14));
+    expect(available).not.toBe(seatColour('A', STAGE.lagoon, false));
+    // Your seats (selected, or reserved for you) are electric blue and glow.
+    expect(seatColour('A', STAGE.velvet, true)).toBe('#4C7DFF');
+    expect(seatColour('M', STAGE.velvet, false)).toBe('#4C7DFF');
+    expect(seatGlow('M', false)).toBeGreaterThan(0);
     expect(seatGlow('A', true)).toBeGreaterThan(0);
     expect(seatGlow('A', false)).toBe(0);
     expect(seatGlow('B', false)).toBe(0);
-    // Held seats are half-dimmed; booked and unsellable seats fade further into the dark.
+    // Booked and unsellable seats are a muted grey, lighter than the charcoal; held between.
+    expect(seatColour('B', STAGE.velvet, false)).toBe(SEAT_3D.booked);
+    expect(seatColour('X', STAGE.velvet, false)).toBe(SEAT_3D.booked);
+    const grey = (hex: string) => Number.parseInt(hex.slice(1, 3), 16);
     const held = seatColour('H', STAGE.velvet, false);
-    const dimmed = seatColour('B', STAGE.velvet, false);
-    expect(dimmed).toBe(seatColour('X', STAGE.velvet, false));
-    const red = (hex: string) => Number.parseInt(hex.slice(1, 3), 16);
-    expect(red(held)).toBeLessThan(red(STAGE.velvet));
-    expect(red(dimmed)).toBeLessThan(red(held));
-    expect(red(dimmed)).toBeLessThan(0x60);
+    expect(grey(held)).toBeGreaterThan(grey(SEAT_3D.available));
+    expect(grey(SEAT_3D.booked)).toBeGreaterThan(grey(held));
   });
 });
 

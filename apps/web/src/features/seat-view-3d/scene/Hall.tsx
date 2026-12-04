@@ -1,22 +1,30 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
   BackSide,
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
-  CanvasTexture,
+  CircleGeometry,
   Color,
+  CylinderGeometry,
   DoubleSide,
+  type Group,
   PlaneGeometry,
-  SRGBColorSpace,
+  RingGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Fixture, WallQuad } from './hall-dressing';
+import type { Fixture, LedStrip, WallQuad } from './hall-dressing';
 import { ROOM } from './palette';
 import type { SceneData } from './scene-data';
+import { acousticTexture, carpetTexture, falloffTexture } from './textures';
 
 const SCREEN_WALL_GAP_M = 0.3;
+/** Acoustic panels stand this far proud of the wall. */
+const PANEL_DEPTH_M = 0.05;
+/** Carpet pattern repeats every this many metres. */
+export const CARPET_TILE_M = 1.6;
 
 function colourise(geometry: BufferGeometry, hex: string, scale = 1): BufferGeometry {
   const colour = new Color(hex).multiplyScalar(scale);
@@ -36,29 +44,52 @@ function merge(parts: BufferGeometry[]): BufferGeometry | null {
 }
 
 /** Turns a part built facing +z at the origin to face into the room at its place. */
-function place(geometry: BufferGeometry, at: Fixture | WallQuad): BufferGeometry {
+function place(geometry: BufferGeometry, at: Fixture | WallQuad | LedStrip): BufferGeometry {
   const p = 'centre' in at ? at.centre : at.position;
   return geometry.rotateY(at.rotationY).translate(p.x, p.y, p.z);
 }
 
-/**
- * The room (docs/05 §5): walls and ceiling as one box seen from inside (back faces), so
- * from the overview, outside the hall, the near walls and ceiling disappear like a doll's
- * house. The dark walls carry acoustic panels in a steady rhythm; sconces wash light up the
- * walls; step lights glow in every aisle; exit signs mark the doors. Each kind is merged:
- * room, floor, dressing, lamps and light washes are one draw call each.
- */
-export function Hall({
-  hall,
-  dressing,
-  washes,
-}: {
+/** Which surface a wall fixture is on, so it can hide when the camera is behind that wall. */
+type Wall = 'left' | 'right' | 'back';
+function wallOf(at: { rotationY: number; centre?: { x: number }; position?: { x: number } }): Wall {
+  if (Math.abs(Math.abs(at.rotationY) - Math.PI) < 1e-3) return 'back';
+  const x = at.centre?.x ?? at.position?.x ?? 0;
+  return x < 0 ? 'left' : 'right';
+}
+
+/** Scales a geometry's UVs so a tiling texture repeats every `tile` metres. */
+function metricUvs(geometry: BufferGeometry, width: number, height: number, tile: number) {
+  const uv = geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++)
+    uv.setXY(i, (uv.getX(i) * width) / tile, (uv.getY(i) * height) / tile);
+  uv.needsUpdate = true;
+  return geometry;
+}
+
+interface HallProps {
   hall: SceneData['hall'];
   dressing: SceneData['dressing'] | undefined;
-  /** Additive light washes; off on the low quality tier. */
+  /** Additive light washes and fine detail; off on the low quality tier. */
   washes: boolean;
-}) {
+  /** Surfaces receive shadows (high tier). */
+  shadows?: boolean;
+}
+
+/**
+ * The room (docs/05 §5), a modern luxury auditorium: dark charcoal walls lined with
+ * fabric-wrapped acoustic panels, warm-white LED strips in the reveals between them washing
+ * light across the panels, a cove light under the ceiling, a dark acoustic ceiling with
+ * baffles and recessed downlights over the aisles, carpet, a projection window in the back
+ * wall and exit signs at the doors.
+ *
+ * The shell is one box seen from inside (back faces), so from the overview, outside the
+ * hall, the near walls and ceiling disappear like a doll's house; each wall's fixtures hide
+ * with it whenever the camera is on the far side of that wall. Every kind of part is merged
+ * into one geometry per wall, so the whole room is a handful of draw calls.
+ */
+export function Hall({ hall, dressing, washes, shadows = false }: HallProps) {
   const { widthM: w, depthM: d, heightM: h } = hall;
+
   const room = useMemo(() => {
     // The front wall stands a little behind the screen plane (z = 0) so the two never z-fight.
     const box = new BoxGeometry(w, h, d + SCREEN_WALL_GAP_M).toNonIndexed();
@@ -77,118 +108,313 @@ export function Hall({
   }, [w, h, d]);
   useLayoutEffect(() => () => room.dispose(), [room]);
 
-  const panels = useMemo(
-    () =>
-      merge(
-        (dressing?.panels ?? []).map((panel) =>
+  const carpet = useMemo(() => carpetTexture(), []);
+  useLayoutEffect(() => () => carpet?.dispose(), [carpet]);
+  const fabric = useMemo(() => acousticTexture(), []);
+  useLayoutEffect(() => () => fabric?.dispose(), [fabric]);
+  const floor = useMemo(() => metricUvs(new PlaneGeometry(w, d), w, d, CARPET_TILE_M), [w, d]);
+  useLayoutEffect(() => () => floor.dispose(), [floor]);
+
+  // Per wall: acoustic panels, LED strips and their washes, exit signs.
+  const walls = useMemo(() => {
+    const byWall = (wall: Wall) => {
+      const panels = (dressing?.panels ?? []).filter((p) => wallOf(p) === wall);
+      const strips = (dressing?.strips ?? []).filter((s) => wallOf(s) === wall);
+      const exits = (dressing?.exits ?? []).filter((e) => wallOf(e) === wall);
+      const panelGeometry = merge(
+        panels.map((panel) =>
           colourise(
-            place(new PlaneGeometry(panel.width, panel.height), panel),
+            place(
+              new BoxGeometry(panel.width, panel.height, PANEL_DEPTH_M).translate(
+                0,
+                0,
+                PANEL_DEPTH_M / 2,
+              ),
+              panel,
+            ),
             panel.tone ? ROOM.panelA : ROOM.panelB,
           ),
         ),
-      ),
-    [dressing],
+      );
+      // Strips are emissive bars set into the reveal; each has a dark channel behind it.
+      const ledGeometry = merge(
+        strips.map((strip) =>
+          colourise(
+            place(
+              new BoxGeometry(0.028, strip.height, 0.02).translate(0, 0, PANEL_DEPTH_M + 0.004),
+              strip,
+            ),
+            '#ffffff',
+          ),
+        ),
+      );
+      const exitGeometry = merge(
+        exits.map((exit) =>
+          colourise(
+            place(new BoxGeometry(0.4, 0.16, 0.04).translate(0, 0, 0.03), exit),
+            ROOM.exit,
+            1.4,
+          ),
+        ),
+      );
+      const channelGeometry = merge(
+        strips.map((strip) =>
+          colourise(
+            place(new BoxGeometry(0.07, strip.height + 0.06, 0.03).translate(0, 0, 0.015), strip),
+            ROOM.reveal,
+          ),
+        ),
+      );
+      const washGeometry = washes
+        ? merge(
+            strips.map((strip) =>
+              colourise(
+                place(
+                  new PlaneGeometry(2.2, strip.height * 1.2).translate(0, 0, PANEL_DEPTH_M + 0.006),
+                  strip,
+                ),
+                ROOM.led,
+                0.8,
+              ),
+            ),
+          )
+        : null;
+      return { panelGeometry, ledGeometry, exitGeometry, channelGeometry, washGeometry };
+    };
+    return { left: byWall('left'), right: byWall('right'), back: byWall('back') };
+  }, [dressing, washes]);
+  useLayoutEffect(
+    () => () => {
+      for (const wall of Object.values(walls)) {
+        for (const geometry of Object.values(wall)) geometry?.dispose();
+      }
+    },
+    [walls],
   );
-  useLayoutEffect(() => () => panels?.dispose(), [panels]);
 
-  const lamps = useMemo(() => {
-    const parts: BufferGeometry[] = [];
-    for (const light of dressing?.stepLights ?? []) {
-      parts.push(colourise(place(new BoxGeometry(0.16, 0.035, 0.012), light), ROOM.lamp));
-    }
-    for (const sconce of dressing?.sconces ?? []) {
-      parts.push(
-        colourise(place(new BoxGeometry(0.34, 0.1, 0.06).translate(0, 0, 0.03), sconce), ROOM.lamp),
-      );
-    }
-    for (const exit of dressing?.exits ?? []) {
-      parts.push(
-        colourise(place(new BoxGeometry(0.4, 0.16, 0.04).translate(0, 0, 0.02), exit), ROOM.exit),
-      );
-    }
-    return merge(parts);
-  }, [dressing]);
-  useLayoutEffect(() => () => lamps?.dispose(), [lamps]);
-
-  const glow = useMemo(() => (washes ? glowTexture() : null), [washes]);
-  useLayoutEffect(() => () => glow?.dispose(), [glow]);
-  const washGeometry = useMemo(() => {
-    if (!washes) return null;
-    const parts: BufferGeometry[] = [];
-    for (const sconce of dressing?.sconces ?? []) {
-      // A wash up and down the wall from the sconce.
-      const quad = new PlaneGeometry(1.6, 2.6).translate(0, 0.35, 0.05);
-      parts.push(colourise(place(quad, sconce), ROOM.lamp, 0.55));
-    }
-    for (const light of dressing?.stepLights ?? []) {
-      // A small pool of light on the tread in front of each step light, and its bloom.
-      const tread = (light.floorY ?? 0) - light.position.y + 0.012;
-      const pool = new PlaneGeometry(0.9, 0.8).rotateX(-Math.PI / 2).translate(0, tread, -0.35);
-      parts.push(colourise(place(pool, light), ROOM.lamp, 0.4));
-      parts.push(
+  // Ceiling: baffles across the hall, a cove light along each side, recessed downlights.
+  const ceiling = useMemo(() => {
+    const baffles: BufferGeometry[] = [];
+    const baffleDepth = 0.32;
+    for (let z = 1.2; z < d - 0.4; z += 0.9) {
+      baffles.push(
         colourise(
-          place(new PlaneGeometry(0.5, 0.16).translate(0, 0, 0.004), light),
-          ROOM.lamp,
-          0.5,
+          new BoxGeometry(w - 0.6, baffleDepth, 0.07).translate(0, h - baffleDepth / 2, z),
+          ROOM.baffle,
         ),
       );
     }
-    return merge(parts);
-  }, [dressing, washes]);
-  useLayoutEffect(() => () => washGeometry?.dispose(), [washGeometry]);
+    const coves: BufferGeometry[] = [];
+    for (const side of [-1, 1]) {
+      coves.push(
+        colourise(
+          new BoxGeometry(0.03, 0.02, d - 0.6).translate(side * (w / 2 - 0.16), h - 0.36, d / 2),
+          '#ffffff',
+        ),
+      );
+    }
+    const lamps: BufferGeometry[] = [];
+    const trims: BufferGeometry[] = [];
+    for (const point of dressing?.downlights ?? []) {
+      lamps.push(
+        colourise(
+          new CircleGeometry(0.06, 20)
+            .rotateX(Math.PI / 2)
+            .translate(point.x, point.y - 0.012, point.z),
+          '#ffffff',
+        ),
+      );
+      trims.push(
+        colourise(
+          new CylinderGeometry(0.1, 0.1, 0.012, 20, 1, true).translate(
+            point.x,
+            point.y - 0.006,
+            point.z,
+          ),
+          ROOM.nosing,
+        ),
+        colourise(
+          new RingGeometry(0.06, 0.1, 20)
+            .rotateX(Math.PI / 2)
+            .translate(point.x, point.y - 0.013, point.z),
+          ROOM.metal,
+          0.4,
+        ),
+      );
+    }
+    const covesWash = washes
+      ? merge(
+          [-1, 1].map((side) =>
+            colourise(
+              new PlaneGeometry(d - 0.6, 1.6)
+                .rotateY((-side * Math.PI) / 2)
+                .translate(side * (w / 2 - 0.03), h - 1.0, d / 2),
+              ROOM.led,
+              0.32,
+            ),
+          ),
+        )
+      : null;
+    return {
+      baffles: merge(baffles),
+      lamps: merge([...lamps, ...coves]),
+      trims: merge(trims),
+      covesWash,
+    };
+  }, [w, h, d, dressing, washes]);
+  useLayoutEffect(
+    () => () => {
+      for (const geometry of Object.values(ceiling)) geometry?.dispose();
+    },
+    [ceiling],
+  );
+
+  // Projection window high in the back wall.
+  const projector = useMemo(() => {
+    const y = h - 1.1;
+    const glass = colourise(
+      new PlaneGeometry(0.9, 0.45).rotateY(Math.PI).translate(0, y, d - 0.01),
+      ROOM.screenLight,
+      2.4,
+    );
+    return { glass, y };
+  }, [h, d]);
+  useLayoutEffect(() => () => projector.glass.dispose(), [projector]);
+
+  const stripFalloff = useMemo(() => (washes ? falloffTexture('strip') : null), [washes]);
+  useLayoutEffect(() => () => stripFalloff?.dispose(), [stripFalloff]);
+
+  // Hide each wall's fixtures (and the ceiling's) when the camera is outside that wall.
+  const groups = useRef<Record<Wall | 'ceiling', Group | null>>({
+    left: null,
+    right: null,
+    back: null,
+    ceiling: null,
+  });
+  useFrame(({ camera }) => {
+    const { x, y, z } = camera.position;
+    const g = groups.current;
+    if (g.left) g.left.visible = x > -w / 2;
+    if (g.right) g.right.visible = x < w / 2;
+    if (g.back) g.back.visible = z < d;
+    if (g.ceiling) g.ceiling.visible = y < h - 0.05;
+  });
+
+  const led = useMemo(() => new Color(ROOM.led).multiplyScalar(2.6), []);
+  const downlight = useMemo(() => new Color(ROOM.downlight).multiplyScalar(3.2), []);
 
   return (
     <group>
-      <mesh geometry={room} raycast={() => null}>
-        <meshStandardMaterial vertexColors side={BackSide} roughness={1} metalness={0} />
+      <mesh geometry={room} raycast={() => null} receiveShadow={shadows}>
+        <meshStandardMaterial vertexColors side={BackSide} roughness={0.95} metalness={0} />
       </mesh>
-      <mesh position={[0, 0.001, d / 2]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color={ROOM.floor} roughness={1} metalness={0} />
+      <mesh
+        geometry={floor}
+        position={[0, 0.001, d / 2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => null}
+        receiveShadow={shadows}
+      >
+        <meshStandardMaterial
+          color={ROOM.carpet}
+          map={carpet}
+          bumpMap={carpet}
+          bumpScale={1.5}
+          roughness={1}
+          metalness={0}
+        />
       </mesh>
-      {panels && (
-        <mesh geometry={panels} raycast={() => null}>
-          <meshStandardMaterial vertexColors roughness={1} metalness={0} />
-        </mesh>
-      )}
-      {lamps && (
-        <mesh geometry={lamps} raycast={() => null}>
-          <meshBasicMaterial vertexColors toneMapped={false} />
-        </mesh>
-      )}
-      {washGeometry && glow && (
-        <mesh geometry={washGeometry} raycast={() => null} renderOrder={2}>
-          <meshBasicMaterial
-            vertexColors
-            map={glow}
-            transparent
-            depthWrite={false}
-            blending={AdditiveBlending}
-            side={DoubleSide}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
+
+      {(['left', 'right', 'back'] as const).map((wall) => {
+        const parts = walls[wall];
+        return (
+          <group
+            key={wall}
+            ref={(group) => {
+              groups.current[wall] = group;
+            }}
+          >
+            {parts.panelGeometry && (
+              <mesh geometry={parts.panelGeometry} raycast={() => null} receiveShadow={shadows}>
+                <meshStandardMaterial
+                  vertexColors
+                  map={fabric}
+                  bumpMap={fabric}
+                  bumpScale={0.8}
+                  roughness={0.97}
+                  metalness={0}
+                />
+              </mesh>
+            )}
+            {parts.channelGeometry && (
+              <mesh geometry={parts.channelGeometry} raycast={() => null}>
+                <meshStandardMaterial vertexColors roughness={0.6} metalness={0.3} />
+              </mesh>
+            )}
+            {parts.ledGeometry && (
+              <mesh geometry={parts.ledGeometry} raycast={() => null}>
+                <meshBasicMaterial vertexColors color={led} toneMapped={false} />
+              </mesh>
+            )}
+            {parts.exitGeometry && (
+              <mesh geometry={parts.exitGeometry} raycast={() => null}>
+                <meshBasicMaterial vertexColors toneMapped={false} />
+              </mesh>
+            )}
+            {parts.washGeometry && stripFalloff && (
+              <mesh geometry={parts.washGeometry} raycast={() => null} renderOrder={2}>
+                <meshBasicMaterial
+                  vertexColors
+                  map={stripFalloff}
+                  transparent
+                  depthWrite={false}
+                  blending={AdditiveBlending}
+                  toneMapped={false}
+                />
+              </mesh>
+            )}
+            {wall === 'back' && (
+              <mesh geometry={projector.glass} raycast={() => null}>
+                <meshBasicMaterial vertexColors toneMapped={false} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+
+      <group
+        ref={(group) => {
+          groups.current.ceiling = group;
+        }}
+      >
+        {ceiling.baffles && (
+          <mesh geometry={ceiling.baffles} raycast={() => null}>
+            <meshStandardMaterial vertexColors roughness={0.95} metalness={0} />
+          </mesh>
+        )}
+        {ceiling.trims && (
+          <mesh geometry={ceiling.trims} raycast={() => null}>
+            <meshStandardMaterial vertexColors roughness={0.5} metalness={0.4} side={DoubleSide} />
+          </mesh>
+        )}
+        {ceiling.lamps && (
+          <mesh geometry={ceiling.lamps} raycast={() => null}>
+            <meshBasicMaterial vertexColors color={downlight} toneMapped={false} />
+          </mesh>
+        )}
+        {ceiling.covesWash && stripFalloff && (
+          <mesh geometry={ceiling.covesWash} raycast={() => null} renderOrder={2}>
+            <meshBasicMaterial
+              vertexColors
+              map={stripFalloff}
+              transparent
+              depthWrite={false}
+              blending={AdditiveBlending}
+              toneMapped={false}
+            />
+          </mesh>
+        )}
+      </group>
     </group>
   );
-}
-
-/** A soft radial falloff, white in the middle and black at the edge (for additive washes). */
-function glowTexture(): CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, 'rgb(255,255,255)');
-  gradient.addColorStop(0.35, 'rgb(110,110,110)');
-  gradient.addColorStop(1, 'rgb(0,0,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
 }

@@ -19,7 +19,7 @@ function Swatch({
         <path
           d="M8.5 15.5l2.6 2.6 4.6-5.2"
           fill="none"
-          stroke="var(--color-ink)"
+          stroke="var(--color-white)"
           strokeWidth={2.4}
           strokeLinecap="round"
         />
@@ -31,13 +31,13 @@ function Swatch({
             cy="15.5"
             r="4.6"
             fill="none"
-            stroke="var(--color-ink)"
+            stroke="var(--color-white)"
             strokeWidth={1.6}
           />
           <path
             d="M12 13.2v2.5l1.7 1"
             fill="none"
-            stroke="var(--color-ink)"
+            stroke="var(--color-white)"
             strokeWidth={1.6}
             strokeLinecap="round"
           />
@@ -92,11 +92,11 @@ export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
           Available
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-signal)" stroke="var(--color-signal)" mark="check" />
+          <Swatch fill="var(--color-seat-blue)" stroke="var(--color-seat-blue)" mark="check" />
           Your selection
         </li>
         <li className="flex items-center gap-2">
-          <Swatch fill="var(--color-signal)" stroke="var(--color-signal)" mark="clock" />
+          <Swatch fill="var(--color-seat-blue)" stroke="var(--color-seat-blue)" mark="clock" />
           Reserved for you
         </li>
         <li className="flex items-center gap-2">

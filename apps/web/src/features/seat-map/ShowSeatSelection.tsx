@@ -42,10 +42,6 @@ export const SEAT_MAP_REFRESH_MS = 15_000;
 
 const EMPTY: ReadonlySet<string> = new Set();
 
-/** Wide enough to show the 3D view beside the map, so selecting a seat can open it. */
-const wideScreen = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 80rem)').matches;
-
 /**
  * Seat selection for one show: the layout (cached forever), live seat states (pushed over
  * the socket, polled while it is down), the user's local selection, and reserving it.
@@ -116,8 +112,9 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
   }, [seatCount]);
   if (holding && sheetOpen) setSheetOpen(false);
 
-  // Selecting a seat with the pointer shows the view from it (beside the map on wide screens;
-  // when the 3D view is already open, any newly selected seat is shown there).
+  // Selecting a seat with the pointer opens the view from it, at every screen size (beside
+  // the map on wide screens, above it on narrow ones); when the 3D view is already open, any
+  // newly selected seat is shown there.
   const pointerSelect = useRef(false);
   const showSeatRef = useRef<(seat: MapSeat, open: boolean) => void>(() => {});
 
@@ -203,7 +200,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
     showSeatRef.current = (seat, byPointer) => {
       if (viewLabel) {
         if (viewLabel !== seat.label) onViewSeatChange(seat);
-      } else if (byPointer && wideScreen()) {
+      } else if (byPointer) {
         setActiveId(seat.id);
         openSeatView(seat.label);
       }

@@ -1,9 +1,9 @@
 import type { MapSeatState } from '../../seat-map/model';
 
 /**
- * The 3D scene's colours, from the stage tokens (docs/13 §1): the auditorium is the black
- * "stage" box, seats use the stage seat palette (velvet for premium, lagoon for recliners,
- * a warm neutral for regular seats) and signal orange marks the seats that are yours.
+ * The 3D scene's colours. The stage tokens (docs/13 §1) are repeated for the chrome around
+ * the canvas; the auditorium itself uses ROOM and SEAT_3D below: charcoal upholstery,
+ * muted grey for booked seats and electric blue (#4C7DFF) for the seats that are yours.
  * Three.js takes colours as hex strings, so the tokens are repeated here; keep them in step
  * with theme.css.
  */
@@ -19,27 +19,59 @@ export const STAGE = {
   lagoon: '#4FC1B6',
   /** Regular seats: a warm neutral fabric that reads on black without competing. */
   neutral: '#8E897D',
+  /** Your seats in 3D (and the viewer's accents). */
+  seatBlue: '#4C7DFF',
 } as const;
 
-/** Materials of the room: dark, warm and matte, so the screen is the brightest thing. */
+/**
+ * Materials of the room: a modern luxury auditorium in dark charcoal, lit by warm-white LED
+ * strips and the teal-emerald glow of the picture, so the screen is the brightest thing.
+ */
 export const ROOM = {
-  wall: '#1C1B19',
-  ceiling: '#0E0E0D',
-  screenWall: '#0A0A0A',
-  floor: '#1A1917',
-  riser: '#1F1E1B',
-  nosing: '#3A3935',
-  panelA: '#272521',
-  panelB: '#22201D',
-  curtain: '#2B1519',
-  masking: '#050505',
-  element: '#2C2A26',
-  /** The warm white of an empty, lit screen (no poster). */
-  glow: '#F3ECDF',
+  wall: '#16171A',
+  ceiling: '#0B0C0E',
+  screenWall: '#060708',
+  floor: '#15161A',
+  riser: '#1A1B1F',
+  nosing: '#2C2D31',
+  /** Fabric-wrapped acoustic panels, two close charcoals. */
+  panelA: '#212226',
+  panelB: '#1C1D21',
+  /** Panel reveals and the joints between them. */
+  reveal: '#0A0B0D',
+  /** Ceiling baffles. */
+  baffle: '#131417',
+  /** Carpet: charcoal with a cool undertone. */
+  carpet: '#1D1F24',
+  aisleCarpet: '#24262C',
+  curtain: '#101215',
+  masking: '#030304',
+  element: '#26272B',
+  /** The empty, lit screen (no poster): deep teal. */
+  glow: '#3FB8A4',
+  /** The light the empty screen throws: a cool teal-emerald. */
+  screenLight: '#5FD0BC',
+  /** Warm-white LEDs: wall strips, cove, step nosings. */
+  led: '#FFD7A3',
   /** Step lights and wall sconces. */
   lamp: '#FFC873',
+  /** Recessed downlights in the ceiling. */
+  downlight: '#FFE6C4',
   exit: '#3CCF7F',
-  silhouette: '#1E1D1B',
+  silhouette: '#17181B',
+  /** Seat frames: armrest covers, standards, back shells. */
+  frame: '#17181B',
+  /** Brushed metal trim (cupholders). */
+  metal: '#8A8D93',
+} as const;
+
+/** The 3D seat states (independent of category): available charcoal, booked muted grey. */
+export const SEAT_3D = {
+  available: '#2A2D33',
+  held: '#43464C',
+  booked: '#64676D',
+  /** Seats that are yours: electric blue. */
+  selected: '#4C7DFF',
 } as const;
 
 export { categoryTones, TONE_HEX, type SeatTone } from '../../seat-map/seat-tones';
@@ -58,20 +90,20 @@ export function mix(hexA: string, hexB: string, amountOfB: number): string {
 
 /**
  * Seat fabric colour in 3D, from the same seat state the 2D map uses: your seats (selected
- * or reserved for you) are signal orange, available seats wear their category's stage
- * colour, seats someone else is holding are the category colour half-dimmed, and booked or
- * unsellable seats fade into the dark.
+ * or reserved for you) are electric blue, available seats dark charcoal with a faint tint
+ * of their category's colour (so premium and recliner rows still read), seats someone else
+ * is holding a lighter charcoal, and booked or unsellable seats a muted grey.
  */
 export function seatColour(state: MapSeatState, toneHex: string, selected: boolean): string {
-  if (selected || state === 'M') return STAGE.signal;
-  if (state === 'A') return toneHex;
-  if (state === 'H') return mix(toneHex, STAGE.raised, 0.6);
-  return mix(toneHex, STAGE.raised, 0.78);
+  if (selected || state === 'M') return SEAT_3D.selected;
+  if (state === 'A') return mix(SEAT_3D.available, toneHex, 0.14);
+  if (state === 'H') return SEAT_3D.held;
+  return SEAT_3D.booked;
 }
 
-/** How strongly a seat glows (0 = not at all): yours glow signal orange. */
+/** How strongly a seat glows (0 = not at all): yours glow softly blue. */
 export function seatGlow(state: MapSeatState, selected: boolean): number {
-  if (state === 'M') return 0.75;
-  if (selected) return 0.6;
+  if (state === 'M') return 0.5;
+  if (selected) return 0.42;
   return 0;
 }

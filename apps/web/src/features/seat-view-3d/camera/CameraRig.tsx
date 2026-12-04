@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Layout } from '@theatre-buddy/contracts';
 import type { Vec3 } from '@theatre-buddy/venue-geometry';
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Box3, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Box3, CatmullRomCurve3, type PerspectiveCamera, Vector3 } from 'three';
 import { keyAction } from '../interaction/keyboard';
 import { useLookAround } from '../interaction/useLookAround';
 import {
@@ -14,10 +14,17 @@ import {
   SEAT_FOV_DEG,
   type Look,
 } from './constraints';
-import { arcPoint } from './framing';
+import {
+  overviewPoints,
+  seatApproachPoints,
+  seatDeparturePoints,
+  seatHopPoints,
+  topDownPose,
+} from './flightPath';
 import { fitScreenFov, overviewMaxDistance, overviewPose, type OrbitPose } from './seatCamera';
 import {
   easeInOutCubic,
+  INTRO_HOLD_MS,
   transitionDuration,
   transitionKind,
   type TransitionKind,
@@ -28,8 +35,11 @@ export type ViewMode = 'overview' | 'seat';
 interface CameraRigProps {
   mode: ViewMode;
   seatId: string | null;
-  /** Validated seat pose; null when the seat can't be viewed (the rig stays in overview). */
-  seatPose: { eye: Vec3; target: Vec3 } | null;
+  /**
+   * Validated seat pose; null when the seat can't be viewed (the rig stays in overview).
+   * `rotationY` is the seat's own orientation (radians), which shapes the approach path.
+   */
+  seatPose: { eye: Vec3; target: Vec3; rotationY?: number } | null;
   /** The layout the overview frames (hall, screen and seats). */
   layout: Pick<Layout, 'hall' | 'screen' | 'seats'>;
   hall: Layout['hall'];
@@ -43,36 +53,35 @@ interface CameraRigProps {
   onTransition: (state: { active: boolean; dim: boolean }) => void;
 }
 
-interface Pose {
-  position: Vector3;
-  quaternion: Quaternion;
-}
-
 interface Flight {
   key: string;
-  from: Pose;
-  to: Pose;
+  /** The camera's path, walked at constant speed (arc-length parametrised). */
+  path: CatmullRomCurve3;
+  /** The point looked at when the flight starts and when it lands. */
+  fromTarget: Vector3;
+  toTarget: Vector3;
+  /** Share of the flight by which the gaze has fully turned to `toTarget`. */
+  gazeLead: number;
   duration: number;
-  /** Metres the path bows upwards at its middle (0 for a straight hop). */
-  lift: number;
+  /** A pause before moving (the opening top-down hold). */
+  delay: number;
   start: number | null;
 }
 
-const UP = new Vector3(0, 1, 0);
 const vec = (v: Vec3) => new Vector3(v.x, v.y, v.z);
-
-/** Camera orientation looking from `eye` at `target` (cameras look down their −z). */
-function poseLookingAt(eye: Vec3, target: Vec3): Pose {
-  const matrix = new Matrix4().lookAt(vec(eye), vec(target), UP);
-  return { position: vec(eye), quaternion: new Quaternion().setFromRotationMatrix(matrix) };
-}
 
 /**
  * Camera modes (docs/05 §6). Overview: orbit with drei CameraControls inside polar,
  * distance and target limits, framed to fit the viewport. Seat view: the camera is pinned
- * at the seat's eye and can only turn (yaw ±70°, pitch −25…+45°). Between them the rig
- * flies the camera itself on a gentle arc (eased, orientation by quaternion slerp), 900 ms,
- * or cuts when the user prefers reduced motion. Nothing is allocated per frame.
+ * at the seat's eye and can only turn (yaw ±70°, pitch −25…+45°).
+ *
+ * Between them the rig flies the camera itself, cinematically: the viewer opens on an
+ * elevated top-down view of the whole hall, holds a beat, then sweeps down behind the
+ * chosen seat, rises over its headrest and settles at the seated eye facing the screen
+ * (flightPath.ts). The path is a centripetal Catmull–Rom spline walked at constant speed
+ * with an ease in and out; the gaze eases from the hall to the screen ahead of the camera,
+ * so the horizon stays level and the move reads as one continuous shot. Reduced motion
+ * cuts instead. Nothing is allocated per frame.
  */
 export function CameraRig({
   mode,
@@ -95,6 +104,7 @@ export function CameraRig({
   // Re-frame only when the shape of the viewport really changes (rotation, full screen).
   const aspectBucket = Math.round(aspect * 10) / 10;
   const overview = useMemo(() => overviewPose(layout, aspectBucket), [layout, aspectBucket]);
+  const topDown = useMemo(() => topDownPose(layout, aspectBucket), [layout, aspectBucket]);
 
   const effective: ViewMode = mode === 'seat' && seatPose ? 'seat' : 'overview';
   const destination = effective === 'seat' ? `seat:${seatId}` : 'overview';
@@ -111,14 +121,18 @@ export function CameraRig({
   const look = useRef<Look>({ yaw: 0, pitch: base.pitch });
   const settledInSeat = effective === 'seat' && arrived === destination;
   // Scratch objects reused every frame.
-  const scratch = useRef({ point: { x: 0, y: 0, z: 0 }, from: { x: 0, y: 0, z: 0 } });
+  const scratch = useRef({
+    point: { x: 0, y: 0, z: 0 },
+    position: new Vector3(),
+    gaze: new Vector3(),
+  });
 
-  // The camera starts at the overview pose.
+  // The camera starts at the elevated top-down view (or the overview with reduced motion).
   useLayoutEffect(() => {
     const camera = get().camera as PerspectiveCamera;
-    const start = poseLookingAt(overview.position, overview.target);
-    camera.position.copy(start.position);
-    camera.quaternion.copy(start.quaternion);
+    const start = reducedMotion ? overview : topDown;
+    camera.position.set(start.position.x, start.position.y, start.position.z);
+    camera.lookAt(start.target.x, start.target.y, start.target.z);
     camera.fov = SEAT_FOV_DEG;
     camera.updateProjectionMatrix();
     // Only on mount: later poses are reached by flying.
@@ -127,28 +141,63 @@ export function CameraRig({
 
   // Fly (or cut) to the destination whenever it changes.
   const eyeKey = seatPose ? `${seatPose.eye.x},${seatPose.eye.y},${seatPose.eye.z}` : '';
+  const lastEye = useRef<Vec3 | null>(null);
+  const lastRotation = useRef(0);
   useEffect(() => {
-    const to =
-      effective === 'seat' && seatPose
-        ? poseLookingAt(seatPose.eye, seatPose.target)
-        : poseLookingAt(overview.position, overview.target);
-    // On first open the camera is already at the overview, so the first seat is a flight.
-    const kind: TransitionKind =
-      cameraMode.current === null
-        ? effective === 'seat' && !reducedMotion
-          ? 'flight'
-          : 'cut'
-        : transitionKind(cameraMode.current, effective, reducedMotion);
+    const toSeat = effective === 'seat' && seatPose !== null;
+    const toPosition = toSeat ? seatPose.eye : overview.position;
+    const toTarget = vec(toSeat ? seatPose.target : overview.target);
+    const opening = cameraMode.current === null;
+    // On first open the camera is at the top-down view, so even the first pose is a flight.
+    const kind: TransitionKind = opening
+      ? reducedMotion
+        ? 'cut'
+        : 'flight'
+      : transitionKind(cameraMode.current, effective, reducedMotion);
     const { camera } = get();
+    const from: Vec3 = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+    const fromMode = cameraMode.current;
     cameraMode.current = effective;
     look.current = { yaw: 0, pitch: base.pitch };
-    const distance = camera.position.distanceTo(to.position);
+
+    // Where the camera is looking now, at about the distance of the new target, so the
+    // gaze starts exactly where it is.
+    const forward = new Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const fromTarget = camera.position
+      .clone()
+      .addScaledVector(forward, Math.max(2, camera.position.distanceTo(toTarget)));
+
+    let points: Vec3[];
+    let gazeLead = 0.7;
+    if (kind === 'cut') {
+      points = [from, toPosition];
+    } else if (kind === 'hop' && toSeat && lastEye.current) {
+      points = seatHopPoints(lastEye.current, seatPose.eye, hall);
+      gazeLead = 1;
+    } else if (toSeat) {
+      points = seatApproachPoints(from, seatPose.eye, seatPose.rotationY ?? 0, hall);
+    } else if (fromMode === 'seat' && lastEye.current) {
+      points = seatDeparturePoints(lastEye.current, overview.position, lastRotation.current, hall);
+      points[0] = from;
+      gazeLead = 0.55;
+    } else {
+      points = overviewPoints(from, overview.position);
+    }
+    if (toSeat) {
+      lastEye.current = seatPose.eye;
+      lastRotation.current = seatPose.rotationY ?? 0;
+    }
+    const path = new CatmullRomCurve3(points.map(vec), false, 'centripetal');
+    path.arcLengthDivisions = 160;
+    path.updateArcLengths();
     flight.current = {
       key: destination,
-      from: { position: camera.position.clone(), quaternion: camera.quaternion.clone() },
-      to,
-      duration: transitionDuration(kind),
-      lift: kind === 'flight' ? Math.min(4, distance * 0.12) : 0,
+      path,
+      fromTarget,
+      toTarget,
+      gazeLead,
+      duration: transitionDuration(kind, effective),
+      delay: opening && kind === 'flight' ? INTRO_HOLD_MS : 0,
       start: null,
     };
     onTransition({ active: kind !== 'cut', dim: kind === 'flight' && effective === 'seat' });
@@ -165,18 +214,24 @@ export function CameraRig({
         current.start = now;
         setArrived(null); // a new flight: orbit controls step aside until it lands
       }
-      const t = current.duration === 0 ? 1 : (now - current.start) / current.duration;
-      const eased = easeInOutCubic(t);
-      const { point, from } = scratch.current;
-      from.x = current.from.position.x;
-      from.y = current.from.position.y;
-      from.z = current.from.position.z;
-      arcPoint(from, current.to.position, eased, current.lift, point);
-      camera.position.set(point.x, point.y, point.z);
-      camera.quaternion.slerpQuaternions(current.from.quaternion, current.to.quaternion, eased);
+      const elapsed = now - current.start - current.delay;
+      const { position, gaze } = scratch.current;
+      if (elapsed < 0) {
+        // The opening hold: stay on the top-down view.
+        invalidate();
+        return;
+      }
+      const t = current.duration === 0 ? 1 : Math.min(1, elapsed / current.duration);
+      if (t >= 1) position.copy(current.path.points[current.path.points.length - 1]!);
+      else current.path.getPointAt(easeInOutCubic(t), position);
+      gaze.lerpVectors(
+        current.fromTarget,
+        current.toTarget,
+        easeInOutCubic(Math.min(1, t / current.gazeLead)),
+      );
+      camera.position.copy(position);
+      camera.lookAt(gaze);
       if (t >= 1) {
-        camera.position.copy(current.to.position);
-        camera.quaternion.copy(current.to.quaternion);
         flight.current = null;
         setArrived(current.key);
         onTransition({ active: false, dim: false });

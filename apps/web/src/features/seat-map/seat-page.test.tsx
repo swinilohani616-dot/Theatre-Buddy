@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Recommendation } from '@theatre-buddy/contracts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MOVIE, PUNE, SHOW, SHOW_ID, VENUE } from '../../test/fixtures';
 import { makeLayout, makeSeatMap, PRICES } from '../../test/layout-fixture';
 import { mockApi, renderRoute } from '../../test/render';
@@ -114,6 +114,50 @@ describe('pay bar', () => {
     fireEvent.click(seat('B4'));
     fireEvent.click(seat('B5'));
     expect(payBar()).toBeNull();
+  });
+});
+
+describe('3D view from the map', () => {
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  /** Every media query reports not matching: a screen narrower than any breakpoint. */
+  function narrowScreen() {
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+  }
+
+  it('opens for a seat chosen with the pointer, on a narrow screen too', async () => {
+    narrowScreen();
+    sessionStorage.setItem('tb:seat-count', '2');
+    const { router } = setup();
+    await screen.findByRole('group', { name: /Seat map/ });
+
+    fireEvent.pointerDown(seat('B4'));
+    fireEvent.click(seat('B4'));
+
+    await waitFor(() => expect(router.state.location.search).toBe('?view=B4'));
+    expect(await screen.findByRole('heading', { name: 'View from B4' })).toBeTruthy();
+  });
+
+  it('does not open for a seat chosen with the keyboard', async () => {
+    sessionStorage.setItem('tb:seat-count', '2');
+    const { router } = setup();
+    await screen.findByRole('group', { name: /Seat map/ });
+
+    fireEvent.keyDown(seat('B4'), { key: 'Enter' });
+    expect(seat('B4').getAttribute('aria-pressed')).toBe('true');
+    expect(router.state.location.search).toBe('');
   });
 });
 
