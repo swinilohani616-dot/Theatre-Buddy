@@ -1,8 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npx --yes pnpm@12.26.0 install --frozen-lockfile",
-  "buildCommand": "npx --yes pnpm@12.26.0 --filter @theatre-buddy/web build",
+  "installCommand": "NODE_ENV=development npx --yes pnpm@12.26.0 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@12.26.0 --filter @theatre-buddy/api build && npx --yes pnpm@12.26.0 --filter @theatre-buddy/web build",
   "outputDirectory": "apps/web/dist",
-  "rewrites": [{ "source": "/((?!api/|health|socket\\.io/).*)", "destination": "/index.html" }]
+  "regions": ["sin1"],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "apps/api/dist/**/*.js"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/health/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/|health/|socket\\.io/).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

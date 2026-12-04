@@ -40,7 +40,9 @@ describe('loadConfig', () => {
       email: {
         smtpUrl: 'smtp://localhost:1025',
         from: 'Theatre Buddy <tickets@theatrebuddy.local>',
+        configured: false,
       },
+      demo: false,
       web: { baseUrl: 'http://localhost:5173' },
     });
   });
@@ -163,6 +165,28 @@ describe('loadConfig', () => {
         expect(issues).toMatch(/TICKET_SIGNING_PRIVATE_KEY is required/);
         expect(issues).toMatch(/SMTP_URL is required/);
       }
+    });
+
+    it('DEMO_MODE allows simulated payments and no SMTP in production, and only then', () => {
+      const demo = {
+        ...VALID,
+        NODE_ENV: 'production',
+        AUTH_JWT_PRIVATE_KEY: PEM,
+        TICKET_SIGNING_PRIVATE_KEY: PEM,
+        PAYMENT_PROVIDER: 'FAKE',
+      };
+      const config = loadConfig({ ...demo, DEMO_MODE: 'true' });
+      expect(config.demo).toBe(true);
+      expect(config.payments.provider).toBe('FAKE');
+      expect(config.email.configured).toBe(false);
+      // Off by default: production keeps refusing both.
+      expect(() => loadConfig(demo)).toThrow(/PAYMENT_PROVIDER=FAKE is not allowed/);
+      expect(() => loadConfig({ ...demo, DEMO_MODE: 'false' })).toThrow(/SMTP_URL is required/);
+      // Demo mode never waives the signing keys.
+      expect(() =>
+        loadConfig({ ...demo, DEMO_MODE: 'true', TICKET_SIGNING_PRIVATE_KEY: '' }),
+      ).toThrow(/TICKET_SIGNING_PRIVATE_KEY is required/);
+      expect(() => loadConfig({ ...VALID, DEMO_MODE: 'yes' })).toThrow(/DEMO_MODE/);
     });
 
     it('parses one-line ticket keys and a comma-separated list of retired public keys', () => {

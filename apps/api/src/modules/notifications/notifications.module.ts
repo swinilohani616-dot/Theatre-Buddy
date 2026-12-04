@@ -1,7 +1,8 @@
 import { Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import type { AppConfig } from '../../platform/config/config.schema.js';
 import { APP_CONFIG } from '../../platform/config/config.module.js';
-import { EMAIL_SENDER, SmtpEmailSender, type EmailSender } from './smtp-email-sender.js';
+import { createEmailSender } from './log-only-email-sender.js';
+import { EMAIL_SENDER, type EmailSender } from './smtp-email-sender.js';
 
 /**
  * Email delivery. Inject with `@Inject(EMAIL_SENDER)`. The SMTP connection is opened lazily on
@@ -12,7 +13,7 @@ import { EMAIL_SENDER, SmtpEmailSender, type EmailSender } from './smtp-email-se
   providers: [
     {
       provide: EMAIL_SENDER,
-      useFactory: (config: AppConfig) => new SmtpEmailSender(config.email),
+      useFactory: (config: AppConfig) => createEmailSender(config),
       inject: [APP_CONFIG],
     },
   ],

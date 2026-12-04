@@ -6,7 +6,7 @@ import { REDACT_PATHS } from './platform/logging/logger-options.js';
 import { ingestWebhook } from './modules/payments/application/webhooks.js';
 import { createPaymentProvider } from './modules/payments/payments.module.js';
 import { FakeWebhookLoopback } from './modules/payments/providers/fake-webhook-loopback.js';
-import { SmtpEmailSender } from './modules/notifications/smtp-email-sender.js';
+import { createEmailSender } from './modules/notifications/log-only-email-sender.js';
 import { createTicketSigner } from './modules/ticketing/ticketing.module.js';
 import { WorkerRuntime } from './worker-runtime.js';
 
@@ -36,7 +36,7 @@ async function bootstrap(): Promise<void> {
   const provider = createPaymentProvider(config, loopback, pool);
   loopback.attach((delivery) => ingestWebhook(pool, provider, delivery.rawBody, delivery.headers));
   const signer = createTicketSigner(config);
-  const sender = new SmtpEmailSender(config.email);
+  const sender = createEmailSender(config, logger);
 
   const worker = new WorkerRuntime({
     pool,

@@ -52,6 +52,15 @@ export const envSchema = z
       .transform((value) => value === 'true'),
     /** Number of reverse proxies in front of the API, so client IPs are read correctly. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    /**
+     * A public demo deployment (e.g. the hosted showcase on Vercel). Allows simulated
+     * payments and running without SMTP in production, so anyone can try a full booking for
+     * free. Never set this on a deployment that takes real money.
+     */
+    DEMO_MODE: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
     /** Port of the worker's status endpoint (GET /health); 0 disables it. */
     WORKER_STATUS_PORT: z.coerce.number().int().min(0).max(65_535).default(0),
 
@@ -147,7 +156,7 @@ export const envSchema = z
       }
     }
     if (env.NODE_ENV === 'production') {
-      if (env.PAYMENT_PROVIDER === 'FAKE') {
+      if (env.PAYMENT_PROVIDER === 'FAKE' && !env.DEMO_MODE) {
         ctx.addIssue({
           code: 'custom',
           path: ['PAYMENT_PROVIDER'],
@@ -161,7 +170,7 @@ export const envSchema = z
           message: 'TICKET_SIGNING_PRIVATE_KEY is required in production (run `pnpm auth:keygen`)',
         });
       }
-      if (!env.SMTP_URL) {
+      if (!env.SMTP_URL && !env.DEMO_MODE) {
         ctx.addIssue({
           code: 'custom',
           path: ['SMTP_URL'],
@@ -203,7 +212,10 @@ export interface AppConfig {
     /** Retired keys that still verify. */
     verifyPublicKeyPems: string[];
   };
-  email: { smtpUrl: string; from: string };
+  /** `configured`: SMTP_URL was set (otherwise smtpUrl is the local Mailpit default). */
+  email: { smtpUrl: string; from: string; configured: boolean };
+  /** Public demo deployment (DEMO_MODE): simulated payments, email only if SMTP is set. */
+  demo: boolean;
   /** The web app's public URL, without a trailing slash. */
   web: { baseUrl: string };
 }

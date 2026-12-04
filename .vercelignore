@@ -7,3 +7,5 @@
 .env.*
 !.env.example
 *.log
+*.tsbuildinfo
+.vite

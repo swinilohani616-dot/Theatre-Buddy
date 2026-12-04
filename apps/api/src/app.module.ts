@@ -28,7 +28,11 @@ import { AdminOperationsModule } from './modules/admin-operations/admin-operatio
  */
 @Module({})
 export class AppModule {
-  static forRoot(config: AppConfig): DynamicModule {
+  /**
+   * `realtime: false` leaves out the Socket.IO gateway and its LISTEN connection (serverless
+   * hosting, where no process stays up to hold them); the web app then polls seat states.
+   */
+  static forRoot(config: AppConfig, options: { realtime?: boolean } = {}): DynamicModule {
     return {
       module: AppModule,
       imports: [
@@ -45,7 +49,7 @@ export class AppModule {
         GroupSeatingModule,
         DiscoveryModule,
         ReservationsModule,
-        RealtimeModule,
+        ...(options.realtime === false ? [] : [RealtimeModule]),
         PaymentsModule,
         TicketingModule,
         NotificationsModule,

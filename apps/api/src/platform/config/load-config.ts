@@ -54,7 +54,12 @@ export function loadConfig(rawEnv: Record<string, string | undefined>): AppConfi
       verifyPublicKeyPems: env.TICKET_VERIFY_PUBLIC_KEYS,
     },
     // Mailpit (infra/docker) in development; required in production (validated).
-    email: { smtpUrl: env.SMTP_URL ?? 'smtp://localhost:1025', from: env.EMAIL_FROM },
+    email: {
+      smtpUrl: env.SMTP_URL ?? 'smtp://localhost:1025',
+      from: env.EMAIL_FROM,
+      configured: env.SMTP_URL !== undefined,
+    },
+    demo: env.DEMO_MODE,
     web: { baseUrl: env.WEB_BASE_URL },
   };
 }

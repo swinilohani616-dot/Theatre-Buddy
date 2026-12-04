@@ -20,7 +20,7 @@ export default tseslint.config(
   {
     languageOptions: {
       parserOptions: {
-        projectService: { allowDefaultProject: ['eslint.config.js', 'apps/*/scripts/*.mjs'] },
+        projectService: { allowDefaultProject: ['eslint.config.js', 'apps/*/scripts/*.mjs', 'api/*.js'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },
