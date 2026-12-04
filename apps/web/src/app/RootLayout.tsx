@@ -1,5 +1,9 @@
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Wordmark } from '../design-system/Wordmark';
+import { IntroExperience } from '../features/intro/IntroExperience';
+import { markIntroSeen, shouldShowIntro } from '../features/intro/intro-state';
 import { ApiStatusIndicator } from '../features/status/ApiStatusIndicator';
 import { DataAttribution } from './DataAttribution';
 import { SiteHeader } from './SiteHeader';
@@ -49,9 +53,54 @@ function SiteFooter() {
   );
 }
 
+/**
+ * The animated introduction over the site, on entry at the home page (features/intro).
+ * Decided once, when the site first renders; the site behind it is inert until the visitor
+ * enters, and the page does not scroll until the exit sequence has finished.
+ */
+function useIntro() {
+  const location = useLocation();
+  const [open, setOpen] = useState(() => shouldShowIntro(location.pathname, location.search));
+  const [covering, setCovering] = useState(open);
+  useEffect(() => {
+    if (!covering) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = previous;
+    };
+  }, [covering]);
+  return {
+    open,
+    covering,
+    enter: () => {
+      markIntroSeen();
+      setOpen(false);
+    },
+    done: () => setCovering(false),
+  };
+}
+
 export function RootLayout() {
+  const intro = useIntro();
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+    <>
+      <AnimatePresence onExitComplete={intro.done}>
+        {intro.open && <IntroExperience key="intro" onEnter={intro.enter} />}
+      </AnimatePresence>
+      <SiteShell inert={intro.open} />
+    </>
+  );
+}
+
+function SiteShell({ inert }: { inert: boolean }) {
+  return (
+    <div
+      inert={inert}
+      aria-hidden={inert || undefined}
+      className="flex min-h-dvh flex-col bg-canvas text-ink"
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-signal focus:px-4 focus:py-2.5 focus:font-ui focus:font-semibold focus:text-night"
