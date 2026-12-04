@@ -14,8 +14,8 @@ Legend: `[x]` done and verified · `[ ]` pending · `[!]` blocked (reason given)
 | 5. 3D theatre experience                | ✅ Complete, awaiting approval     |
 | 6. Real-time reservation engine         | ✅ Complete, awaiting approval     |
 | 7. Payment and tickets                  | ✅ Complete, awaiting approval     |
-| 8. Admin dashboard                      | Pending                            |
-| 9. Testing and deployment               | Pending                            |
+| 8. Admin dashboard                      | ✅ Complete, awaiting approval     |
+| 9. Testing and deployment               | In progress: live demo deployed    |
 
 ---
 
