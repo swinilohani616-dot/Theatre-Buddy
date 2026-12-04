@@ -1,0 +1,9 @@
+# Vercel uploads the working tree; keep local-only and generated files out.
+.claude
+**/node_modules
+**/dist
+**/coverage
+.env
+.env.*
+!.env.example
+*.log
