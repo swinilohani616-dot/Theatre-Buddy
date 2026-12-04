@@ -18,14 +18,14 @@ export function TextField({ label, error, hint, className = '', ...props }: Text
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <label htmlFor={id} className="font-ui text-sm font-medium text-ink-muted">
         {label}
       </label>
       <input
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`min-h-11 rounded-md border bg-paper px-3 py-2.5 text-ink placeholder:text-ink-muted hover:border-ink-muted focus-visible:border-ink ${
+        className={`min-h-12 rounded-md border bg-paper px-3.5 py-2.5 text-ink transition-colors duration-200 placeholder:text-ink-faint hover:border-ink-faint focus-visible:border-gold ${
           error ? 'border-danger' : 'border-line'
         }`}
         {...props}

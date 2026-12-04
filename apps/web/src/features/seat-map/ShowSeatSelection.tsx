@@ -315,8 +315,9 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
       {live === 'paused' && (
         <p
           role="status"
-          className="self-start rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-muted"
+          className="flex items-center gap-2 self-start rounded-sm border border-line px-3 py-1.5 font-ui text-xs text-ink-muted"
         >
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
           Live updates paused. Seat states refresh every {SEAT_MAP_REFRESH_MS / 1000} seconds.
         </p>
       )}
@@ -346,10 +347,11 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
       {/* With the 3D view open the stage takes the full width (map and view side by side on
           wide screens) and the selection panels move below it. */}
       <div className={`grid gap-6 ${viewerOpen ? '' : 'lg:grid-cols-[minmax(0,1fr)_21rem]'}`}>
-        {/* The stage: the black auditorium box with the seat map and the 3D view. */}
-        <div className="focus-on-dark flex min-w-0 flex-col gap-4 rounded-lg bg-stage p-3 text-bone sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl text-bone">Choose your seats</h2>
+        {/* The stage: the auditorium box with the seat map and the 3D view. Its padding and
+            the grids inside are unchanged, so the 3D view keeps exactly the same size. */}
+        <div className="focus-on-dark flex min-w-0 flex-col gap-4 rounded-lg bg-stage p-3 text-bone ring-1 ring-stage-line shadow-[0_40px_120px_-60px_rgb(197_160_89/0.25)] sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-3xl font-light text-bone">Choose your seats</h2>
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
@@ -357,16 +359,19 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
               aria-label={
                 count ? `Number of seats: ${count}. Change` : 'Choose the number of seats'
               }
-              className="flex min-h-11 items-center gap-2 rounded-md border border-stage-line bg-stage-raised px-3 text-sm text-bone hover:border-bone-muted disabled:opacity-50"
+              className="group flex min-h-11 items-center gap-3 rounded-md border border-stage-line px-4 font-ui text-sm text-bone transition-colors duration-200 hover:border-gold disabled:opacity-50"
             >
-              <span className="font-semibold">{count ? seatsText(count) : 'How many seats?'}</span>
-              <span className="text-bone-muted underline underline-offset-2">Change</span>
+              <span className="font-medium">{count ? seatsText(count) : 'How many seats?'}</span>
+              <span aria-hidden="true" className="h-4 w-px bg-stage-line" />
+              <span className="text-gold transition-colors group-hover:text-gold-soft">Change</span>
             </button>
           </div>
 
           <div className={`grid gap-4 ${viewerOpen ? 'xl:grid-cols-2' : ''}`}>
             {viewerOpen && layout.data && seatView.label && (
-              <div className="min-w-0 xl:order-last">
+              // `theme-classic` keeps the 3D view exactly as it was before the Lumina redesign:
+              // it restores the previous design tokens, fonts and text styles inside it.
+              <div className="theme-classic focus-on-dark min-w-0 text-bone xl:order-last">
                 <SeatViewer
                   layout={layout.data}
                   model={model}
@@ -404,7 +409,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
               <p
                 role="status"
                 aria-live="polite"
-                className={`min-h-5 text-sm text-bone ${notice ? 'border-l-2 border-signal pl-2' : ''}`}
+                className={`min-h-5 text-sm text-bone ${notice ? 'border-l border-gold pl-3' : ''}`}
               >
                 {notice}
               </p>
@@ -418,11 +423,12 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
         >
           <aside
             aria-label="Your selection"
-            className="flex flex-col gap-5 rounded-lg border border-line bg-paper p-5"
+            className="flex flex-col gap-5 rounded-lg border border-line bg-paper p-6"
           >
+            <h2 className="font-display text-2xl font-light">Your selection</h2>
             {reservation.current && heldSummary ? (
               <div>
-                <p className="font-semibold">Your seats are reserved</p>
+                <p className="font-medium text-gold-soft">Your seats are reserved</p>
                 <p className="mt-1 text-sm text-ink-muted">
                   {heldSummary.groups.map(groupLabel).join(', ')}. Complete your booking from the
                   bar at the bottom of the page.
@@ -440,7 +446,7 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
                 }}
               />
             )}
-            <div className="border-t border-line pt-4">
+            <div className="border-t border-line pt-5">
               <ViewFromSeatButton
                 seat={entrySeat}
                 open={viewed !== null && viewed.id === entrySeat?.id}
@@ -449,11 +455,11 @@ export function ShowSeatSelection({ show }: { show: ShowDetail & { layoutId: str
                 }
               />
             </div>
-            <div className="hidden border-t border-line pt-4 lg:block">
+            <div className="hidden border-t border-line pt-5 lg:block">
               <SeatInfo seat={hovered} />
             </div>
           </aside>
-          <div ref={finderRef} className="scroll-mt-4 rounded-lg border border-line bg-paper p-5">
+          <div ref={finderRef} className="scroll-mt-24 rounded-lg border border-line bg-paper p-6">
             <GroupFinder
               showId={show.id}
               seatMapVersion={seatMap.data?.version}

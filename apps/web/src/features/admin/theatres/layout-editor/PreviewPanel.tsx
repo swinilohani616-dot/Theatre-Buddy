@@ -97,7 +97,11 @@ export function PreviewPanel({ layout, model, unavailableReason, activeRow, onSe
             </p>
           </>
         ) : (
-          <Preview3D layout={layout} model={model} onPick={onPick} />
+          // The 3D preview keeps its original look: `theme-classic` restores the previous
+          // design tokens for everything inside it (design-system/theme.css).
+          <div className="theme-classic -m-3 rounded-lg bg-house-900 p-3">
+            <Preview3D layout={layout} model={model} onPick={onPick} />
+          </div>
         )}
       </div>
     </section>

@@ -101,7 +101,7 @@ export function Sheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-ink/55 motion-safe:animate-[fade-in_220ms_ease-out]"
+        className="absolute inset-0 bg-night/75 backdrop-blur-sm motion-safe:animate-[fade-in_260ms_ease-out]"
         onClick={() => onClose()}
       />
       <div
@@ -111,11 +111,12 @@ export function Sheet({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`relative flex max-h-[90dvh] w-full flex-col rounded-t-[var(--radius-sheet)] border border-line bg-paper text-ink motion-safe:animate-[sheet-in_220ms_var(--ease-panel)] sm:rounded-lg ${widths[size]}`}
+        className={`relative flex max-h-[90dvh] w-full flex-col rounded-t-[var(--radius-sheet)] border border-line bg-paper text-ink shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)] motion-safe:animate-[sheet-in_320ms_var(--ease-lumina)] sm:rounded-lg ${widths[size]}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line px-5 pt-5 pb-4">
+        <div aria-hidden="true" className="rule-gold absolute inset-x-6 top-0 sm:inset-x-10" />
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 pt-6 pb-4">
           <div>
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className="font-display text-2xl leading-tight font-light">
               {title}
             </h2>
             {description && (
@@ -128,14 +129,14 @@ export function Sheet({
             type="button"
             onClick={() => onClose()}
             aria-label="Close"
-            className="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-sunk"
+            className="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-sunk hover:text-gold-soft"
           >
             <Icon name="close" />
           </button>
         </div>
         <div data-sheet-content className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
-          {footer && <div className="border-t border-line px-5 py-4">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+          {footer && <div className="border-t border-line px-6 py-4">{footer}</div>}
         </div>
       </div>
     </div>,

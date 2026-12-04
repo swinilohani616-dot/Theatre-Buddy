@@ -9,7 +9,7 @@ export function Skeleton({ className = '', tone = 'paper' }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md motion-reduce:animate-none ${
+      className={`animate-pulse rounded-md [animation-duration:2.2s] motion-reduce:animate-none ${
         tone === 'stage' ? 'bg-stage-raised' : 'bg-sunk'
       } ${className}`}
     />

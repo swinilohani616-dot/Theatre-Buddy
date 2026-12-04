@@ -1,10 +1,21 @@
 /*
- * Theatre Buddy design tokens (docs/11-design-system.md, docs/13-redesign.md).
- * "A bright lobby around a black auditorium": a warm bone page with ink type and a signal
- * orange for actions (palette after tovmach.com), while the seat map and the 3D view sit in
- * a black "stage" box, like a dark theatre inside the lobby.
+ * Theatre Buddy design tokens: Lumina premium minimalism.
+ * A night-black house with one metallic gold for the next step in a flow, editorial serif
+ * headlines (Crimson Pro), a quiet sans for reading (Public Sans) and a geometric grotesk for
+ * interface text and ticket data (Space Grotesk).
+ *
+ * The token NAMES are semantic and unchanged from docs/11 and docs/13 (canvas = page,
+ * paper = surfaces, ink = primary text, signal = the primary action, stage = the seat map
+ * box), so every page picks up the new values. `.theme-classic` (bottom of this file)
+ * restores the previous values for the 3D seat view and the admin console, which must
+ * render exactly as before.
  */
 /* Self-hosted, OFL-licensed fonts (no third-party font requests). */
+@import '@fontsource-variable/crimson-pro/wght.css';
+@import '@fontsource-variable/crimson-pro/wght-italic.css';
+@import '@fontsource-variable/public-sans';
+@import '@fontsource-variable/space-grotesk';
+/* The previous faces, still used inside `.theme-classic` (3D seat view, admin). */
 @import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/hanken-grotesk';
 @import '@fontsource-variable/jetbrains-mono';
@@ -14,66 +25,72 @@
   /* Remove Tailwind's default palette so only design-system colours can be used. */
   --color-*: initial;
 
-  /* Lobby (light page). */
-  --color-canvas: #eeede8; /* page background */
-  --color-paper: #faf9f6; /* cards, sheets, inputs */
-  --color-sunk: #e4e2db; /* hover, pressed, quiet fills */
-  --color-line: #cfccc2; /* borders and dividers */
-  --color-ink: #0d0d0d; /* primary text, top bar */
-  --color-ink-soft: #222220; /* raised dark surfaces */
-  --color-ink-muted: #484640; /* secondary text (8.0:1 on canvas) */
-  --color-ink-faint: #8a877d; /* disabled text, placeholders (graphics only) */
+  /* The house: night page, slightly raised surfaces, warm hairlines. */
+  --color-canvas: #080808; /* page background */
+  --color-paper: #111111; /* surfaces: panels, sheets, inputs */
+  --color-sunk: #1a1917; /* hover, pressed, quiet fills */
+  --color-line: #2a2723; /* hairline borders and dividers */
+  --color-ink: #ffffff; /* primary text */
+  --color-ink-soft: #1f1d1a; /* raised surfaces, hover on the header */
+  --color-ink-muted: #a39e93; /* secondary text (7.6:1 on canvas) */
+  --color-ink-faint: #6e6a62; /* disabled, placeholders (graphics only) */
 
-  /* Actions. Ink text on signal (5.9:1); signal is never used for small text on bone. */
-  --color-signal: #ff4f1f;
-  --color-signal-deep: #d93d12; /* pressed */
-  --color-signal-text: #b8330c; /* signal as text on bone (5.1:1) */
-  --color-marquee: #f4c21b; /* "filling fast" and highlights, never for text */
+  /* Lumina gold. Night text on gold (8.4:1); gold as text on night (8.6:1). */
+  --color-gold: #c5a059;
+  --color-gold-deep: #b8860b;
+  --color-gold-soft: #e8d0a3;
+  --color-night: #080808; /* text on gold */
 
-  /* Stage (the black auditorium box: seat map and 3D view). */
-  --color-stage: #0d0d0d;
-  --color-stage-raised: #1a1a18;
-  --color-stage-line: #3a3935;
-  --color-bone: #eeede8; /* text on stage */
-  --color-bone-muted: #a9a69c; /* secondary text on stage */
+  /* Actions: the primary action is gold. */
+  --color-signal: #c5a059;
+  --color-signal-deep: #b8860b; /* pressed */
+  --color-signal-text: #c5a059; /* gold as text */
+  --color-marquee: #e8d0a3; /* "filling fast" and highlights */
 
-  /* Status. */
-  --color-success: #1f7a4a; /* available show times, confirmations (on bone) */
-  --color-success-bright: #3ccf7f; /* available seats on the stage */
-  --color-danger: #c42b14;
+  /* Stage (the seat map box). */
+  --color-stage: #0c0c0b;
+  --color-stage-raised: #161513;
+  --color-stage-line: #2e2b26;
+  --color-bone: #ffffff; /* text on stage */
+  --color-bone-muted: #a39e93; /* secondary text on stage */
 
-  /* Seat categories (graphics on the stage). */
-  --color-velvet: #e0607e; /* premium */
-  --color-lagoon: #4fc1b6; /* recliner */
-  --color-seat-blue: #4c7dff; /* your seats (selected or reserved), on the 2D map and in 3D */
+  /* Status, tuned for the dark house. */
+  --color-success: #7cc79a;
+  --color-success-bright: #3ccf7f; /* available seats: shared with the 3D view, unchanged */
+  --color-danger: #e2725b;
 
-  /*
-   * Legacy names from the first design, mapped to their light-theme equivalents so pages
-   * not yet migrated still read correctly. New code uses the names above.
-   */
-  --color-house-950: #eeede8;
-  --color-house-900: #faf9f6;
-  --color-house-800: #e4e2db;
-  --color-house-700: #d5d3cb;
-  --color-house-600: #cfccc2;
-  --color-house-500: #8a877d;
-  --color-projector: #0d0d0d;
-  --color-projector-muted: #484640;
-  --color-aisle: #ff4f1f;
-  --color-aisle-deep: #d93d12;
-  --color-velvet-text: #a3244a;
+  /* Seat categories and "your seats": shared with the 3D view, unchanged. */
+  --color-velvet: #e0607e;
+  --color-lagoon: #4fc1b6;
+  --color-seat-blue: #4c7dff;
+
+  /* Legacy names from the first design (admin pages), mapped to the house. */
+  --color-house-950: #080808;
+  --color-house-900: #111111;
+  --color-house-800: #1a1917;
+  --color-house-700: #24221f;
+  --color-house-600: #2a2723;
+  --color-house-500: #6e6a62;
+  --color-projector: #ffffff;
+  --color-projector-muted: #a39e93;
+  --color-aisle: #c5a059;
+  --color-aisle-deep: #b8860b;
+  --color-velvet-text: #ee8fa6;
 
   --color-transparent: transparent;
   --color-current: currentColor;
   --color-white: #ffffff;
 
-  /* Archivo at its condensed width for headlines and titles, expanded for the wordmark. */
-  --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
-  --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
-  /* Ticket data only: seat numbers, show times, prices, booking references. */
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  /* Editorial serif for headlines and titles. */
+  --font-display: 'Crimson Pro Variable', 'Crimson Pro', Georgia, serif;
+  /* Reading text. */
+  --font-sans: 'Public Sans Variable', 'Public Sans', system-ui, sans-serif;
+  /* Interface text: navigation, buttons, labels. */
+  --font-ui: 'Space Grotesk Variable', 'Space Grotesk', system-ui, sans-serif;
+  /* Ticket data: seat numbers, show times, prices, booking references (tabular figures). */
+  --font-mono: 'Space Grotesk Variable', 'Space Grotesk', ui-monospace, monospace;
 
-  /* 1.25 type scale on a 16px base. */
+  /* 1.25 type scale on a 16px base, with two editorial display steps. */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -83,23 +100,34 @@
   --text-3xl: 2.441rem;
   --text-4xl: 3.052rem;
   --text-5xl: 3.815rem;
+  --text-6xl: 4.768rem;
+  --text-7xl: 5.96rem;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-sheet: 16px;
+  /* Lumina is nearly square: soft corners, never pills on surfaces. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-sheet: 6px;
 
   --ease-panel: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-lumina: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   html {
-    color-scheme: light;
+    color-scheme: dark;
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    line-height: 1.55;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    /* Button hooks (design-system/Button.tsx); `.theme-classic` resets them. */
+    --btn-tracking: 0.015em;
+    --btn-duration: 180ms;
+    --btn-primary-hover: var(--color-gold-soft);
+    --btn-primary-ring: none;
   }
 
   h1,
@@ -108,19 +136,19 @@
     line-height: 1.1;
   }
 
-  /* Display type: condensed, heavy, tight (tovmach-style poster headlines). */
+  /* Display type: an editorial serif, light and slightly tight. */
   .font-display {
-    font-stretch: 72%;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    font-weight: 400;
+    letter-spacing: -0.012em;
+    font-optical-sizing: auto;
   }
 
   /*
-   * One visible focus style everywhere: a 2px ring with 2px offset, ink on the light page.
-   * Dark surfaces (top bar, stage) add `focus-on-dark` so the ring turns bone.
+   * One visible focus style everywhere: a 2px gold ring with 2px offset.
+   * `focus-on-dark` / `focus-on-light` still choose a ring for a subtree.
    */
   :focus-visible {
-    outline: 2px solid var(--focus-ring, var(--color-ink));
+    outline: 2px solid var(--focus-ring, var(--color-gold));
     outline-offset: 2px;
   }
 
@@ -139,12 +167,56 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The wordmark: Archivo at its widest and heaviest. Used nowhere else. */
+/* The wordmark: Crimson Pro, set a little open. Used nowhere else. */
 @utility font-wordmark {
   font-family: var(--font-display);
-  font-stretch: 125%;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Small interface labels: Space Grotesk, slightly tracked. Sentence case. */
+@utility label-ui {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted);
+}
+
+/* A gold hairline that fades out at both ends: section and summary dividers. */
+@utility rule-gold {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-gold) 20%,
+    var(--color-gold) 80%,
+    transparent
+  );
+  opacity: 0.45;
+}
+
+/* Frosted night glass for the sticky header and the pay bar. */
+@utility glass {
+  background-color: rgb(8 8 8 / 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* A faint film-grain texture over large night areas (hero, footer). Decorative only. */
+@utility grain {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
 }
 
 /* Hide scrollbars on horizontal rails that have their own arrow buttons (still scrollable). */
@@ -168,10 +240,91 @@
   }
 }
 
-/* Focus ring colour for a subtree: bone on ink / stage surfaces, ink back on paper inside them. */
+/* Focus ring colour for a subtree. */
 @utility focus-on-dark {
   --focus-ring: var(--color-bone);
 }
 @utility focus-on-light {
   --focus-ring: var(--color-ink);
+}
+
+/*
+ * `.theme-classic`: the design exactly as it was before Lumina. Applied around the 3D seat
+ * view (features/seat-view-3d) and the admin console, so their DOM overlays, buttons and
+ * type resolve every token to its previous value and render unchanged. Every value below
+ * is copied verbatim from the previous theme.css; do not edit them.
+ */
+@layer base {
+  .theme-classic {
+    color-scheme: light;
+    --color-canvas: #eeede8;
+    --color-paper: #faf9f6;
+    --color-sunk: #e4e2db;
+    --color-line: #cfccc2;
+    --color-ink: #0d0d0d;
+    --color-ink-soft: #222220;
+    --color-ink-muted: #484640;
+    --color-ink-faint: #8a877d;
+    --color-signal: #ff4f1f;
+    --color-signal-deep: #d93d12;
+    --color-signal-text: #b8330c;
+    --color-marquee: #f4c21b;
+    --color-stage: #0d0d0d;
+    --color-stage-raised: #1a1a18;
+    --color-stage-line: #3a3935;
+    --color-bone: #eeede8;
+    --color-bone-muted: #a9a69c;
+    --color-success: #1f7a4a;
+    --color-success-bright: #3ccf7f;
+    --color-danger: #c42b14;
+    --color-velvet: #e0607e;
+    --color-lagoon: #4fc1b6;
+    --color-seat-blue: #4c7dff;
+    --color-house-950: #eeede8;
+    --color-house-900: #faf9f6;
+    --color-house-800: #e4e2db;
+    --color-house-700: #d5d3cb;
+    --color-house-600: #cfccc2;
+    --color-house-500: #8a877d;
+    --color-projector: #0d0d0d;
+    --color-projector-muted: #484640;
+    --color-aisle: #ff4f1f;
+    --color-aisle-deep: #d93d12;
+    --color-velvet-text: #a3244a;
+    --color-white: #ffffff;
+    --font-display: 'Archivo Variable', 'Arial Narrow', sans-serif;
+    --font-sans: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-sheet: 16px;
+    /* Lumina-only hooks, set back to what the previous design rendered. */
+    --color-night: #0d0d0d; /* `text-night` = the previous ink text on signal */
+    --color-gold: #ff4f1f;
+    --color-gold-deep: #d93d12;
+    --color-gold-soft: #f4c21b;
+    --font-ui: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+    --btn-tracking: normal;
+    --btn-duration: 120ms;
+    --btn-primary-hover: #ff4f1f; /* = signal: the fill does not change on hover */
+    --btn-primary-ring: inset 0 0 0 2px #0d0d0d;
+    --focus-ring: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    color: var(--color-ink);
+    -moz-osx-font-smoothing: auto;
+    text-rendering: auto;
+  }
+
+  .theme-classic .font-display {
+    font-stretch: 72%;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-optical-sizing: auto;
+  }
+
+  .theme-classic :focus-visible {
+    outline-color: var(--focus-ring, var(--color-ink));
+  }
 }

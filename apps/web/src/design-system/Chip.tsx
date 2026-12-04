@@ -2,12 +2,12 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 const chipBase =
-  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-4 ' +
-  'text-sm whitespace-nowrap transition-colors duration-[120ms] ease-out sm:min-h-9 ' +
+  'inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-sm border px-4 ' +
+  'font-ui text-sm whitespace-nowrap transition-colors duration-200 ease-out sm:min-h-9 ' +
   'disabled:cursor-not-allowed disabled:opacity-45';
 
-const chipOff = 'border-line bg-paper text-ink hover:border-ink';
-const chipOn = 'border-ink bg-ink font-semibold text-bone';
+const chipOff = 'border-line text-ink-muted hover:border-gold hover:text-gold-soft';
+const chipOn = 'border-gold bg-gold/10 font-medium text-gold-soft';
 
 /** Classes for a chip-shaped control, for links or custom buttons that must match `Chip`. */
 export function chipClasses(selected = false, extra = ''): string {
@@ -57,7 +57,7 @@ export function Tag({
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]} ${className}`}
+      className={`inline-flex items-center rounded-sm border px-2 py-0.5 font-ui text-xs font-medium whitespace-nowrap ${tones[tone]} ${className}`}
     >
       {children}
     </span>

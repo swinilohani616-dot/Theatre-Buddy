@@ -2,8 +2,11 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 /**
- * - `primary`: signal fill, ink text (5.9:1). One per view: the next step in the flow.
- * - `secondary`: ink outline on paper.
+ * - `primary`: gold fill, night text (8.4:1). One per view: the next step in the flow.
+ * - `secondary`: a hairline outline that turns gold on hover.
+ *
+ * Lumina-only treatments (Space Grotesk, tracking, the soft-gold hover) go through CSS
+ * variables, which `.theme-classic` resets so the 3D seat view keeps its original buttons.
  * - `quiet` (alias `ghost`): text only, sunk on hover.
  * - `danger`: danger outline, for destructive actions.
  * - `stage`: bone outline for secondary actions inside the black stage box.
@@ -13,8 +16,9 @@ export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'ghost' | 'dange
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap ' +
-  'transition-colors duration-[120ms] ease-out disabled:cursor-not-allowed disabled:opacity-45 ' +
+  'inline-flex items-center justify-center gap-2 rounded-md font-ui font-semibold whitespace-nowrap ' +
+  'tracking-[var(--btn-tracking)] transition-colors duration-[var(--btn-duration)] ease-out ' +
+  'disabled:cursor-not-allowed disabled:opacity-45 ' +
   'aria-disabled:cursor-not-allowed aria-disabled:opacity-45';
 
 const sizes: Record<ButtonSize, string> = {
@@ -23,17 +27,19 @@ const sizes: Record<ButtonSize, string> = {
   lg: 'min-h-12 px-6 py-3 text-base',
 };
 
-const quiet = 'text-ink hover:bg-sunk active:bg-line';
+const quiet = 'text-ink hover:bg-sunk hover:text-gold-soft active:bg-line';
 
 const variants: Record<ButtonVariant, string> = {
-  // Ink on signal is 5.9:1. Hover adds an ink inset ring rather than darkening the fill,
-  // because ink on signal-deep is only 4.3:1; signal-deep is the momentary pressed state.
+  // Night on gold is 8.4:1. Hover lifts the fill to soft gold (Lumina) or adds an inset ring
+  // (classic); the deep gold is the momentary pressed state.
   primary:
-    'bg-signal text-ink hover:shadow-[inset_0_0_0_2px_var(--color-ink)] active:bg-signal-deep',
-  secondary: 'border border-ink bg-paper text-ink hover:bg-sunk active:bg-line',
+    'bg-signal text-night hover:bg-[var(--btn-primary-hover)] ' +
+    'hover:shadow-[var(--btn-primary-ring)] active:bg-signal-deep',
+  secondary:
+    'border border-line bg-transparent text-ink hover:border-gold hover:text-gold-soft active:bg-sunk',
   quiet,
   ghost: quiet,
-  danger: 'border border-danger bg-paper text-danger hover:bg-danger hover:text-paper',
+  danger: 'border border-danger bg-transparent text-danger hover:bg-danger hover:text-night',
   stage: 'focus-on-dark border border-bone-muted text-bone hover:border-bone hover:bg-stage-raised',
 };
 
@@ -85,7 +91,7 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 const iconTones = {
-  paper: 'border border-line bg-paper text-ink hover:border-ink',
+  paper: 'border border-line bg-paper text-ink hover:border-gold hover:text-gold-soft',
   ink: 'focus-on-dark text-bone hover:bg-ink-soft',
   stage: 'focus-on-dark border border-stage-line text-bone hover:border-bone',
 };

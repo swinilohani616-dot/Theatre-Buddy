@@ -6,8 +6,8 @@ import { InlineAlert } from './InlineAlert';
 /** An empty result is an invitation to act (docs/11 §9). */
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-line bg-paper/60 px-6 py-12 text-center">
-      <p className="font-semibold text-ink">{title}</p>
+    <div className="rounded-lg border border-line px-6 py-16 text-center">
+      <p className="font-display text-2xl font-light text-ink">{title}</p>
       {children && <div className="mt-2 text-sm text-ink-muted">{children}</div>}
     </div>
   );
