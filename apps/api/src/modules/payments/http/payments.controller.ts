@@ -38,6 +38,7 @@ import type { PaymentDeps } from '../application/record-payment-status.js';
 import { ingestWebhook } from '../application/webhooks.js';
 import { findPayment } from '../infrastructure/payments.repo.js';
 import { FakePaymentProvider } from '../providers/fake-payment.provider.js';
+import { FakeWebhookLoopback } from '../providers/fake-webhook-loopback.js';
 import { WebhookSignatureError } from '../providers/payment-provider.interface.js';
 
 /** Payments (docs/04 §9): attempts, the pending screen's status, and provider webhooks. */
@@ -46,6 +47,7 @@ export class PaymentsController {
   constructor(
     @Inject(CHECKOUT_DEPS) private readonly deps: PaymentDeps,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly loopback: FakeWebhookLoopback,
   ) {}
 
   @Post('bookings/:bookingId/payments')
@@ -116,9 +118,9 @@ export class PaymentsController {
   }
 
   /**
-   * The development payment page (PAYMENT_PROVIDER=FAKE only, never in production): the
-   * customer "pays" or has the card declined. The FAKE provider then sends its signed webhook
-   * to our webhook handling, exactly like a real provider would.
+   * The development payment page (PAYMENT_PROVIDER=FAKE only; in production only on a public
+   * demo, DEMO_MODE): the customer "pays" or has the card declined. The FAKE provider then
+   * sends its signed webhook to our webhook handling, exactly like a real provider would.
    */
   @Post('payments/fake/:paymentId/complete')
   @HttpCode(200)
@@ -128,7 +130,10 @@ export class PaymentsController {
     @Body(new ZodValidationPipe(fakePaymentCompleteRequestSchema)) body: FakePaymentCompleteRequest,
   ): Promise<FakePaymentCompleteResponse> {
     const provider = this.deps.provider;
-    if (!(provider instanceof FakePaymentProvider) || this.config.isProduction) {
+    if (
+      !(provider instanceof FakePaymentProvider) ||
+      (this.config.isProduction && !this.config.demo)
+    ) {
       throw new DomainError('NOT_FOUND');
     }
     const payment = await findPayment(this.deps.pool, paymentId);
@@ -145,6 +150,10 @@ export class PaymentsController {
         cause: error,
       });
     }
+    // The signed webhook is handed to our webhook handling asynchronously; finish that before
+    // answering, so it is stored even where the process may be frozen after the response
+    // (serverless hosting).
+    await this.loopback.settled();
     return { paymentId, status };
   }
 }

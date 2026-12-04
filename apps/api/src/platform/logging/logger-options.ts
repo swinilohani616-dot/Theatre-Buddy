@@ -12,6 +12,10 @@ const SAFE_REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/;
 export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
+  // Platform credentials forwarded by Vercel's edge (never useful in logs).
+  'req.headers["x-vercel-oidc-token"]',
+  'req.headers["x-vercel-proxy-signature"]',
+  'req.headers.forwarded',
   'res.headers["set-cookie"]',
   '*.password',
   '*.passwordHash',
