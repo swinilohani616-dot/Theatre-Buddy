@@ -10,6 +10,8 @@ An interactive seat booking platform for cinemas, and later theatres, auditorium
 
 > Status: **Phase 4 (intelligent group seating) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
+**Live demo: https://theatre-buddy.vercel.app.** Sign in as `asha@theatrebuddy.test` with password `demo-velvet-seats` to try a booking. Payments there are simulated, so nothing is charged. See [Live demo](#live-demo).
+
 ## Getting started
 
 Requirements: Node.js 24+, Docker (running), and pnpm via Corepack.
@@ -46,7 +48,9 @@ pnpm dev                    # web on http://localhost:5173, API on http://localh
 | `manager@theatrebuddy.test` | Manager of PVR Nexus |
 | `asha@theatrebuddy.test`    | Customer             |
 
-The password for all three is `demo-velvet-seats` (override with `SEED_DEMO_PASSWORD`). These accounts exist only in your local database.
+Locally, the password for all three is `demo-velvet-seats` (override with `SEED_DEMO_PASSWORD`).
+
+On the [live demo](#live-demo), only the customer account `asha@theatrebuddy.test` uses that password. The admin and manager passwords there were changed and are not published; ask the project owner if you need staff access.
 
 ### Catalog data: what is real
 
@@ -61,11 +65,53 @@ See [docs/12](docs/12-catalog-data-sources.md) for sources, licences and the sou
 
 **Starting over:** `pnpm db:seed` only adds, so data from older seeds (such as the former fictional demo theatres) stays. To wipe your local database and load the current catalog, run `pnpm db:reset --yes`. It drops all tables in the database named in `DATABASE_URL`, then migrates and seeds. It refuses without `--yes` or when `NODE_ENV=production`.
 
+## Live demo
+
+**https://theatre-buddy.vercel.app** runs this repository's `main` branch. Every push to `main` redeploys it, and other branches get preview deployments.
+
+### What differs from a real deployment
+
+The demo runs with `DEMO_MODE=true`, which a real deployment must never set:
+
+- **Payments are simulated** (`PAYMENT_PROVIDER=FAKE`). At checkout you choose "Pay successfully" or "Decline the card". Anyone can make a free booking, and tickets get real signed QR codes.
+- **No emails are sent** (no `SMTP_URL`). Confirmations are logged instead. Tickets are always in **My bookings**.
+- **Seat states refresh every 15 seconds** instead of live over WebSockets. Serverless functions don't keep a socket open.
+- **Show times are generated** a week ahead when the database is seeded, so they need refreshing weekly (see below).
+
+Without `DEMO_MODE`, production still refuses simulated payments and requires `SMTP_URL`, as before.
+
+### How it is hosted
+
+| Part                 | Where                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Web app (`apps/web`) | Static files on Vercel                                                                    |
+| API (`apps/api`)     | One Vercel Function at `/api` and `/health` ([api/index.js](api/index.js)), region `sin1` |
+| Database             | Neon Postgres (free plan, Singapore), connected to the Vercel project                     |
+| Background jobs      | No worker process; in demo mode the API runs the worker's jobs on demand before requests  |
+
+The function runs the same Nest app as `main.ts`, through [apps/api/src/serverless.ts](apps/api/src/serverless.ts), without the Socket.IO gateway. In demo mode, [apps/api/src/demo-jobs.ts](apps/api/src/demo-jobs.ts) runs the worker's jobs at most every 3 seconds, under the worker's leader lock: confirming paid bookings, releasing expired holds, expiring unpaid bookings and sending confirmations. Build and routing are in [vercel.json](vercel.json).
+
+Configuration is in the Vercel project's environment variables. The signing keys and the webhook secret are stored as sensitive values, which can't be read back. To replace them, generate new keys with `pnpm auth:keygen` and set them again. The Neon integration adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED`; the API uses the unpooled one.
+
+### Refreshing show times on the demo
+
+Seeding only adds data, so it is safe to run against the demo database. It refuses when `NODE_ENV=production`, so run it with development settings and the demo's database URL:
+
+```sh
+vercel env pull .env.demo --environment production      # needs access to the Vercel project
+pnpm --filter @theatre-buddy/api build
+cd apps/api && env -i PATH="$PATH" NODE_ENV=development \
+  DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' ../../.env.demo | cut -d= -f2- | tr -d '"')" \
+  node dist/database/seed.js
+rm ../../.env.demo                                       # it holds the database password
+```
+
 ## Repository layout
 
 ```
 apps/web            React SPA (customer site; /admin area from Phase 8)
 apps/api            NestJS API, database schema and migrations
+api/                Vercel Function entry for the hosted API (live demo)
 packages/contracts  API contract shared by web and api (Zod schemas, error codes)
 packages/venue-geometry  Hall coordinates, seat generation, layout validation, view metrics
 packages/group-seating   Group seat recommendation algorithm (pure, deterministic)
