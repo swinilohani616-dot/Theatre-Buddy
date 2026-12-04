@@ -130,7 +130,7 @@ export function CheckoutPage() {
         Back to seats
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-4xl">Checkout</h1>
+        <h1 className="font-display text-5xl font-light tracking-[-0.015em]">Checkout</h1>
         <div className="rounded-md border border-line bg-paper px-3 py-2">
           <DeadlineCountdown
             deadline={timedHold.hold.expiresAt}
@@ -157,7 +157,7 @@ export function CheckoutPage() {
             >
               {show.data ? (
                 <>
-                  <h2 id="checkout-show" className="font-display text-2xl">
+                  <h2 id="checkout-show" className="font-display text-3xl font-light">
                     {show.data.event.title}
                   </h2>
                   <p className="mt-1 text-sm text-ink-muted">
@@ -172,7 +172,7 @@ export function CheckoutPage() {
                   </p>
                 </>
               ) : (
-                <h2 id="checkout-show" className="font-display text-2xl">
+                <h2 id="checkout-show" className="font-display text-3xl font-light">
                   Your show
                 </h2>
               )}
@@ -206,7 +206,7 @@ export function CheckoutPage() {
             aria-labelledby="order-summary"
             className="flex flex-col gap-5 rounded-lg border border-line bg-paper p-5 md:sticky md:top-4"
           >
-            <h2 id="order-summary" className="font-display text-xl">
+            <h2 id="order-summary" className="font-display text-2xl font-light">
               Order summary
             </h2>
             <PriceBreakdown

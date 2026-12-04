@@ -25,7 +25,7 @@ export function StatusPage() {
   return (
     <section className="mx-auto w-full max-w-2xl px-6 py-12">
       <title>Service status – Theatre Buddy</title>
-      <h1 className="font-display text-3xl font-bold">Service status</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">Service status</h1>
       <p className="mt-2 text-projector-muted">
         Whether the Theatre Buddy servers are reachable right now. Checked every 30 seconds.
       </p>

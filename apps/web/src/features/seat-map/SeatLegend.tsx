@@ -61,7 +61,7 @@ function Swatch({
  */
 export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
   return (
-    <div className="flex flex-col gap-3 text-sm text-bone">
+    <div className="flex flex-col gap-4 border-t border-stage-line pt-4 font-ui text-sm text-bone md:flex-row md:items-start md:gap-8">
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <defs>
           <pattern
@@ -75,18 +75,21 @@ export function SeatLegend({ prices }: { prices: ShowDetail['prices'] }) {
           </pattern>
         </defs>
       </svg>
-      <ul aria-label="Seat categories" className="flex flex-wrap gap-x-5 gap-y-2">
+      <ul aria-label="Seat categories" className="flex flex-wrap gap-x-6 gap-y-2 md:shrink-0">
         {prices.map((category) => (
           <li key={category.id} className="flex items-center gap-2">
             <Swatch fill="transparent" stroke={stageOutline(category.colorHex)} />
             <span>
               {category.name}{' '}
-              <span className="tabular text-bone-muted">{formatMoney(category.price)}</span>
+              <span className="tabular text-gold-soft">{formatMoney(category.price)}</span>
             </span>
           </li>
         ))}
       </ul>
-      <ul aria-label="Seat states" className="flex flex-wrap gap-x-5 gap-y-2 text-bone-muted">
+      <ul
+        aria-label="Seat states"
+        className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-bone-muted md:border-l md:border-stage-line md:pl-8"
+      >
         <li className="flex items-center gap-2">
           <Swatch fill="transparent" stroke="var(--color-bone)" />
           Available

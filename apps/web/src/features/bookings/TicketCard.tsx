@@ -47,11 +47,13 @@ export function TicketCard({
   return (
     <li
       aria-label={`Ticket for seat ${ticket.seatLabel}`}
-      className="relative flex flex-col overflow-hidden rounded-lg bg-stage text-bone sm:flex-row"
+      className="relative flex flex-col overflow-hidden rounded-lg bg-stage text-bone ring-1 ring-gold/30 sm:flex-row"
     >
       <div className={`flex flex-1 flex-col gap-4 p-5 sm:p-6 ${voided ? 'opacity-60' : ''}`}>
         <div className="flex items-start justify-between gap-3">
-          <p className="font-display text-2xl leading-tight">{booking.show.eventTitle}</p>
+          <p className="font-display text-3xl leading-tight font-light">
+            {booking.show.eventTitle}
+          </p>
           <p
             className={`shrink-0 rounded-sm border px-2 py-0.5 text-xs font-semibold ${
               ticket.status === 'VALID'
@@ -64,25 +66,29 @@ export function TicketCard({
         </div>
         <dl className="grid grid-cols-3 gap-x-4 gap-y-3">
           <div>
-            <dt className="text-xs text-bone-muted">Seat</dt>
-            <dd className="font-mono text-3xl leading-none font-semibold">{ticket.seatLabel}</dd>
+            <dt className="font-ui text-xs text-bone-muted">Seat</dt>
+            <dd className="font-mono text-3xl leading-none font-medium text-gold-soft">
+              {ticket.seatLabel}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs text-bone-muted">Row</dt>
-            <dd className="font-mono text-3xl leading-none font-semibold">{parts?.row ?? '–'}</dd>
+            <dt className="font-ui text-xs text-bone-muted">Row</dt>
+            <dd className="font-mono text-3xl leading-none font-medium text-gold-soft">
+              {parts?.row ?? '–'}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs text-bone-muted">Class</dt>
+            <dt className="font-ui text-xs text-bone-muted">Class</dt>
             <dd className="text-sm leading-tight">{ticket.category}</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-xs text-bone-muted">Show</dt>
+            <dt className="font-ui text-xs text-bone-muted">Show</dt>
             <dd className="font-mono text-sm">
               {formatDateTime(booking.show.startsAt, booking.show.timezone)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-bone-muted">Booking ref</dt>
+            <dt className="font-ui text-xs text-bone-muted">Booking ref</dt>
             <dd className="font-mono text-sm">{booking.bookingRef}</dd>
           </div>
         </dl>
@@ -94,14 +100,14 @@ export function TicketCard({
       {/* The perforation, with a notch cut out of each end. */}
       <div
         aria-hidden="true"
-        className="relative mx-5 border-t-2 border-dashed border-stage-line sm:mx-0 sm:my-5 sm:border-t-0 sm:border-l-2"
+        className="relative mx-5 border-t border-dashed border-gold/40 sm:mx-0 sm:my-5 sm:border-t-0 sm:border-l"
       >
         <span className="absolute top-1/2 -left-8 size-6 -translate-y-1/2 rounded-full bg-canvas sm:-top-8 sm:left-1/2 sm:-translate-x-1/2 sm:translate-y-0" />
         <span className="absolute top-1/2 -right-8 size-6 -translate-y-1/2 rounded-full bg-canvas sm:top-auto sm:right-auto sm:-bottom-8 sm:left-1/2 sm:-translate-x-1/2 sm:translate-y-0" />
       </div>
 
       <div className="flex items-center justify-center p-5 sm:p-6">
-        <div className="flex size-44 items-center justify-center rounded-md bg-bone p-2 text-ink">
+        <div className="flex size-44 items-center justify-center rounded-md bg-white p-2 text-night">
           {voided ? (
             <p className="p-2 text-center text-sm">This ticket is no longer valid.</p>
           ) : url ? (

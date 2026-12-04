@@ -5,9 +5,9 @@ import { AVAILABILITY_LABELS, availabilityOf, type Availability } from './showti
 
 /** Outline colour per state; the state is also given in words (visible and in the name). */
 const OUTLINE: Record<Availability, string> = {
-  available: 'border-success',
-  filling: 'border-marquee',
-  'nearly-full': 'border-signal',
+  available: 'border-success/70',
+  filling: 'border-marquee/80',
+  'nearly-full': 'border-danger/80',
   unavailable: 'border-line',
 };
 
@@ -15,13 +15,8 @@ const OUTLINE: Record<Availability, string> = {
 function StateMark({ state }: { state: Availability }) {
   if (state === 'available') return null;
   const fill =
-    state === 'filling' ? 'bg-marquee' : state === 'nearly-full' ? 'bg-signal' : 'bg-ink-faint';
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block size-2 rounded-full ring-1 ring-ink ${fill}`}
-    />
-  );
+    state === 'filling' ? 'bg-marquee' : state === 'nearly-full' ? 'bg-danger' : 'bg-ink-faint';
+  return <span aria-hidden="true" className={`inline-block size-1.5 rounded-full ${fill}`} />;
 }
 
 /**
@@ -52,7 +47,7 @@ export function ShowtimeChip({
 
   const body = (
     <>
-      <span className="font-mono text-sm font-semibold tabular">{time}</span>
+      <span className="font-mono text-base font-medium tabular">{time}</span>
       <span className="flex items-center gap-1.5 text-xs text-ink-muted">
         <span>{show.format}</span>
         {state !== 'available' && (
@@ -84,7 +79,7 @@ export function ShowtimeChip({
       aria-label={name}
       title={price ? `${show.hall.name}, ${price}` : show.hall.name}
       data-availability={state}
-      className={`${base} text-ink transition-colors duration-[120ms] hover:bg-sunk`}
+      className={`${base} text-ink transition-colors duration-200 hover:border-gold hover:bg-gold/5 hover:text-gold-soft`}
     >
       {body}
     </Link>
@@ -120,14 +115,14 @@ export function AvailabilityLegend() {
     { state: 'unavailable', label: 'Sold out or closed' },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-muted">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-ui text-xs text-ink-muted">
       <h2 className="sr-only">Key to show times</h2>
       <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {items.map(({ state, label }) => (
           <li key={state} className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className={`inline-block h-3 w-5 rounded-sm border-[1.5px] bg-paper ${OUTLINE[state]} ${
+              className={`inline-block h-3 w-5 rounded-sm border-[1.5px] ${OUTLINE[state]} ${
                 state === 'unavailable' ? 'border-dashed' : ''
               }`}
             />

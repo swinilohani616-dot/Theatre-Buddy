@@ -64,8 +64,8 @@ export function ShowtimesPage() {
 
   return (
     <>
-      <div className="border-b border-line bg-paper">
-        <div className={`${PAGE} py-5`}>
+      <div className="grain border-b border-line">
+        <div className={`${PAGE} py-10 sm:py-14`}>
           {event.isPending ? (
             <Skeleton className="h-10 w-1/2" />
           ) : event.isError ? (
@@ -81,7 +81,7 @@ export function ShowtimesPage() {
                   About the movie
                 </Link>
               </p>
-              <h1 className="mt-1 font-display text-3xl sm:text-4xl">
+              <h1 className="mt-1 font-display text-4xl font-light tracking-[-0.015em] sm:text-5xl">
                 {event.data.title}
                 <span className="font-sans text-lg font-normal text-ink-muted">
                   {' '}

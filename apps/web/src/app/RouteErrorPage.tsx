@@ -23,7 +23,9 @@ export function RouteErrorPage() {
       className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center bg-canvas px-6 text-ink"
     >
       <title>Something went wrong – Theatre Buddy</title>
-      <h1 className="font-display text-4xl">This page failed to load</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">
+        This page failed to load
+      </h1>
       <p className="mt-3 text-ink-muted">
         Reload to try again. If it keeps happening, check the service status page.
       </p>

@@ -62,18 +62,22 @@ export function FormatChooser({
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center sm:items-center">
-      <div aria-hidden="true" className="absolute inset-0 bg-ink/60" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-night/75 backdrop-blur-sm motion-safe:animate-[fade-in_260ms_ease-out]"
+        onClick={onClose}
+      />
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
         onKeyDown={onKeyDown}
-        className="relative w-full max-w-md rounded-t-[var(--radius-sheet)] border border-line bg-paper p-6 sm:rounded-lg"
+        className="relative w-full max-w-md rounded-t-[var(--radius-sheet)] border border-line bg-paper p-7 motion-safe:animate-[sheet-in_320ms_var(--ease-lumina)] sm:rounded-lg"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id={headingId} className="font-display text-2xl">
+            <h2 id={headingId} className="font-display text-3xl font-light">
               Choose a format
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
@@ -96,9 +100,11 @@ export function FormatChooser({
             <li key={format}>
               <Link
                 to={hrefFor(format)}
-                className="flex min-h-16 flex-col justify-center rounded-md border border-line px-4 py-3 hover:border-ink hover:bg-sunk"
+                className="group flex min-h-16 flex-col justify-center rounded-md border border-line px-4 py-3 transition-colors duration-200 hover:border-gold hover:bg-gold/5"
               >
-                <span className="font-display text-xl">{format}</span>
+                <span className="font-ui text-lg font-medium group-hover:text-gold-soft">
+                  {format}
+                </span>
                 <span className="text-xs text-ink-muted">{FORMAT_HINTS[format]}</span>
               </Link>
             </li>
@@ -106,7 +112,7 @@ export function FormatChooser({
         </ul>
         <Link
           to={hrefFor(undefined)}
-          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 hover:text-signal-text"
+          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 text-gold decoration-gold/40 hover:text-gold-soft"
         >
           See every format
         </Link>

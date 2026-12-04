@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { Button } from '../../design-system/Button';
 import { SEAT_PATH } from '../../design-system/SeatGlyph';
 import { Sheet } from '../../design-system/Sheet';
+import { AnimatePresence, motion } from 'framer-motion';
 
 const COUNTS = Array.from({ length: MAX_SEATS_PER_BOOKING }, (_, i) => i + 1);
 
@@ -63,18 +64,33 @@ export function SeatCountSheet({ initial, onChoose, onClose }: SeatCountSheetPro
       }
     >
       {/* As many seat glyphs as people: a quick visual check of the number. */}
-      <div aria-hidden="true" className="flex h-12 items-end justify-center gap-1">
-        {COUNTS.slice(0, count).map((n) => (
-          <svg key={n} viewBox="0 0 24 24" className="size-8 text-signal">
-            <path d={SEAT_PATH} fill="currentColor" stroke="var(--color-ink)" strokeWidth={1.2} />
-          </svg>
-        ))}
+      <div aria-hidden="true" className="flex flex-col items-center gap-3 pt-2">
+        <p className="tabular font-display text-6xl leading-none font-light text-gold-soft">
+          {count}
+        </p>
+        <div className="flex h-8 items-end justify-center gap-1">
+          <AnimatePresence initial={false}>
+            {COUNTS.slice(0, count).map((n) => (
+              <motion.svg
+                key={n}
+                viewBox="0 0 24 24"
+                className="size-6 text-gold"
+                initial={{ opacity: 0, y: 6, scale: 0.8 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 6, scale: 0.8 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <path d={SEAT_PATH} fill="currentColor" />
+              </motion.svg>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
       <div
         ref={group}
         role="radiogroup"
         aria-label="Number of seats"
-        className="mt-4 grid grid-cols-5 gap-2"
+        className="mt-6 grid grid-cols-5 gap-2"
       >
         {COUNTS.map((n) => (
           <button
@@ -87,10 +103,10 @@ export function SeatCountSheet({ initial, onChoose, onClose }: SeatCountSheetPro
             data-count={n}
             onClick={() => setCount(n)}
             onKeyDown={onCountKey}
-            className={`tabular flex h-11 items-center justify-center rounded-md border text-base font-semibold transition-colors duration-[120ms] ${
+            className={`tabular flex h-12 items-center justify-center rounded-md border font-ui text-base font-medium transition-colors duration-200 ${
               n === count
-                ? 'border-ink bg-ink text-paper'
-                : 'border-line bg-paper text-ink hover:border-ink'
+                ? 'border-gold bg-gold text-night'
+                : 'border-line text-ink hover:border-gold hover:text-gold-soft'
             }`}
           >
             {n}

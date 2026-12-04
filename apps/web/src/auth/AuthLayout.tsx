@@ -13,7 +13,7 @@ export function AuthLayout({
   return (
     <section className="mx-auto w-full max-w-md px-6 py-14">
       <title>{`${title} – Theatre Buddy`}</title>
-      <h1 className="font-display text-3xl font-bold">{title}</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">{title}</h1>
       <p className="mt-2 text-projector-muted">{intro}</p>
       <div className="mt-8">{children}</div>
     </section>

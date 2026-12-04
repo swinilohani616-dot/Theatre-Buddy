@@ -76,7 +76,7 @@ export function PaymentPage() {
 
   const header = (
     <>
-      <h1 className="font-display text-4xl">Payment</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">Payment</h1>
       <p className="mt-2 text-ink-muted">
         {detail.show.eventTitle} · {formatDateTime(detail.show.startsAt, detail.show.timezone)} ·{' '}
         {detail.show.venueName}, {detail.show.hallName}

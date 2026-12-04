@@ -1,4 +1,5 @@
 import { formatMoney } from '@theatre-buddy/contracts';
+import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { Button } from '../../design-system/Button';
 import { InlineAlert } from '../../design-system/InlineAlert';
@@ -13,12 +14,16 @@ export function PayBar({ children }: { children: ReactNode }) {
   return (
     <>
       <div aria-hidden="true" className="h-56 sm:h-32" />
-      <section
+      <motion.section
         aria-label="Your booking"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper"
+        className="glass fixed inset-x-0 bottom-0 z-20 border-t border-line"
+        initial={{ y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="mx-auto w-full max-w-7xl px-4 py-3 sm:px-6">{children}</div>
-      </section>
+        <div aria-hidden="true" className="rule-gold absolute inset-x-0 top-0" />
+        <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">{children}</div>
+      </motion.section>
     </>
   );
 }
@@ -57,13 +62,18 @@ export function SelectionBar({
       {error && <InlineAlert tone="danger" title={error} />}
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="font-semibold">
-            {seatsText(count)} <span aria-hidden="true">·</span>{' '}
-            <span className="font-mono text-sm">{summary.groups.map(groupLabel).join(', ')}</span>
+          <p className="font-ui font-medium">
+            {seatsText(count)}{' '}
+            <span aria-hidden="true" className="text-gold">
+              ·
+            </span>{' '}
+            <span className="font-mono text-sm text-gold-soft">
+              {summary.groups.map(groupLabel).join(', ')}
+            </span>
           </p>
           <p className="text-sm text-ink-muted">{hint}</p>
         </div>
-        <Button className="shrink-0 px-6 py-3 text-base" onClick={onPay} disabled={busy}>
+        <Button className="shrink-0 px-8 py-3 text-base" size="lg" onClick={onPay} disabled={busy}>
           {reserving ? (
             'Reserving…'
           ) : summary.total ? (

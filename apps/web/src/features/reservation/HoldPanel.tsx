@@ -47,7 +47,7 @@ export function HoldPanel({
     return (
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-display text-xl">Your booking awaits payment</p>
+          <p className="font-display text-2xl font-light">Your booking awaits payment</p>
           <p className="mt-0.5 text-sm text-ink-muted">
             {seatSummary}. Pay by {until} to keep these seats.
           </p>
@@ -63,7 +63,7 @@ export function HoldPanel({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="font-display text-xl">Seats reserved until {until}</p>
+          <p className="font-display text-2xl font-light">Seats reserved until {until}</p>
           <p className="mt-0.5 text-sm text-ink-muted">
             <span
               role="timer"

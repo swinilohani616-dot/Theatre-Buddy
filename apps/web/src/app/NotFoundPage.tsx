@@ -6,11 +6,13 @@ export function NotFoundPage() {
       <title>Page not found – Theatre Buddy</title>
       <p
         aria-hidden="true"
-        className="font-display text-[7rem] leading-none text-line sm:text-[10rem]"
+        className="font-display text-[7rem] leading-none font-light text-gold/40 sm:text-[10rem]"
       >
         404
       </p>
-      <h1 className="mt-2 font-display text-4xl sm:text-5xl">This page doesn't exist</h1>
+      <h1 className="mt-2 font-display text-5xl font-light tracking-[-0.015em] sm:text-6xl">
+        This page doesn't exist
+      </h1>
       <p className="mt-4 max-w-md text-lg text-ink-muted">
         The link may be old, or the address may have a typo.
       </p>

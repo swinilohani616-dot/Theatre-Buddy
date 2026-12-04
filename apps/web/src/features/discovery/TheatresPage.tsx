@@ -44,7 +44,9 @@ export function TheatresPage() {
   return (
     <div className={`${PAGE} py-8 sm:py-10`}>
       <title>Cinemas – Theatre Buddy</title>
-      <h1 className="font-display text-4xl sm:text-5xl">Cinemas{city ? ` in ${city.name}` : ''}</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em] sm:text-6xl">
+        Cinemas{city ? ` in ${city.name}` : ''}
+      </h1>
 
       <fieldset className="mt-6 border-b border-line pb-5">
         <legend className="mb-2 text-sm font-semibold text-ink">Only show cinemas with</legend>

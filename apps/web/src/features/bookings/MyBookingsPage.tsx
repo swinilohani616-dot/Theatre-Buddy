@@ -23,7 +23,7 @@ function BookingCard({ item }: { item: BookingListItem }) {
     <li>
       <Link
         to={bookingHref(item)}
-        className="flex overflow-hidden rounded-lg border border-line bg-paper transition-colors duration-[120ms] hover:border-ink"
+        className="flex overflow-hidden rounded-lg border border-line bg-paper transition-colors duration-300 hover:border-gold/60"
       >
         {/* A sliver of the ticket stub: the show's date and time on the stage colour. */}
         <span
@@ -35,7 +35,7 @@ function BookingCard({ item }: { item: BookingListItem }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
           <span className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-display text-xl">{item.show.eventTitle}</span>
+            <span className="font-display text-2xl font-light">{item.show.eventTitle}</span>
             <BookingStatusChip status={item.status} />
           </span>
           <span className="font-mono text-sm">{when}</span>
@@ -72,7 +72,7 @@ export function MyBookingsPage() {
   return (
     <section className="mx-auto w-full max-w-3xl px-6 py-10">
       <title>My bookings – Theatre Buddy</title>
-      <h1 className="font-display text-4xl">My bookings</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">My bookings</h1>
       <div className="mt-6">
         {bookings.isPending ? (
           <div aria-label="Loading your bookings" className="flex flex-col gap-3">

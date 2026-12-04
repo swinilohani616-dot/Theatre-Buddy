@@ -34,7 +34,7 @@ export function TheatreDetailPage() {
 
   return (
     <>
-      <div className="border-b border-line bg-paper">
+      <div className="grain border-b border-line">
         <div className={`${PAGE} py-6 sm:py-8`}>
           {venue.isPending ? (
             <div aria-label="Loading cinema" className="space-y-3">
@@ -46,7 +46,9 @@ export function TheatreDetailPage() {
           ) : (
             <>
               <title>{`${venue.data.name} – Theatre Buddy`}</title>
-              <h1 className="font-display text-3xl sm:text-5xl">{venue.data.name}</h1>
+              <h1 className="font-display text-4xl font-light tracking-[-0.015em] sm:text-6xl">
+                {venue.data.name}
+              </h1>
               <p className="mt-2 text-ink-muted">
                 {[
                   venue.data.address.line1,
@@ -74,7 +76,7 @@ export function TheatreDetailPage() {
 
       {venue.isSuccess && (
         <div className={`${PAGE} py-6`}>
-          <h2 className="font-display text-2xl">Show times</h2>
+          <h2 className="font-display text-3xl font-light">Show times</h2>
           <div className="mt-3 border-b border-line pb-4">
             <DateStrip dates={dates} selected={date} timeZone={timeZone} onSelect={setDate} />
           </div>

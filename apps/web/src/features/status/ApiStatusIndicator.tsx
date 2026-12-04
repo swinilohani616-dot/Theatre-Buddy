@@ -16,7 +16,7 @@ export function ApiStatusIndicator() {
   return (
     <Link
       to="/status"
-      className="inline-flex items-center gap-2 rounded-sm text-sm text-ink-muted hover:text-ink"
+      className="inline-flex items-center gap-2 rounded-sm font-ui text-sm text-ink-muted transition-colors hover:text-gold-soft"
     >
       <span aria-hidden="true" className={`size-2 rounded-full ${state.dot}`} />
       {state.label}

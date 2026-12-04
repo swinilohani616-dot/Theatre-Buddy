@@ -52,7 +52,7 @@ export function AccountPage() {
   return (
     <section className="mx-auto w-full max-w-xl px-6 py-12">
       <title>Your account – Theatre Buddy</title>
-      <h1 className="font-display text-3xl font-bold">Your account</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">Your account</h1>
       <p className="mt-2 text-projector-muted">Signed in as {user.email}</p>
 
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="mt-8 flex flex-col gap-5">
@@ -83,7 +83,7 @@ export function AccountPage() {
         </div>
       </form>
 
-      <h2 className="mt-12 font-display text-xl font-bold">Your bookings</h2>
+      <h2 className="mt-12 font-display text-2xl font-light">Your bookings</h2>
       <p className="mt-2 text-sm text-projector-muted">
         Your tickets, payments and cancellations are in{' '}
         <Link to="/bookings" className="underline">

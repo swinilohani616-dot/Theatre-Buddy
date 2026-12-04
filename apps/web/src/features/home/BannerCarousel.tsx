@@ -1,4 +1,5 @@
 import type { EventSummary } from '@theatre-buddy/contracts';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { buttonClasses } from '../../design-system/Button';
@@ -6,6 +7,12 @@ import { Icon, type IconName } from '../../design-system/Icon';
 import { formatDuration } from '../../lib/format';
 
 const INTERVAL_MS = 7000;
+
+/** The slide's text rises in, line by line, when a new film comes in. */
+const rise = {
+  hidden: { opacity: 0, y: 18 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const } },
+};
 
 function subscribeReducedMotion(onChange: () => void) {
   if (typeof window.matchMedia !== 'function') return () => {};
@@ -51,7 +58,7 @@ function ControlButton({
       title={label}
       {...(pressed !== undefined && { 'aria-pressed': pressed })}
       onClick={onClick}
-      className="inline-flex size-11 items-center justify-center rounded-full border border-bone-muted/60 text-bone transition-colors duration-[120ms] hover:border-bone hover:bg-ink-soft"
+      className="inline-flex size-11 items-center justify-center rounded-full border border-white/20 text-bone transition-colors duration-200 hover:border-gold hover:text-gold-soft"
     >
       <Icon name={icon} size={18} />
     </button>
@@ -88,7 +95,7 @@ export function BannerCarousel({ events }: { events: EventSummary[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="Featured films"
-      className="focus-on-dark relative isolate overflow-hidden rounded-lg bg-ink text-bone"
+      className="focus-on-dark relative isolate overflow-hidden bg-canvas text-bone"
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
@@ -96,31 +103,47 @@ export function BannerCarousel({ events }: { events: EventSummary[] }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
       }}
     >
-      {/* Blurred, dimmed poster as the backdrop; a flat ink veil keeps bone text at AA. */}
-      {current.posterUrl && (
-        <img
-          key={current.id}
-          src={current.posterUrl}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 h-full w-full scale-125 object-cover opacity-70 blur-2xl motion-safe:animate-[fade-in_400ms_ease-out]"
-        />
-      )}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/70" />
+      {/* Blurred poster as the backdrop, under a night veil that keeps white text at AA. */}
+      <AnimatePresence initial={false}>
+        {current.posterUrl && (
+          <motion.img
+            key={current.id}
+            src={current.posterUrl}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 h-full w-full scale-125 object-cover blur-3xl"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.55 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 1.2, ease: 'easeOut' }}
+          />
+        )}
+      </AnimatePresence>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,var(--color-canvas)_0%,rgb(8_8_8/0.86)_45%,rgb(8_8_8/0.55)_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-[linear-gradient(0deg,var(--color-canvas),transparent)]"
+      />
 
-      <div aria-live={rotating ? 'off' : 'polite'}>
-        <div
+      <div aria-live={rotating ? 'off' : 'polite'} className="mx-auto w-full max-w-7xl">
+        <motion.div
           key={current.id}
           role="group"
           aria-roledescription="slide"
           aria-label={`${index + 1} of ${count}`}
-          className="grid items-center gap-6 px-5 pt-6 pb-24 motion-safe:animate-[fade-in_400ms_ease-out] sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-10 sm:px-10 sm:pt-10 sm:pb-24 lg:px-14"
+          initial={reducedMotion ? false : 'hidden'}
+          animate="shown"
+          variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.08 } } }}
+          className="grid min-h-[34rem] items-center gap-8 px-4 pt-12 pb-28 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-12 sm:px-6 sm:pt-16 lg:min-h-[40rem] lg:gap-20"
         >
           <Link
             to={`/movies/${current.slug}`}
             tabIndex={-1}
             aria-hidden="true"
-            className="hidden w-40 shrink-0 overflow-hidden rounded-md border border-bone/15 bg-ink-soft sm:block lg:w-52"
+            className="order-last hidden w-48 shrink-0 overflow-hidden rounded-sm bg-ink-soft shadow-[0_40px_100px_-30px_rgb(0_0_0/0.9)] ring-1 ring-gold/30 sm:block lg:w-72"
           >
             {current.posterUrl ? (
               <img
@@ -134,29 +157,36 @@ export function BannerCarousel({ events }: { events: EventSummary[] }) {
               <div className="aspect-[2/3]" />
             )}
           </Link>
-          <div className="flex max-w-2xl flex-col items-start">
-            <p className="text-sm text-bone-muted">
+          <div className="flex max-w-3xl flex-col items-start">
+            <motion.p variants={rise} className="font-ui text-sm tracking-[0.04em] text-gold">
               {[current.certification, current.language, ...current.genres.slice(0, 3)]
                 .filter(Boolean)
                 .join(' · ')}
-            </p>
-            <h2 className="mt-2 font-display text-4xl leading-[0.95] text-balance sm:text-5xl lg:text-[4.5rem]">
-              {current.title}
-            </h2>
-            <p className="mt-4 max-w-xl text-pretty text-bone/90">{pitch(current)}</p>
-            <Link
-              to={`/movies/${current.slug}`}
-              aria-label={`Book tickets for ${current.title}`}
-              className={buttonClasses('primary', 'mt-6', 'lg')}
+            </motion.p>
+            <motion.h2
+              variants={rise}
+              className="mt-5 font-display text-5xl leading-[0.92] font-light tracking-[-0.02em] text-balance sm:text-6xl lg:text-7xl"
             >
-              Book tickets
-            </Link>
+              {current.title}
+            </motion.h2>
+            <motion.p variants={rise} className="mt-6 max-w-xl text-pretty text-bone/80 sm:text-lg">
+              {pitch(current)}
+            </motion.p>
+            <motion.div variants={rise}>
+              <Link
+                to={`/movies/${current.slug}`}
+                aria-label={`Book tickets for ${current.title}`}
+                className={buttonClasses('primary', 'mt-9 px-8', 'lg')}
+              >
+                Book tickets
+              </Link>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {count > 1 && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 px-5 pb-5 sm:px-10 lg:px-14">
+        <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-7xl items-center gap-3 px-4 pb-8 sm:px-6">
           <ControlButton label="Previous film" icon="chevron-left" onClick={() => go(index - 1)} />
           <ControlButton label="Next film" icon="chevron-right" onClick={() => go(index + 1)} />
           {!reducedMotion && (
@@ -166,7 +196,10 @@ export function BannerCarousel({ events }: { events: EventSummary[] }) {
               onClick={() => setPaused((p) => !p)}
             />
           )}
-          <p className="tabular ml-auto text-sm text-bone-muted sm:hidden" aria-hidden="true">
+          <p
+            className="tabular ml-auto font-ui text-sm text-bone-muted sm:hidden"
+            aria-hidden="true"
+          >
             {index + 1} / {count}
           </p>
           <ul className="ml-auto hidden items-center sm:flex" aria-label="Choose a film">
@@ -180,14 +213,23 @@ export function BannerCarousel({ events }: { events: EventSummary[] }) {
                     go(i);
                     setPaused(true);
                   }}
-                  className="group flex size-11 items-center justify-center rounded-full"
+                  className="group flex h-11 w-14 items-center justify-center"
                 >
+                  {/* A hairline per film; the current one fills with gold over its 7 s. */}
                   <span
                     aria-hidden="true"
-                    className={`block h-1.5 rounded-full transition-all duration-[220ms] ${
-                      i === index ? 'w-6 bg-signal' : 'w-1.5 bg-bone-muted group-hover:bg-bone'
-                    }`}
-                  />
+                    className="relative block h-px w-10 overflow-hidden bg-white/25 transition-colors group-hover:bg-white/50"
+                  >
+                    {i === index && (
+                      <motion.span
+                        key={`${event.id}-${rotating ? 'run' : 'hold'}`}
+                        className="absolute inset-0 origin-left bg-gold"
+                        initial={{ scaleX: rotating ? 0 : 1 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: rotating ? INTERVAL_MS / 1000 : 0, ease: 'linear' }}
+                      />
+                    )}
+                  </span>
                 </button>
               </li>
             ))}

@@ -17,17 +17,17 @@ import { Wordmark } from '../design-system/Wordmark';
 import { canUseAdmin } from '../features/admin/access';
 import { useCity } from '../features/discovery/useCity';
 
-/** Secondary-row links on the ink bar: bone-muted, bone with a signal underline when active. */
+/** Secondary-row links: muted, white with a gold hairline underneath when active. */
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-10 items-center rounded-sm text-sm transition-colors duration-[120ms] ${
+  `relative inline-flex min-h-10 items-center font-ui text-[0.8125rem] tracking-[0.04em] transition-colors duration-200 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300 ${
     isActive
-      ? 'font-semibold text-bone shadow-[inset_0_-2px_0_var(--color-signal)]'
-      : 'text-bone-muted hover:text-bone'
+      ? 'text-bone after:scale-x-100'
+      : 'text-bone-muted after:scale-x-0 hover:text-gold-soft hover:after:scale-x-100'
   }`;
 
-/** Links in the paper panels (account menu, mobile menu). */
+/** Links in the panels (account menu, mobile menu). */
 const panelLinkClass =
-  'flex min-h-11 items-center rounded-md px-3 text-sm text-ink hover:bg-sunk aria-[current=page]:font-semibold';
+  'flex min-h-11 items-center rounded-md px-3 font-ui text-sm text-ink transition-colors hover:bg-sunk hover:text-gold-soft aria-[current=page]:text-gold';
 
 function CityPicker({ tone }: { tone: 'ink' | 'paper' }) {
   const { cities, city, setCityId } = useCity();
@@ -47,8 +47,8 @@ function CityPicker({ tone }: { tone: 'ink' | 'paper' }) {
           onChange={(e) => setCityId(e.target.value)}
           className={`min-h-11 cursor-pointer appearance-none rounded-md py-1.5 pr-8 pl-8 md:min-h-10 ${
             onInk
-              ? 'bg-transparent text-bone hover:bg-ink-soft [&>option]:bg-paper [&>option]:text-ink'
-              : 'w-full border border-line bg-paper text-ink'
+              ? 'bg-transparent font-ui text-bone transition-colors hover:text-gold-soft [&>option]:bg-paper [&>option]:text-ink'
+              : 'w-full border border-line bg-paper font-ui text-ink'
           }`}
         >
           {cities.map((c) => (
@@ -80,7 +80,7 @@ function HeaderSearch({ open, inputId }: { open: boolean; inputId: string }) {
   }
 
   return (
-    <form role="search" onSubmit={onSubmit} className="focus-on-light relative w-full">
+    <form role="search" onSubmit={onSubmit} className="relative w-full">
       <label htmlFor={inputId} className="sr-only">
         Search for movies and cinemas
       </label>
@@ -97,7 +97,7 @@ function HeaderSearch({ open, inputId }: { open: boolean; inputId: string }) {
         onChange={(e) => setValue(e.target.value)}
         placeholder="Search for movies and cinemas"
         enterKeyHint="search"
-        className="min-h-11 w-full rounded-md border border-transparent bg-paper py-2 pr-3 pl-10 text-sm text-ink placeholder:text-ink-muted md:min-h-10"
+        className="min-h-11 w-full rounded-md border border-line bg-white/[0.03] py-2 pr-3 pl-10 text-sm text-ink transition-colors duration-200 placeholder:text-ink-faint hover:border-ink-faint focus-visible:border-gold md:min-h-10"
       />
     </form>
   );
@@ -162,11 +162,11 @@ function AccountMenu() {
         aria-controls={panelId}
         aria-label={`Account menu for ${user.fullName}`}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm text-bone hover:bg-ink-soft"
+        className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-2 pl-1 font-ui text-sm text-bone transition-colors hover:bg-ink-soft"
       >
         <span
           aria-hidden="true"
-          className="flex size-8 items-center justify-center rounded-full bg-bone font-semibold text-ink"
+          className="flex size-8 items-center justify-center rounded-full border border-gold/60 font-display text-base text-gold-soft"
         >
           {user.fullName.charAt(0).toUpperCase()}
         </span>
@@ -176,10 +176,10 @@ function AccountMenu() {
       {open && (
         <div
           id={panelId}
-          className="focus-on-light absolute top-full right-0 z-40 mt-2 w-64 rounded-lg border border-line bg-paper p-2 text-ink shadow-[0_12px_32px_-12px_rgb(13_13_13/0.35)]"
+          className="absolute top-full right-0 z-40 mt-3 w-64 rounded-lg border border-line bg-paper p-2 text-ink shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)] motion-safe:animate-[fade-in_180ms_ease-out]"
         >
           <div className="border-b border-line px-3 pt-1 pb-3">
-            <p className="truncate font-semibold">{user.fullName}</p>
+            <p className="truncate font-display text-lg">{user.fullName}</p>
             <p className="truncate text-sm text-ink-muted">{user.email}</p>
           </div>
           <ul className="flex flex-col gap-0.5 pt-2">
@@ -246,7 +246,7 @@ function MobileMenu({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <div
       id={id}
-      className="focus-on-light border-t border-ink-soft bg-paper px-4 pt-3 pb-5 text-ink md:hidden"
+      className="border-t border-line bg-canvas px-4 pt-3 pb-5 text-ink motion-safe:animate-[fade-in_200ms_ease-out] md:hidden"
     >
       <nav aria-label="Main">
         <ul className="flex flex-col gap-0.5">
@@ -288,7 +288,7 @@ function SiteHeaderInner() {
   const items = useNavItems();
 
   return (
-    <header className="focus-on-dark sticky top-0 z-30 bg-ink text-bone">
+    <header className="glass sticky top-0 z-30 border-b border-line text-bone">
       <HeaderBar>
         <div className="flex min-h-16 w-full items-center gap-2 md:gap-6">
           <IconButton
@@ -341,10 +341,10 @@ function SiteHeaderInner() {
         </div>
       )}
       {menuOpen && <MobileMenu id={menuId} onClose={() => setMenuOpen(false)} />}
-      <div className="hidden border-t border-ink-soft md:block">
+      <div className="hidden border-t border-line/60 md:block">
         <HeaderBar>
           <nav aria-label="Main" className="w-full">
-            <ul className="flex items-center gap-6">
+            <ul className="flex items-center gap-8">
               {items.map((item, index) => (
                 <li
                   key={item.to}

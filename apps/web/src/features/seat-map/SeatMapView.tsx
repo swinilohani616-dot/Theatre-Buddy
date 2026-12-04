@@ -238,11 +238,11 @@ export function SeatMapView({
   ];
 
   return (
-    <div className="focus-on-dark relative overflow-hidden rounded-lg bg-stage">
+    <div className="focus-on-dark relative overflow-hidden rounded-lg bg-stage ring-1 ring-stage-line">
       <div
         role="toolbar"
         aria-label="Map zoom"
-        className="absolute top-2 right-2 z-10 flex gap-1 rounded-md bg-stage/80 p-1"
+        className="glass absolute top-3 right-3 z-10 flex gap-px overflow-hidden rounded-md border border-stage-line"
       >
         {zoomControls.map((control) => (
           <button
@@ -251,7 +251,7 @@ export function SeatMapView({
             aria-label={control.label}
             title={control.label}
             onClick={control.action}
-            className="flex size-11 items-center justify-center rounded-sm border border-stage-line bg-stage-raised text-lg text-bone hover:border-bone-muted sm:size-9"
+            className="flex size-11 items-center justify-center font-ui text-lg text-bone-muted transition-colors duration-200 hover:bg-stage-raised hover:text-gold-soft sm:size-9"
           >
             {control.text}
           </button>
@@ -279,11 +279,18 @@ export function SeatMapView({
           >
             <line x1="0" y1="0" x2="0" y2="4" stroke="var(--color-bone-muted)" strokeWidth="1.6" />
           </pattern>
-          {/* The screen's glow: brightest at the screen, fading to nothing at the edge. */}
+          {/* The screen's glow: warm projector light, brightest at the screen. */}
           <radialGradient id="seat-map-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="var(--color-bone)" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="var(--color-bone)" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--color-gold-soft)" stopOpacity="0.2" />
+            <stop offset="60%" stopColor="var(--color-gold)" stopOpacity="0.05" />
+            <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0" />
           </radialGradient>
+          {/* The gilded screen edge: fades out at both ends. */}
+          <linearGradient id="seat-map-screen" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor="var(--color-gold)" stopOpacity="0.15" />
+            <stop offset="50%" stopColor="var(--color-gold-soft)" stopOpacity="1" />
+            <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0.15" />
+          </linearGradient>
         </defs>
 
         {/* The screen and the light it throws over the first rows (above it in the drawing). */}
@@ -331,8 +338,8 @@ export function SeatMapView({
         <path
           d={screen}
           fill="none"
-          stroke="var(--color-bone)"
-          strokeWidth={0.16}
+          stroke="url(#seat-map-screen)"
+          strokeWidth={0.14}
           strokeLinecap="round"
           aria-hidden="true"
         />
@@ -341,8 +348,9 @@ export function SeatMapView({
           y={0.75}
           textAnchor="middle"
           dominantBaseline="middle"
-          fontSize={0.4}
-          className="fill-bone-muted"
+          fontSize={0.36}
+          letterSpacing={0.06}
+          className="fill-gold font-ui"
         >
           All eyes this way
         </text>
@@ -351,7 +359,7 @@ export function SeatMapView({
           const first = row.seats[0]!;
           const last = row.seats[row.seats.length - 1]!;
           return (
-            <g key={row.id} aria-hidden="true" className="fill-bone-muted" fontSize={0.3}>
+            <g key={row.id} aria-hidden="true" className="fill-bone-muted font-ui" fontSize={0.3}>
               <text
                 x={first.x - first.widthM / 2 - 0.35}
                 y={planY(first.planZ)}
@@ -412,9 +420,10 @@ function PriceHeading({ band }: { band: PriceClassBand }) {
       <text
         x={band.minX}
         y={y - 0.08}
-        fontSize={0.36}
-        fontWeight={600}
-        className="fill-bone"
+        fontSize={0.34}
+        fontWeight={500}
+        letterSpacing={0.02}
+        className="fill-gold-soft font-ui"
         dominantBaseline="alphabetic"
       >
         {text}

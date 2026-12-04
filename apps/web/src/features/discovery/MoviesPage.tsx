@@ -97,7 +97,9 @@ export function MoviesPage() {
   return (
     <div className={`${PAGE} py-8 sm:py-10`}>
       <title>Movies – Theatre Buddy</title>
-      <h1 className="font-display text-4xl sm:text-5xl">Movies{city ? ` in ${city.name}` : ''}</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em] sm:text-6xl">
+        Movies{city ? ` in ${city.name}` : ''}
+      </h1>
       <div className="mt-5 border-b border-line pb-4">
         <DateStrip dates={dates} selected={date} timeZone={timeZone} onSelect={setDate} />
       </div>

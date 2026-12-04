@@ -14,7 +14,7 @@ export function SeatInfo({ seat }: { seat: MapSeat | null }) {
     );
   }
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 font-ui text-sm">
       <dt className="text-ink-muted">Seat</dt>
       <dd>
         Row {seat.rowLabel}, seat {seat.number}
@@ -54,7 +54,7 @@ export function SelectionPanel({
   if (summary.seats.length === 0) {
     return (
       <div>
-        <p className="font-semibold">No seats selected yet</p>
+        <p className="font-medium">No seats selected yet</p>
         <p className="mt-1 text-sm text-ink-muted">
           {target
             ? `Pick ${seatsText(target)} on the map. Prices are per seat.`
@@ -67,11 +67,13 @@ export function SelectionPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-4">
-        <p className="font-semibold">
+        <p className="font-ui font-medium">
           {seatsText(summary.seats.length)}: {summary.groups.map(groupLabel).join(', ')}
         </p>
         {summary.total && (
-          <p className="tabular text-lg font-semibold">{formatMoney(summary.total)}</p>
+          <p className="tabular font-display text-3xl leading-none text-gold-soft">
+            {formatMoney(summary.total)}
+          </p>
         )}
       </div>
       {summary.seats.length > 1 && (
@@ -86,7 +88,7 @@ export function SelectionPanel({
           Pick {missing} more {missing === 1 ? 'seat' : 'seats'} to seat your group of {target}.
         </p>
       )}
-      <ul className="text-sm text-ink-muted">
+      <ul className="flex flex-col gap-1 border-t border-line pt-3 font-ui text-sm text-ink-muted">
         {summary.byCategory.map((line) => (
           <li key={line.name} className="tabular">
             {line.count} × {line.name}, {formatMoney(line.price)} each
@@ -94,7 +96,7 @@ export function SelectionPanel({
         ))}
       </ul>
       {action}
-      <Button variant="secondary" onClick={onClear} className="self-start">
+      <Button variant="quiet" size="sm" onClick={onClear} className="-ml-3 self-start">
         Clear selection
       </Button>
     </div>

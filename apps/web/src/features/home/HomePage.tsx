@@ -34,17 +34,24 @@ function SectionHeading({
   link?: { to: string; label: string };
 }) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
-      <h2 id={id} className="font-display text-3xl sm:text-4xl">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-line pb-5">
+      <h2
+        id={id}
+        className="font-display text-3xl font-light tracking-[-0.015em] text-balance sm:text-5xl"
+      >
         {title}
       </h2>
       {link && (
         <Link
           to={link.to}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm text-sm font-semibold text-ink underline-offset-4 hover:underline"
+          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-sm font-ui text-sm text-gold transition-colors duration-200 hover:text-gold-soft"
         >
           {link.label}
-          <Icon name="chevron-right" size={16} />
+          <Icon
+            name="chevron-right"
+            size={16}
+            className="transition-transform duration-300 group-hover:translate-x-0.5"
+          />
         </Link>
       )}
     </div>
@@ -69,8 +76,8 @@ function bannerFilms(events: EventSummary[]): EventSummary[] {
 
 function PosterTile({ event }: { event: EventSummary }) {
   return (
-    <Link to={`/movies/${event.slug}`} className="group flex flex-col gap-2.5 rounded-md">
-      <div className="relative aspect-[2/3] overflow-hidden rounded-md border border-line bg-sunk">
+    <Link to={`/movies/${event.slug}`} className="group flex flex-col gap-3 rounded-sm">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-sm bg-sunk ring-1 ring-line transition-[box-shadow,transform] duration-500 ease-[var(--ease-lumina)] group-hover:-translate-y-1 group-hover:shadow-[0_30px_60px_-30px_rgb(197_160_89/0.45)] group-hover:ring-gold/50">
         {event.posterUrl ? (
           <img
             src={event.posterUrl}
@@ -78,17 +85,21 @@ function PosterTile({ event }: { event: EventSummary }) {
             width={400}
             height={600}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-[220ms] ease-out group-hover:scale-[1.03]"
+            className="h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-lumina)] group-hover:scale-[1.04]"
           />
         ) : (
           <div className="flex h-full items-end p-3">
-            <span className="font-display text-2xl leading-none text-ink-muted">{event.title}</span>
+            <span className="font-display text-2xl leading-none font-light text-ink-muted">
+              {event.title}
+            </span>
           </div>
         )}
       </div>
       <div className="flex flex-col gap-1">
-        <p className="leading-snug font-semibold text-ink group-hover:underline">{event.title}</p>
-        <p className="text-sm text-ink-muted">
+        <p className="font-display text-xl leading-snug text-ink transition-colors duration-200 group-hover:text-gold-soft">
+          {event.title}
+        </p>
+        <p className="font-ui text-xs tracking-[0.03em] text-ink-muted">
           {[event.certification, event.language].filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -147,7 +158,7 @@ function NowShowing({
             <div
               role="group"
               aria-label="Filter by language"
-              className="scrollbar-none -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+              className="scrollbar-none -mx-4 mb-8 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
             >
               <Chip selected={language === null} onClick={() => setLanguage(null)}>
                 All languages
@@ -197,13 +208,13 @@ function CinemaTile({ venue }: { venue: VenueSummary }) {
   return (
     <Link
       to={`/theatres/${venue.slug}`}
-      className="group flex h-full flex-col gap-3 rounded-lg border border-line bg-paper p-4 transition-colors duration-[120ms] hover:border-ink"
+      className="group flex h-full flex-col gap-4 rounded-lg border border-line bg-paper p-6 transition-colors duration-300 hover:border-gold/60"
     >
       <div>
-        <p className="leading-snug font-semibold text-ink group-hover:underline">
+        <p className="font-display text-2xl leading-tight text-ink transition-colors duration-200 group-hover:text-gold-soft">
           {venueTitle(venue)}
         </p>
-        <p className="mt-0.5 flex items-center gap-1 text-sm text-ink-muted">
+        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-muted">
           <Icon name="pin" size={14} />
           {venueArea(venue)}
         </p>
@@ -217,12 +228,12 @@ function CinemaTile({ venue }: { venue: VenueSummary }) {
           ))}
         </ul>
       )}
-      <p className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-3 text-sm text-ink-muted">
+      <p className="mt-auto flex items-baseline justify-between gap-2 border-t border-line pt-4 font-ui text-sm text-ink-muted">
         <span>
           {screens} {screens === 1 ? 'screen' : 'screens'}
         </span>
         {venue.priceFrom && (
-          <span className="tabular text-ink">From {formatMoney(venue.priceFrom)}</span>
+          <span className="tabular text-gold-soft">From {formatMoney(venue.priceFrom)}</span>
         )}
       </p>
     </Link>
@@ -269,7 +280,7 @@ function Cinemas({
           {experiences.length > 0 && (
             <nav
               aria-label="Find cinemas by experience"
-              className="scrollbar-none -mx-4 mb-5 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+              className="scrollbar-none -mx-4 mb-8 overflow-x-auto px-4 sm:mx-0 sm:px-0"
             >
               <ul className="flex gap-2 sm:flex-wrap">
                 {experiences.map((a) => (
@@ -297,23 +308,29 @@ function Cinemas({
 function StageTeaser() {
   return (
     <Section id="how-it-works">
-      <div className="focus-on-dark grid overflow-hidden rounded-lg bg-stage text-bone lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex flex-col justify-center gap-5 p-6 sm:p-10">
-          <h2 id="how-it-works" className="font-display text-4xl text-balance sm:text-5xl">
+      <div className="focus-on-dark grain grid overflow-hidden rounded-lg border border-line bg-stage text-bone lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="flex flex-col justify-center gap-8 p-8 sm:p-14">
+          <h2
+            id="how-it-works"
+            className="font-display text-4xl leading-[1.02] font-light tracking-[-0.02em] text-balance sm:text-6xl"
+          >
             See the screen from your seat before you book.
           </h2>
-          <ol className="flex flex-col gap-3 text-bone-muted">
+          <ol className="flex flex-col gap-5 text-bone-muted">
             {[
               ['Pick a show', 'by film, cinema, date and time.'],
               ['Find seats together', 'for your whole group, side by side where the room allows.'],
               ['Look from any seat in 3D', 'and hold the seats while you pay.'],
             ].map(([lead, rest], i) => (
-              <li key={lead} className="flex gap-3">
-                <span className="tabular mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-stage-line text-xs font-semibold text-bone">
+              <li
+                key={lead}
+                className="flex gap-5 border-t border-stage-line pt-5 first:border-t-0 first:pt-0"
+              >
+                <span className="tabular font-display text-3xl leading-none font-light text-gold">
                   {i + 1}
                 </span>
                 <span>
-                  <span className="font-semibold text-bone">{lead}</span> {rest}
+                  <span className="font-ui font-medium text-bone">{lead}</span> {rest}
                 </span>
               </li>
             ))}
@@ -322,7 +339,7 @@ function StageTeaser() {
             <ButtonLink to="/movies">Browse movies</ButtonLink>
           </div>
         </div>
-        <div className="flex items-center justify-center border-t border-stage-line bg-stage-raised px-4 py-8 lg:border-t-0 lg:border-l">
+        <div className="flex items-center justify-center border-t border-stage-line bg-[radial-gradient(ellipse_at_top,rgb(197_160_89/0.08),transparent_70%)] px-6 py-12 lg:border-t-0 lg:border-l">
           <AuditoriumIllustration className="w-full max-w-xl" />
         </div>
       </div>
@@ -350,14 +367,15 @@ export function HomePage() {
   const banner = useMemo(() => bannerFilms(events.data?.items ?? []), [events.data]);
 
   return (
-    <div className="flex flex-col gap-14 pt-4 pb-4 sm:pt-6 sm:gap-16">
+    <div className="flex flex-col gap-20 pb-4 sm:gap-28">
       <title>Theatre Buddy – Find your seat. Feel your view. Enjoy the show.</title>
       <h1 className="sr-only">
         {cityName ? `Movies and cinemas in ${cityName}` : 'Movies and cinemas'}
       </h1>
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      {/* The hero runs edge to edge; its content aligns with the page grid. */}
+      <div className="w-full">
         {events.isPending ? (
-          <Skeleton className="h-[26rem] w-full rounded-lg sm:h-[24rem]" />
+          <Skeleton className="h-[34rem] w-full rounded-none lg:h-[40rem]" />
         ) : banner.length > 0 ? (
           <BannerCarousel events={banner} />
         ) : null}

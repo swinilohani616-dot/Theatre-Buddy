@@ -20,7 +20,9 @@ export function SearchPage() {
   return (
     <div className={`${PAGE} py-8 sm:py-10`}>
       <title>{q ? `“${q}” – Theatre Buddy` : 'Search – Theatre Buddy'}</title>
-      <h1 className="font-display text-4xl sm:text-5xl">{q ? `Results for “${q}”` : 'Search'}</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em] sm:text-6xl">
+        {q ? `Results for “${q}”` : 'Search'}
+      </h1>
       <p className="mt-2 text-ink-muted" aria-live="polite">
         {query.isSuccess
           ? `${count} ${count === 1 ? 'result' : 'results'}${city ? ` in ${city.name}` : ''}`
@@ -50,7 +52,7 @@ export function SearchPage() {
               <section aria-labelledby="search-movies">
                 <h2
                   id="search-movies"
-                  className="mb-4 flex items-baseline gap-3 font-display text-2xl"
+                  className="mb-6 flex items-baseline gap-3 border-b border-line pb-4 font-display text-3xl font-light"
                 >
                   Movies
                   <span aria-hidden="true" className="font-sans text-sm font-normal text-ink-muted">
@@ -70,7 +72,7 @@ export function SearchPage() {
               <section aria-labelledby="search-cinemas">
                 <h2
                   id="search-cinemas"
-                  className="mb-4 flex items-baseline gap-3 font-display text-2xl"
+                  className="mb-6 flex items-baseline gap-3 border-b border-line pb-4 font-display text-3xl font-light"
                 >
                   Cinemas
                   <span aria-hidden="true" className="font-sans text-sm font-normal text-ink-muted">

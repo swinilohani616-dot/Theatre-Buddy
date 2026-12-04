@@ -185,7 +185,9 @@ export function PaymentPendingPage() {
 
   return (
     <CheckoutFrame title="Confirming payment">
-      <h1 className="font-display text-4xl">Confirming your payment</h1>
+      <h1 className="font-display text-5xl font-light tracking-[-0.015em]">
+        Confirming your payment
+      </h1>
       <div className="mt-6" aria-live="polite">
         {body}
       </div>

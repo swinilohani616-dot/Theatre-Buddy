@@ -82,7 +82,7 @@ export function GroupFinder({
   return (
     <section aria-labelledby="group-finder-title" className="flex flex-col gap-4">
       <div>
-        <h3 id="group-finder-title" className="font-display text-xl">
+        <h3 id="group-finder-title" className="font-display text-2xl font-light">
           Find seats together
         </h3>
         <p className="mt-1 text-sm text-ink-muted">
@@ -180,7 +180,7 @@ export function GroupFinder({
           {result.recommendations.map((rec) => (
             <li
               key={rec.seatIds.join()}
-              className="rounded-md border border-line bg-paper p-3 hover:border-ink focus-within:border-ink"
+              className="rounded-md border border-line bg-paper p-3 hover:border-gold/60 focus-within:border-gold"
               onMouseEnter={() => onHighlight(rec.seatIds)}
               onFocus={() => onHighlight(rec.seatIds)}
             >

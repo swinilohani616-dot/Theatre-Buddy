@@ -82,17 +82,19 @@ export function DateStrip({
             tabIndex={active ? 0 : -1}
             onClick={() => onSelect(date)}
             onKeyDown={(event) => move(event, index)}
-            className={`flex min-h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md border leading-tight transition-colors duration-[120ms] ${
+            className={`flex min-h-18 w-16 shrink-0 flex-col items-center justify-center rounded-md border font-ui leading-tight transition-colors duration-200 ${
               active
-                ? 'border-ink bg-ink text-paper'
-                : 'border-transparent text-ink hover:border-line hover:bg-sunk'
+                ? 'border-gold bg-gold text-night'
+                : 'border-transparent text-ink hover:border-line hover:text-gold-soft'
             }`}
           >
-            <span className={`text-xs ${active ? 'text-paper' : 'text-ink-muted'}`}>
+            <span className={`text-xs ${active ? 'text-night/80' : 'text-ink-muted'}`}>
               {relative === 'Today' ? 'Today' : weekday}
             </span>
-            <span className="font-display text-xl tabular">{day}</span>
-            <span className={`text-xs ${active ? 'text-paper' : 'text-ink-muted'}`}>{month}</span>
+            <span className="font-display text-2xl tabular">{day}</span>
+            <span className={`text-xs ${active ? 'text-night/80' : 'text-ink-muted'}`}>
+              {month}
+            </span>
           </button>
         );
       })}

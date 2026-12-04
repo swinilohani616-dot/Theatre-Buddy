@@ -4,20 +4,23 @@ import { ApiStatusIndicator } from '../features/status/ApiStatusIndicator';
 import { DataAttribution } from './DataAttribution';
 import { SiteHeader } from './SiteHeader';
 
-const footerLink = 'rounded-sm text-sm text-ink-muted hover:text-ink hover:underline';
+const footerLink =
+  'rounded-sm font-ui text-sm text-ink-muted transition-colors duration-200 hover:text-gold-soft';
 
 function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6 md:flex-row md:items-start md:justify-between">
-        <div className="flex max-w-md flex-col gap-3">
+    <footer className="grain mt-24 border-t border-line">
+      <div aria-hidden="true" className="rule-gold" />
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-16 pb-10 sm:px-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="flex max-w-md flex-col gap-5">
           <Wordmark size="sm" />
-          <p className="text-sm text-ink-muted">Find your seat. Feel your view. Enjoy the show.</p>
-          <DataAttribution />
+          <p className="font-display text-3xl leading-tight font-light text-ink">
+            Find your seat. Feel your view. Enjoy the show.
+          </p>
         </div>
-        <div className="flex flex-col gap-4 md:items-end">
+        <div className="flex flex-col gap-6 md:items-end">
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            <ul className="flex flex-wrap gap-x-8 gap-y-3">
               <li>
                 <Link to="/movies" className={footerLink}>
                   Movies
@@ -38,6 +41,10 @@ function SiteFooter() {
           <ApiStatusIndicator />
         </div>
       </div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 border-t border-line/60 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <DataAttribution />
+        <p className="font-ui text-xs text-ink-faint">© {new Date().getFullYear()} Theatre Buddy</p>
+      </div>
     </footer>
   );
 }
@@ -47,7 +54,7 @@ export function RootLayout() {
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-signal focus:px-4 focus:py-2.5 focus:font-semibold focus:text-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-signal focus:px-4 focus:py-2.5 focus:font-ui focus:font-semibold focus:text-night"
       >
         Skip to content
       </a>

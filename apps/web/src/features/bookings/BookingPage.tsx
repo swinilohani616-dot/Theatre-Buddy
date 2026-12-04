@@ -59,7 +59,7 @@ function StatusSection({ booking }: { booking: BookingDetail }) {
         <InlineAlert tone="success" title="You're booked!">
           Show these QR codes at the entrance. We've also emailed them to you.
         </InlineAlert>
-        <h2 className="mt-8 font-display text-2xl">Your tickets</h2>
+        <h2 className="mt-12 font-display text-3xl font-light">Your tickets</h2>
         <div className="mt-4">
           <Tickets booking={booking} />
         </div>
@@ -125,7 +125,9 @@ export function BookingPage() {
         My bookings
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-4xl">{detail.show.eventTitle}</h1>
+        <h1 className="font-display text-5xl font-light tracking-[-0.015em]">
+          {detail.show.eventTitle}
+        </h1>
         <BookingStatusChip status={detail.status} />
       </div>
       <p className="mt-2 font-mono">{formatDateTime(detail.show.startsAt, detail.show.timezone)}</p>
@@ -143,7 +145,7 @@ export function BookingPage() {
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         <div className="rounded-lg bg-paper border border-line p-5">
-          <h2 className="font-display text-xl">Seats</h2>
+          <h2 className="font-display text-2xl font-light">Seats</h2>
           <ul className="mt-3 flex flex-col gap-1">
             {detail.seats.map((seat) => (
               <li key={seat.label} className="flex justify-between gap-4 text-sm">

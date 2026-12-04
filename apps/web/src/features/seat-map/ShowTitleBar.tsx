@@ -13,9 +13,9 @@ import {
 
 /** Outline per availability (as on the show-times page); the state is also given in words. */
 const OUTLINE: Record<Availability, string> = {
-  available: 'border-success',
-  filling: 'border-marquee',
-  'nearly-full': 'border-signal',
+  available: 'border-success/70',
+  filling: 'border-marquee/80',
+  'nearly-full': 'border-danger/80',
   unavailable: 'border-dashed border-line',
 };
 
@@ -25,50 +25,64 @@ const OUTLINE: Record<Availability, string> = {
  */
 export function ShowTitleBar({ show }: { show: ShowDetail }) {
   return (
-    <div className="border-b border-line bg-paper">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-4 sm:px-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="font-display text-2xl leading-tight sm:text-3xl">
-            <Link to={`/movies/${show.event.slug}`} className="hover:underline">
-              {show.event.title}
-            </Link>
-          </p>
-          {show.event.certification && (
-            <span
-              className="rounded-sm border border-ink px-1.5 text-xs font-semibold"
-              title="Certificate"
-            >
-              {show.event.certification}
+    <div className="grain border-b border-line">
+      <div className="mx-auto flex w-full max-w-7xl gap-5 px-4 py-6 sm:px-6 sm:py-8">
+        {show.event.posterUrl && (
+          <img
+            src={show.event.posterUrl}
+            alt=""
+            className="hidden aspect-[2/3] w-20 shrink-0 rounded-sm object-cover ring-1 ring-line sm:block"
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="font-display text-3xl leading-tight font-light sm:text-4xl">
+              <Link
+                to={`/movies/${show.event.slug}`}
+                className="transition-colors duration-200 hover:text-gold-soft"
+              >
+                {show.event.title}
+              </Link>
+            </p>
+            {show.event.certification && (
+              <span
+                className="rounded-sm border border-gold/60 px-1.5 font-ui text-xs font-medium text-gold"
+                title="Certificate"
+              >
+                {show.event.certification}
+              </span>
+            )}
+            <span className="rounded-sm border border-line px-1.5 font-ui text-xs font-medium text-ink-muted">
+              {show.format}
             </span>
-          )}
-          <span className="rounded-sm bg-sunk px-1.5 text-xs font-semibold">{show.format}</span>
-        </div>
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-ink-muted">
-          <h1 className="font-sans text-base font-semibold text-ink">
-            {formatDateTime(show.startsAt, show.venue.timezone)}
-          </h1>
-          <span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-ink-muted">
+            <h1 className="font-ui text-base font-medium text-ink">
+              {formatDateTime(show.startsAt, show.venue.timezone)}
+            </h1>
+            <span>
+              <Link
+                to={`/theatres/${show.venue.slug}`}
+                className="underline-offset-2 hover:underline"
+              >
+                {show.venue.name}
+              </Link>
+              , {show.hall.name}
+            </span>
+            <span>
+              {show.event.language} · {formatDuration(show.event.durationMinutes)}
+            </span>
             <Link
-              to={`/theatres/${show.venue.slug}`}
-              className="underline-offset-2 hover:underline"
+              to={showtimesPath(show.event.slug, {
+                date: todayIn(show.venue.timezone, new Date(show.startsAt)),
+              })}
+              className="text-gold underline decoration-gold/40 underline-offset-4 transition-colors hover:text-gold-soft hover:decoration-gold-soft"
             >
-              {show.venue.name}
+              Other cinemas and times
             </Link>
-            , {show.hall.name}
-          </span>
-          <span>
-            {show.event.language} · {formatDuration(show.event.durationMinutes)}
-          </span>
-          <Link
-            to={showtimesPath(show.event.slug, {
-              date: todayIn(show.venue.timezone, new Date(show.startsAt)),
-            })}
-            className="text-ink underline underline-offset-2"
-          >
-            Other cinemas and times
-          </Link>
+          </div>
+          <TimeChipStrip show={show} />
         </div>
-        <TimeChipStrip show={show} />
       </div>
     </div>
   );
@@ -101,10 +115,10 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
             const open = state !== 'unavailable';
             const stateWord = state === 'available' ? '' : AVAILABILITY_LABELS[state];
             const base =
-              'flex min-h-11 min-w-24 flex-col items-center justify-center rounded-md border px-3 py-1 text-center';
+              'flex min-h-12 min-w-24 flex-col items-center justify-center rounded-md border px-3 py-1 text-center font-ui transition-colors duration-200';
             const body = (
               <>
-                <span className="font-mono text-sm font-semibold">{time}</span>
+                <span className="font-mono text-sm font-medium tabular">{time}</span>
                 <span className="text-[0.6875rem] leading-tight">
                   {slot.format}
                   {show.hall.id !== slot.hall.id ? ` · ${slot.hall.name}` : ''}
@@ -118,7 +132,7 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
                   <span
                     aria-current="page"
                     aria-label={`${time}, ${slot.format}, this show`}
-                    className={`${base} border-ink bg-ink text-paper`}
+                    className={`${base} border-gold bg-gold text-night`}
                   >
                     {body}
                   </span>
@@ -126,7 +140,7 @@ export function TimeChipStrip({ show }: { show: ShowDetail }) {
                   <Link
                     to={`/shows/${slot.id}`}
                     aria-label={[time, slot.format, stateWord].filter(Boolean).join(', ')}
-                    className={`${base} ${OUTLINE[state]} text-ink hover:bg-sunk`}
+                    className={`${base} ${OUTLINE[state]} text-ink hover:border-gold hover:text-gold-soft`}
                   >
                     {body}
                   </Link>

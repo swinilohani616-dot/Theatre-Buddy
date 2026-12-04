@@ -95,8 +95,8 @@ export function AuditoriumIllustration({ className = '' }: { className?: string 
       <defs>
         {/* Brightest at the screen, fading to nothing at the ellipse edge (r = 50% of its box). */}
         <radialGradient id="screen-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="var(--color-bone)" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="var(--color-bone)" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--color-gold-soft)" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="var(--color-gold)" stopOpacity="0" />
         </radialGradient>
         {/* Light only falls forward from the screen, never above it. */}
         <clipPath id="below-screen">
@@ -115,8 +115,8 @@ export function AuditoriumIllustration({ className = '' }: { className?: string 
       {/* The screen: a gently curved band. */}
       <path
         d={`M${CENTER_X - 210} ${SCREEN_Y} Q ${CENTER_X} ${SCREEN_Y - 18} ${CENTER_X + 210} ${SCREEN_Y}`}
-        className="fill-none stroke-bone"
-        strokeWidth="5"
+        className="fill-none stroke-gold-soft"
+        strokeWidth="3"
         strokeLinecap="round"
       />
       <g strokeWidth="1.6">
