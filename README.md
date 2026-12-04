@@ -8,7 +8,7 @@ An interactive seat booking platform for cinemas, and later theatres, auditorium
 - **Concurrency-safe reservations:** temporary holds with countdowns. PostgreSQL guarantees that a seat is never sold twice.
 - **3D seat view:** see the screen from the exact seat before booking, with distance, angle and obstruction metrics.
 
-> Status: **Phase 4 (intelligent group seating) complete.** Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+> Status: **Phases 1–8 are built**, from discovery and seat selection to the 3D view, reservations, payments, tickets and the admin dashboard. Phases 4–8 are awaiting the owner's approval. **Phase 9 (testing and deployment) is in progress**, and a live demo is running. Progress is tracked in [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
 **Live demo: https://theatre-buddy.vercel.app.** Sign in as `asha@theatrebuddy.test` with password `demo-velvet-seats` to try a booking. Payments there are simulated, so nothing is charged. See [Live demo](#live-demo).
 
