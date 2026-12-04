@@ -2,7 +2,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Wordmark } from '../design-system/Wordmark';
-import { IntroExperience } from '../features/intro/IntroExperience';
+import { IntroSequence } from '../features/intro/IntroSequence';
 import { markIntroSeen, shouldShowIntro } from '../features/intro/intro-state';
 import { ApiStatusIndicator } from '../features/status/ApiStatusIndicator';
 import { DataAttribution } from './DataAttribution';
@@ -87,7 +87,7 @@ export function RootLayout() {
   return (
     <>
       <AnimatePresence onExitComplete={intro.done}>
-        {intro.open && <IntroExperience key="intro" onEnter={intro.enter} />}
+        {intro.open && <IntroSequence key="intro" onEnter={intro.enter} />}
       </AnimatePresence>
       <SiteShell inert={intro.open} />
     </>
